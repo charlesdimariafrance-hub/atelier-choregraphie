@@ -798,9 +798,16 @@ const Modele = (() => {
   /** Regard au temps t : la dernière image-clé qui porte un regard (f) l'emporte sur le réglage du danseur. */
   function facingAt(n, t) {
     if (!n.keys) return n;
-    let f = null; for (const k of n.keys) { if (k.t > t + 1e-6) break; if (k.f) f = k.f; }
+    let f = null, ta = 0, g = null, tb = 0;
+    for (const k of n.keys) { if (k.f) { if (k.t <= t + 1e-6) { f = k.f; ta = k.t; } else { g = k.f; tb = k.t; break; } } }
     if (!f) return n;
-    const o = Object.create(n); o.facing = f.facing; if (f.rot != null) o.rot = f.rot; o.vis = f.vis; o.wall = f.wall; return o;
+    const o = Object.create(n); o.facing = f.facing; if (f.rot != null) o.rot = f.rot; o.vis = f.vis; o.wall = f.wall;
+    // regard fixe suivi d'un autre regard fixe : on tourne progressivement de l'un à l'autre (par le plus court)
+    if (f.facing === 'fixe' && g && g.facing === 'fixe' && f.rot != null && g.rot != null && tb > ta) {
+      const d = ((g.rot - f.rot) % 360 + 540) % 360 - 180;
+      o.rot = (f.rot + d * Math.min(1, Math.max(0, (t - ta) / (tb - ta))) + 360) % 360;
+    }
+    return o;
   }
   function placeAll(fig, inst, t) {
     const cache = new Map();
@@ -3399,15 +3406,27 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   <p title="Español: un bailarín sigue sus posiciones memorizadas o su giro; para encadenar, nueva secuencia (Mayús+F).">Un danseur suit soit ses positions mémorisées, soit sa rotation. Pour enchaîner les deux, faites une nouvelle séquence (Maj+F).</p>
 
   <h3 title="Español: 4. El mismo movimiento para otros">4. Même mouvement pour d'autres</h3>
-  <p title="Español: después de memorizar, marque los bailarines y elija paralelo, espejo, opuesto, con o sin canon; luego Aplicar (P).">Après une mémorisation, cochez les danseurs et choisissez : parallèle, miroir ↔, miroir ↕, opposé, avec ou sans canon, puis <b>✓ Appliquer</b> (P).</p>
+  <p title="Español: después de memorizar, marque los bailarines y elija paralelo, espejo, opuesto, con o sin canon; luego Aplicar (P).">Après une mémorisation, cochez les danseurs et choisissez : parallèle, miroir ↔, miroir ↕, opposé, <b>⟳ rotation autour du centre</b> (chacun fait le même geste depuis sa place), avec ou sans canon, puis <b>✓ Appliquer</b> (P).</p>
 
   <h3 title="Español: 5. Mirada y paredes">5. Regard et murs</h3>
-  <p title="Español: el trazo pequeño es la nariz. N cambia la mirada: público, fondo, paredes. Una línea dibujada se vuelve pared (N). H: sentido horario / antihorario.">Le petit trait est le <b>nez</b>. <b>N</b> change le regard : public, fond, murs… Une ligne dessinée devient un <b>mur</b> (N) : le groupe regarde ce mur. <b>H</b> : sens horaire / antihoraire.</p>
+  <p title="Español: el trazo pequeño es la nariz. N cambia la mirada: público, fondo, paredes. Una línea dibujada se vuelve pared (N). H: sentido horario / antihorario.">Le petit trait est le <b>nez</b>. <b>N</b> change le regard : public, fond, murs… Une ligne dessinée devient un <b>mur</b> (N) : les danseurs choisis dans « Qui » (ou le danseur sélectionné) regardent ce mur. <b>H</b> : sens horaire / antihoraire.</p>
 
-  <h3 title="Español: 6. Secuencias y música">6. Séquences et musique</h3>
+  <h3 title="Español: 6. Movimientos de grupo: quién, formación, comando">6. Mouvements de groupe</h3>
+  <p title="Español: Quién: todos (Q), caballeros (U), damas (Y), una pareja (1–6), Elegir con el dedo, Guardar el grupo (Z). Nadie elegido = todos.">
+  <b>Qui</b> : Tous (Q), Cavaliers (U), Dames (Y), un couple (1 à 6), <b>☝ Choisir</b> (touchez les danseurs un par un, au doigt ou au stylet ; Ctrl+clic à la souris), <b>★ Garder</b> le groupe (Z). Personne de choisi = tout le monde.</p>
+  <p title="Español: Formación: ronda (F), dos líneas (L), cuadrados (B), con el número de parejas, el orden y el radio.">
+  <b>Formation</b> : Ronde (F), Deux lignes (L), Carrés de 4 (B), avec le nombre de couples, l'ordre (ex. 1,5,2,3,6,4) et le rayon. Nez au centre tout seul.</p>
+  <p title="Español: Comando: ajuste la duración y la fracción, luego ronda → / ←, ensanchar ↑, estrechar ↓, adentro/afuera J, dos rondas Mayús+J, avanzar Mayús+B, pausa Mayús+Q. El cursor avanza solo: los comandos se encadenan.">
+  <b>Commande</b> : réglez la <b>durée</b> et la <b>fraction</b> de tour, puis Ronde ↻ (→), Ronde ↺ (←), Élargir (↑), Resserrer (↓), Dedans / dehors (J), Deux rondes (Maj+J), Avancer (Maj+B), Pause (Maj+Q), <b>Dos-à-dos</b> (Maj+A, par couple). Un <b>moulinet</b> = Ronde ↻ ou ↺ avec seulement les 4 danseurs choisis. Le temps avance tout seul à la fin : les commandes s'enchaînent. « En même temps que la précédente » (Maj+Z) fait partir deux groupes ensemble.</p>
+  <p title="Español: marcas con nombre (R), anterior / siguiente (7 / 8), tempo tocado (0), volver a ver el pasaje (9).">
+  <b>Repères</b> : poser un repère nommé (R), précédent / suivant (7 / 8), tempo tapé sur la musique (0), <b>rejouer le passage</b> (9). Réglez le tempo <b>avant</b> de construire.</p>
+  <p title="Español: Ejemplos → Gavotte Pourlet: la figura 4 completa con su música, para mirar o modificar.">
+  <b>Exemples → Gavotte Pourlet</b> : la figure 4 complète avec sa musique, à regarder ou à modifier.</p>
+
+  <h3 title="Español: 7. Secuencias y música">7. Séquences et musique</h3>
   <p title="Español: cada secuencia = un diagrama + su MP3. Suite crea la siguiente desde la última posición. Todo: Mayús+Espacio.">Chaque séquence = un diagramme + sa musique MP3. <b>Suite</b> (Maj+F) crée la suivante à partir de la dernière position. Dupliquer (Maj+V), répéter (Maj+O / Maj+P), ×2 (Maj+L), ÷2 (Maj+R), une mesure de plus ou de moins (Maj+→ / Maj+←), ordre (Maj+↑ / Maj+↓). <b>Tout jouer</b> : Maj+Espace.</p>
 
-  <h3 title="Español: 7. Guardar">7. Enregistrer</h3>
+  <h3 title="Español: 8. Guardar">8. Enregistrer</h3>
   <p title="Español: Guardar el proyecto (Ctrl+S) crea un solo archivo con todas las secuencias y músicas. Abrir (Ctrl+O) lo vuelve a cargar en cualquier aparato.">« Enregistrer le projet » (Ctrl+S) crée <b>un seul fichier</b> avec toutes les séquences et les musiques. « Ouvrir » (Ctrl+O) le recharge, sur n'importe quel appareil.</p>
 
   <h3 title="Español: teclas">Touches</h3>
@@ -3418,6 +3437,13 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
     <tr><td>N</td><td>regard (nez)</td><td>H</td><td>sens ↻ / ↺</td></tr>
     <tr><td>P</td><td>appliquer aux autres</td><td>Suppr</td><td>supprimer</td></tr>
     <tr><td>Ctrl+Z / Ctrl+Y</td><td>annuler / rétablir</td><td>Échap</td><td>fermer / annuler le trait</td></tr>
+    <tr><td>Q / U / Y</td><td>tous / cavaliers / dames</td><td>1 à 6</td><td>un couple</td></tr>
+    <tr><td>.</td><td>☝ choisir au toucher</td><td>Z</td><td>garder le groupe</td></tr>
+    <tr><td>F / L / B</td><td>ronde / lignes / carrés</td><td>→ / ←</td><td>ronde ↻ / ↺</td></tr>
+    <tr><td>↑ / ↓</td><td>élargir / resserrer</td><td>J / Maj+J</td><td>dedans-dehors / deux rondes</td></tr>
+    <tr><td>Maj+B / Maj+Q / Maj+A</td><td>avancer / pause / dos-à-dos</td><td>Maj+Z</td><td>même départ</td></tr>
+    <tr><td>R</td><td>repère</td><td>7 / 8</td><td>repère précédent / suivant</td></tr>
+    <tr><td>9</td><td>rejouer le passage</td><td>0</td><td>tempo tapé</td></tr>
     <tr><td>? ou F1</td><td>ce guide</td><td>Maj+C</td><td>retour au site</td></tr>
   </table>
 </div>`;
@@ -3776,11 +3802,11 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
   const pions = () => fig.nodes.filter(isPion);
 
   Object.assign(I18N.fr, {
-    ap_rot: 'Rotation autour du centre',
+    ap_rot: 'Rotation autour du centre', ex_gavotte: 'Gavotte Pourlet (figure 4, avec musique)', ex_loading: 'Chargement de la Gavotte Pourlet…', ex_fail: 'Impossible de charger la Gavotte Pourlet (connexion ?).',
     mv_title: 'Mouvements de groupe', mv_qui: 'Qui', mv_all: 'Tous', mv_h: 'Cavaliers', mv_d: 'Dames', mv_keep: 'Garder', mv_pick: 'Choisir', mv_pick_on: 'Touchez les danseurs à ajouter ou enlever, puis ☝ pour finir.', mv_none: 'personne choisi = tous',
     mv_form: 'Formation', mv_ronde: 'Ronde', mv_lignes: 'Deux lignes', mv_carres: 'Carrés de 4', mv_order: 'Ordre', mv_radius: 'Rayon', mv_count: 'Couples',
     mv_cmd: 'Commande', mv_rcw: 'Ronde ↻', mv_rccw: 'Ronde ↺', mv_wide: 'Élargir', mv_tight: 'Resserrer', mv_inout: 'Dedans / dehors',
-    mv_two: 'Deux rondes', mv_fwd: 'Avancer', mv_pause: 'Pause', mv_frac: 'Fraction', mv_dur: 'Durée', mv_meas: 'mesures', mv_beats: 'temps',
+    mv_two: 'Deux rondes', mv_fwd: 'Avancer', mv_pause: 'Pause', mv_dad: 'Dos-à-dos', mv_dad_need: 'Dos-à-dos : choisissez des couples (ou deux danseurs).', mv_frac: 'Fraction', mv_dur: 'Durée', mv_meas: 'mesures', mv_beats: 'temps',
     mv_scale: 'Rayon final', mv_back: 'puis revenir', mv_same: 'en même temps que la précédente', mv_dir: 'Vers', mv_dist: 'Distance',
     mv_centre: 'Centre', mv_c_auto: 'milieu du groupe', mv_c_stage: 'milieu de la piste', mv_nose: 'Nez',
     mv_n_keep: 'inchangé', mv_n_centre: 'vers le centre', mv_n_partner: 'vers le partenaire', mv_n_walk: 'où il avance', mv_n_public: 'public', mv_n_fond: 'fond',
@@ -3791,11 +3817,11 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
     mk_tempo_keys: 'Le tempo change : les positions restent sur les mêmes mesures. Continuer ?', mk_none: 'Aucun repère. Écoutez et appuyez sur R au bon moment.'
   });
   Object.assign(I18N.es, {
-    ap_rot: 'Rotación alrededor del centro',
+    ap_rot: 'Rotación alrededor del centro', ex_gavotte: 'Gavotte Pourlet (figura 4, con música)', ex_loading: 'Cargando la Gavotte Pourlet…', ex_fail: 'No se pudo cargar la Gavotte Pourlet (¿conexión?).',
     mv_title: 'Movimientos de grupo', mv_qui: 'Quién', mv_all: 'Todos', mv_h: 'Caballeros', mv_d: 'Damas', mv_keep: 'Guardar', mv_pick: 'Elegir', mv_pick_on: 'Tocá los bailarines para agregar o quitar, luego ☝ para terminar.', mv_none: 'nadie elegido = todos',
     mv_form: 'Formación', mv_ronde: 'Ronda', mv_lignes: 'Dos líneas', mv_carres: 'Cuadrados de 4', mv_order: 'Orden', mv_radius: 'Radio', mv_count: 'Parejas',
     mv_cmd: 'Comando', mv_rcw: 'Ronda ↻', mv_rccw: 'Ronda ↺', mv_wide: 'Abrir', mv_tight: 'Cerrar', mv_inout: 'Adentro / afuera',
-    mv_two: 'Dos rondas', mv_fwd: 'Avanzar', mv_pause: 'Pausa', mv_frac: 'Fracción', mv_dur: 'Duración', mv_meas: 'compases', mv_beats: 'tiempos',
+    mv_two: 'Dos rondas', mv_fwd: 'Avanzar', mv_pause: 'Pausa', mv_dad: 'Espalda con espalda', mv_dad_need: 'Espalda con espalda: elija parejas (o dos bailarines).', mv_frac: 'Fracción', mv_dur: 'Duración', mv_meas: 'compases', mv_beats: 'tiempos',
     mv_scale: 'Radio final', mv_back: 'y volver', mv_same: 'al mismo tiempo que la anterior', mv_dir: 'Hacia', mv_dist: 'Distancia',
     mv_centre: 'Centro', mv_c_auto: 'medio del grupo', mv_c_stage: 'medio de la pista', mv_nose: 'Nariz',
     mv_n_keep: 'igual', mv_n_centre: 'hacia el centro', mv_n_partner: 'hacia la pareja', mv_n_walk: 'hacia donde avanza', mv_n_public: 'público', mv_n_fond: 'fondo',
@@ -3972,6 +3998,29 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
         moves.set(id, pts);
       });
       what = T('mv_fwd');
+    } else if (kind === 'dad') {
+      // dos-à-dos : chaque paire passe épaule droite contre épaule droite, dos à dos, et revient à sa place, en regardant son partenaire
+      const pairs = [];
+      const byNum = new Map(); list.forEach(id => { const n = byId(id); (byNum.get(n.num) || byNum.set(n.num, []).get(n.num)).push(id); });
+      for (const g of byNum.values()) if (g.length === 2) pairs.push(g);
+      const alone = [...byNum.values()].filter(g => g.length === 1).flat();
+      if (alone.length === 2) pairs.push(alone);             // deux danseurs de couples différents
+      if (!pairs.length) { msg(T('mv_dad_need'), true); return; }
+      moves = new Map(); const face = new Map();
+      for (const [a, b] of pairs) {
+        const pa = P.get(a), pb = P.get(b), Mx = (pa.x + pb.x) / 2, My = (pa.y + pb.y) / 2;
+        for (const [id, p, q] of [[a, pa, pb], [b, pb, pa]]) {
+          const vx = p.x - Mx, vy = p.y - My, r = Math.hypot(vx, vy) || 1, Lx = -vy / r * r * 0.6, Ly = vx / r * r * 0.6, pts = [];
+          for (let i = 0; i <= 40; i++) { const u = TAU * ease(i / 40); pts.push([Mx + vx * Math.cos(u) + Lx * Math.sin(u), My + vy * Math.cos(u) + Ly * Math.sin(u)]); }
+          moves.set(id, pts);
+          face.set(id, { facing: 'fixe', rot: +((Math.atan2(q.x - p.x, -(q.y - p.y)) * 180 / Math.PI + 360) % 360).toFixed(1) });
+        }
+      }
+      writeMoves(moves, t0, t1, n => face.get(n.id));
+      lastRange = { t0, t1 }; commit();
+      Horloge.seek(Math.min(t1, fig.loop - 1e-4)); Rendu.dirty = true;
+      msg(T('mv_done', { what: T('mv_dad'), n: moves.size, a: fmtNum(t0 + 1), b: fmtNum(t1 + 1) }));
+      return;
     } else if (kind === 'pause') {
       moves = new Map(list.map(id => [id, [[P.get(id).x, P.get(id).y], [P.get(id).x, P.get(id).y]]])); what = T('mv_pause');
     } else if (formation) {
@@ -4030,6 +4079,8 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
   let passKey = '';
   function passageAt(t) {
     if (fig.loop <= 16) return null;
+    const M = marks();
+    if (M.length) { const pm = [...M].reverse().find(m => m.t <= t + 1e-6), nm = M.find(m => m.t > t + 1e-6); return [pm ? pm.t : 0, nm ? nm.t : fig.loop]; }
     const ts = [...new Set(fig.nodes.flatMap(n => n.keys ? n.keys.map(k => +k.t.toFixed(4)) : []))].sort((a, b) => a - b);
     if (ts.length < 2) return null;
     let a = null, b = null;
@@ -4076,7 +4127,8 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
     <button type="button" class="btn small" id="cInout" title="Español: los elegidos entran, los demás salen">⇄ <span data-i18n="mv_inout">Dedans / dehors</span>${kb('J')}</button>
     <button type="button" class="btn small" id="cTwo" title="Español: el círculo se parte en dos rondas que giran en sentidos contrarios">◑ <span data-i18n="mv_two">Deux rondes</span>${kb('⇧J')}</button>
     <button type="button" class="btn small" id="cFwd" title="Español: avanzar (y volver)">➚ <span data-i18n="mv_fwd">Avancer</span>${kb('⇧B')}</button>
-    <button type="button" class="btn small" id="cPause" title="Español: pausa, todos quietos">⏸ <span data-i18n="mv_pause">Pause</span>${kb('⇧Q')}</button></div>
+    <button type="button" class="btn small" id="cPause" title="Español: pausa, todos quietos">⏸ <span data-i18n="mv_pause">Pause</span>${kb('⇧Q')}</button>
+    <button type="button" class="btn small" id="cDad" title="Español: espalda con espalda: cada pareja se cruza por el hombro derecho, pasa espalda con espalda y vuelve a su lugar, mirando a su pareja">⇆ <span data-i18n="mv_dad">Dos-à-dos</span>${kb('⇧A')}</button></div>
   <div class="mrow"><span class="mlbl"></span>
     <label class="mp" title="Español: fracción de vuelta"><span data-i18n="mv_frac">Fraction</span> <select id="mvFrac"><option value="0.25">¼</option><option value="0.5">½</option><option value="0.75">¾</option><option value="1" selected>1</option><option value="1.3333">1 ⅓</option><option value="1.5">1 ½</option><option value="2">2</option></select></label>
     <label class="mp" title="Español: duración"><span data-i18n="mv_dur">Durée</span> <input type="number" id="mvDur" value="4" min="0" step="0.5"> <select id="mvUnit">${opt('m', 'mv_meas', 1)}${opt('b', 'mv_beats')}</select></label>
@@ -4226,7 +4278,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
   $m('cRcw').onclick = () => run('rcw'); $m('cRccw').onclick = () => run('rccw');
   $m('cWide').onclick = () => run('wide'); $m('cTight').onclick = () => run('tight');
   $m('cInout').onclick = () => run('inout'); $m('cTwo').onclick = () => run('two');
-  $m('cFwd').onclick = () => run('fwd'); $m('cPause').onclick = () => run('pause');
+  $m('cFwd').onclick = () => run('fwd'); $m('cPause').onclick = () => run('pause'); $m('cDad').onclick = () => run('dad');
   $m('cReplay').onclick = replay;
   $m('mkAdd').onclick = () => addMark(); $m('mkPrev').onclick = () => stepMark(-1); $m('mkNext').onclick = () => stepMark(1); $m('mkTap').onclick = tap;
 
@@ -4255,6 +4307,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
     else if (sh && k === 'j') run('two');
     else if (sh && k === 'b') run('fwd');
     else if (sh && k === 'q') run('pause');
+    else if (sh && k === 'a') run('dad');
     else if (sh && k === 'z') $m('mvSame').checked = !$m('mvSame').checked;
     else if (!sh && k === 'arrowright') run('rcw');
     else if (!sh && k === 'arrowleft') run('rccw');
@@ -4270,6 +4323,24 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
   applyI18n = function () { _ai.apply(this, arguments); fillQui(); drawMarks(); };
   const _rt = renderTicks;
   renderTicks = function () { _rt.apply(this, arguments); drawMarks(); };
+
+  /* ---------- modèle prêt : la Gavotte Pourlet (figure 4 du site), avec sa musique ---------- */
+  const exSel = document.getElementById('sExample');
+  if (exSel) {
+    const o = document.createElement('option'); o.value = 'gavotte4'; o.dataset.i18n = 'ex_gavotte'; o.textContent = T('ex_gavotte');
+    exSel.insertBefore(o, exSel.querySelector('option[value="vide"]'));
+    exSel.addEventListener('change', async e => {
+      if (exSel.value !== 'gavotte4') return;
+      e.stopImmediatePropagation(); exSel.value = '';
+      msg(T('ex_loading'));
+      try {
+        const r = await fetch('modeles/gavotte-pourlet.json'); if (!r.ok) throw 0;
+        const ok = await window.Choreo.Seq.loadData(await r.json(), true);
+        msg(ok ? '' : '');
+        if (ok) { Horloge.seek(0); fillQui(); drawMarks(); }
+      } catch (_) { msg(T('ex_fail'), true); }
+    }, true);
+  }
 
   applyI18n(); fillQui(); drawMarks(); $m('bpmTxt').textContent = fig.bpm + ' BPM · ' + fig.meter;
   window.Choreo.Mouv = { run, QS, pick, setQS, replay, addMark, marks, tap, who, get lastRange() { return lastRange; } };
