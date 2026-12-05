@@ -370,6 +370,7 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
 </main>
 <footer data-i18n="footer"></footer>
 
+<script src="nuage.js"></script>
 <script>
 /* LECTEUR (armoire) : l'éditeur ouvert avec ?lecteur=… montre une danse rangée, en lecture seule.
    Rien n'est écrit dans le travail de l'atelier : ni le projet, ni ses musiques. */
@@ -3444,6 +3445,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
 
   <h3 title="Español: 8. Guardar">8. Enregistrer</h3>
   <p title="Español: Guardar el proyecto (Ctrl+S) crea un solo archivo con todas las secuencias y músicas. Abrir (Ctrl+O) lo vuelve a cargar en cualquier aparato.">« Enregistrer le projet » (Ctrl+S) crée <b>un seul fichier</b> avec toutes les séquences et les musiques. « Ouvrir » (Ctrl+O) le recharge, sur n'importe quel appareil.</p>
+  <p title="Español: Guardar mi trabajo (Mayús+G) con el código de equipo lo guarda en el armario común (trabajos en curso). En el Armario se ordena en cajones y subcajones, visibles para todos.">« ☁ Garder mon travail » (⇧G) : avec le <b>code d'équipe</b>, le travail va dans l'<b>armoire commune</b> (travaux en cours). Dans l'Armoire (Début), on le range dans un tiroir ou un sous-tiroir, « visible par tous ». Sans code, il reste sur cet appareil.</p>
 
   <h3 title="Español: teclas">Touches</h3>
   <table title="Español: lista de teclas">
@@ -4361,7 +4363,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
         } catch (_) { ok(); }
       });
       await S.loadData({ format: 'cheondanse-projet-1', cur: 0, list: [{ name: T('ex_vide'), rep: 1, fig: window.Choreo.Exemples.vide() }] }, false);
-      localStorage.removeItem('cheondanse.armoire.cur');
+      localStorage.removeItem('cheondanse.armoire.cur'); localStorage.removeItem('cheondanse.nuage.cur');
       QS.clear(); Horloge.seek(0); fillQui(); drawMarks(); msg('');
     }, true);
     exSel.addEventListener('change', async e => {
@@ -4372,7 +4374,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
         const r = await fetch('modeles/gavotte-pourlet.json'); if (!r.ok) throw 0;
         const ok = await window.Choreo.Seq.loadData(await r.json(), true);
         msg(ok ? '' : '');
-        if (ok) { localStorage.removeItem('cheondanse.armoire.cur'); Horloge.seek(0); fillQui(); drawMarks(); }
+        if (ok) { localStorage.removeItem('cheondanse.armoire.cur'); localStorage.removeItem('cheondanse.nuage.cur'); Horloge.seek(0); fillQui(); drawMarks(); }
       } catch (_) { msg(T('ex_fail'), true); }
     }, true);
   }
@@ -4391,10 +4393,16 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
   const $a = id => document.getElementById(id);
   Object.assign(I18N.fr, { ar_tab: 'Armoire', at_tab: 'Atelier', ar_store: 'Ranger dans l\'armoire', ar_name: 'Nom de la danse dans l\'armoire :',
     ar_drawer: 'Tiroir (ex. Gavottes, Pastourelle, Quadrilles) :', ar_replace: 'Remplacer « {name} » dans l\'armoire ? (Annuler = ranger une nouvelle danse)',
-    ar_done: 'Rangé dans l\'armoire : {name}', ar_saving: 'Rangement…', ar_none: 'Cette danse n\'est plus dans l\'armoire.' });
+    ar_done: 'Rangé dans l\'armoire : {name}', ar_saving: 'Rangement…', ar_none: 'Cette danse n\'est plus dans l\'armoire.',
+    nu_keep: 'Garder mon travail', nu_local: 'Sans code d’équipe, le travail est gardé seulement sur cet appareil. Le ranger dans l’armoire de cet appareil ?',
+    nu_replace: 'Mettre à jour « {name} » dans l’armoire commune ? (Annuler = garder comme un nouveau travail)',
+    nu_send: 'Envoi… {a} / {b}', nu_done: 'Gardé dans l’armoire commune (travaux en cours) : {name}', nu_load: 'Chargement… {a} / {b}' });
   Object.assign(I18N.es, { ar_tab: 'Armario', at_tab: 'Taller', ar_store: 'Guardar en el armario', ar_name: 'Nombre de la danza en el armario:',
     ar_drawer: 'Cajón (ej. Gavottes, Pastourelle, Cuadrillas):', ar_replace: '¿Reemplazar « {name} » en el armario? (Cancelar = guardar una danza nueva)',
-    ar_done: 'Guardado en el armario: {name}', ar_saving: 'Guardando…', ar_none: 'Esta danza ya no está en el armario.' });
+    ar_done: 'Guardado en el armario: {name}', ar_saving: 'Guardando…', ar_none: 'Esta danza ya no está en el armario.',
+    nu_keep: 'Guardar mi trabajo', nu_local: 'Sin código de equipo, el trabajo se guarda solo en este aparato. ¿Guardarlo en el armario de este aparato?',
+    nu_replace: '¿Actualizar « {name} » en el armario común? (Cancelar = guardarlo como trabajo nuevo)',
+    nu_send: 'Enviando… {a} / {b}', nu_done: 'Guardado en el armario común (trabajos en curso): {name}', nu_load: 'Cargando… {a} / {b}' });
 
   /* ---------- base de l'armoire (partagée avec armoire.html) ---------- */
   const DB = () => new Promise((ok, ko) => { const r = indexedDB.open('cheondanse-armoire', 1);
@@ -4403,6 +4411,11 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
     t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = () => { db.close(); ko(t.error); }; }); };
   const getDanse = id => tx('readonly', st => st.get(id));
   const putDanse = d => tx('readwrite', st => st.put(d));
+  async function load(id, onprog) {          // id local, ou « c:UUID » pour l'armoire commune
+    if (id.startsWith('c:')) { const r = await window.Nuage.lire(id.slice(2), onprog); return { name: r.nom, p: r.projet }; }
+    const d = await getDanse(id).catch(() => null), p = d && await projectOf(d).catch(() => null);
+    return p ? { name: d.name, p } : null;
+  }
   async function projectOf(d) {            // une danse rangée = un projet complet (ou l'adresse d'un modèle)
     if (d.data) return d.data;
     if (d.src) { const r = await fetch(d.src); if (r.ok) return r.json(); }
@@ -4426,9 +4439,11 @@ body.lecteur #board{cursor:default}`;
       if (!ok) { e.stopImmediatePropagation(); return; }
     }, true);
     (async () => {
-      const d = await getDanse(window.__lecteur).catch(() => null), p = d && await projectOf(d).catch(() => null);
-      if (!p) { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:20px">${T('ar_none')}</p>`); return; }
-      await window.Choreo.Seq.loadData(p, false);
+      const info = document.createElement('p'); info.style.cssText = 'padding:6px 12px;margin:0;font-size:13px'; document.body.prepend(info);
+      const r = await load(window.__lecteur, (a, b) => info.textContent = T('nu_load', { a, b })).catch(() => null);
+      if (!r) { info.textContent = T('ar_none'); return; }
+      info.remove();
+      await window.Choreo.Seq.loadData(r.p, false);
       Horloge.seek(0); Rendu.dirty = true;
     })();
     return;
@@ -4449,7 +4464,7 @@ body.lecteur #board{cursor:default}`;
   tabs.querySelector('a.on').onclick = e => e.preventDefault();
 
   /* ---------- ranger la danse de l'atelier ---------- */
-  const CUR = 'cheondanse.armoire.cur';
+  const CUR = 'cheondanse.armoire.cur', CURC = 'cheondanse.nuage.cur';
   async function ranger() {
     const S = window.Choreo.Seq, curId = localStorage.getItem(CUR);
     let old = curId ? await getDanse(curId).catch(() => null) : null;
@@ -4463,17 +4478,34 @@ body.lecteur #board{cursor:default}`;
     localStorage.setItem(CUR, d.id); localStorage.setItem('cheondanse.armoire.tiroir', d.tiroir);
     if (m) m.textContent = T('ar_done', { name: d.name });
   }
+  /* « Garder mon travail » : avec le code d'équipe → armoire commune (travaux en cours) ; sans code → cet appareil */
+  async function garder() {
+    const N = window.Nuage, m = $a('sqMsg');
+    if (!N) return ranger();
+    let c = null; try { c = await N.demanderCode(); } catch (e) { alert(e.message); }
+    if (!c) { if (confirm(T('nu_local'))) ranger(); return; }
+    let id = localStorage.getItem(CURC), name = localStorage.getItem(CURC + '.nom') || fig.name;
+    if (id && !confirm(T('nu_replace', { name }))) id = null;
+    if (!id) { name = prompt(T('ar_name'), fig.name || 'Danse'); if (!name) return; }
+    try {
+      if (m) m.textContent = T('ar_saving');
+      const nid = await N.garder(await window.Choreo.Seq.buildFile(), name.trim(), id, (a, b) => { if (m) m.textContent = T('nu_send', { a, b }); });
+      if (!nid) return;
+      localStorage.setItem(CURC, nid); localStorage.setItem(CURC + '.nom', name.trim());
+      if (m) m.textContent = T('nu_done', { name: name.trim() });
+    } catch (e) { if (m) m.textContent = ''; alert(e.message); }
+  }
   const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small dark'; b.id = 'sqArmoire';
-  b.title = 'Español: guardar esta danza (todas las secuencias y músicas) en el armario';
-  b.innerHTML = '🗄 <span data-i18n="ar_store">Ranger dans l\'armoire</span> <span class="kbd">⇧G</span>';
-  const save = $a('sqSave'); if (save) save.before(b); b.onclick = ranger;
+  b.title = 'Español: guardar mi trabajo: con el código de equipo en el armario común, si no en este aparato';
+  b.innerHTML = '☁ <span data-i18n="nu_keep">Garder mon travail</span> <span class="kbd">⇧G</span>';
+  const save = $a('sqSave'); if (save) save.before(b); b.onclick = garder;
 
   window.addEventListener('keydown', e => {
     const a = document.activeElement;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
     if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k === 'g') { e.preventDefault(); e.stopImmediatePropagation(); ranger(); }
+    if (k === 'g') { e.preventDefault(); e.stopImmediatePropagation(); garder(); }
   }, true);
   window.addEventListener('keydown', e => {
     const a = document.activeElement;
@@ -4490,13 +4522,18 @@ body.lecteur #board{cursor:default}`;
         await window.Choreo.Seq.loadData({ format: 'cheondanse-projet-1', cur: 0, list: [{ name: T('ex_vide'), rep: 1, fig: window.Choreo.Exemples.vide() }] }, false);
         localStorage.removeItem(CUR); Horloge.seek(0); Rendu.dirty = true; return;
       }
-      const d = await getDanse(want).catch(() => null), p = d && await projectOf(d).catch(() => null);
-      if (!p) { alert(T('ar_none')); return; }
-      if (await window.Choreo.Seq.loadData(p, false)) { localStorage.setItem(CUR, d.id); Horloge.seek(0); Rendu.dirty = true; }
+      const m = $a('sqMsg'), r = await load(want, (a, b) => { if (m) m.textContent = T('nu_load', { a, b }); }).catch(() => null);
+      if (m) m.textContent = '';
+      if (!r) { alert(T('ar_none')); return; }
+      if (await window.Choreo.Seq.loadData(r.p, false)) {
+        if (want.startsWith('c:')) { localStorage.setItem(CURC, want.slice(2)); localStorage.setItem(CURC + '.nom', r.name); localStorage.removeItem(CUR); }
+        else { localStorage.setItem(CUR, want); localStorage.removeItem(CURC); }
+        Horloge.seek(0); Rendu.dirty = true;
+      }
     })();
   }
   applyI18n();
-  window.Choreo.Armoire = { ranger, getDanse, putDanse };
+  window.Choreo.Armoire = { ranger, garder, getDanse, putDanse, load };
 })();
 </script>
 </body>

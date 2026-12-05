@@ -17,42 +17,54 @@ header{background:var(--ink);color:#fff;padding:16px 20px 20px}
 h1{font-family:'Bodoni Moda',serif;font-weight:400;font-size:32px;margin:8px 0 4px}
 h1 em{color:var(--sky)}
 header p{margin:0;opacity:.85;font-size:14px}
-.tabs{display:flex;gap:6px;margin-top:10px}
-.tabs a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:6px 12px;font-size:14px}
+.tabs{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.tabs a,.tabs button{color:#fff;background:none;font:inherit;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:6px 12px;cursor:pointer}
 .tabs a.on{background:#fff;color:var(--ink);font-weight:600}
+.tabs .code{margin-left:auto}
+.tabs .code.on{background:var(--gold);color:var(--ink);border-color:var(--gold)}
 main{padding:16px 20px 40px}
+h2.sec{font-family:'Bodoni Moda',serif;font-weight:400;font-size:24px;margin:22px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h2.sec small{font-family:'Work Sans',sans-serif;font-size:12px;color:var(--muted)}
 .kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border:1px solid currentColor;border-radius:2px;font-size:11px;opacity:.7;text-align:center;margin-left:4px;vertical-align:middle}
-.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;padding:6px 10px;cursor:pointer}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;padding:5px 9px;cursor:pointer}
 .btn:hover{border-color:var(--ink)}
 .btn.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
 .btn.red{color:var(--red)}
-@media (pointer: coarse){ .btn{min-height:38px} }
-.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.btn.sm{font-size:12px;padding:3px 7px}
+@media (pointer: coarse){ .btn{min-height:38px} .btn.sm{min-height:34px} }
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 #player{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:16px;overflow:hidden}
 #player[hidden]{display:none}
 #player .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 #player h2{font-family:'Bodoni Moda',serif;font-weight:400;font-size:22px;margin:0}
 #player iframe{display:block;width:100%;height:min(1010px,calc(100vw + 330px));border:0}
-details{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:10px}
-summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:15px}
+details{background:#fff;border:1px solid var(--line);border-radius:6px;margin:0 0 8px}
+details details{margin:6px 8px 8px 14px;background:#fbfbfd}
+summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 summary small{color:var(--muted);font-weight:400}
+summary .tools{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
 ul{list-style:none;margin:0;padding:0 8px 8px}
-li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 6px;border-top:1px solid var(--line);border-radius:4px}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:7px 6px;border-top:1px solid var(--line);border-radius:4px}
 li.sel{background:#fff7e6;outline:2px solid var(--gold)}
-li .nm{flex:1 1 180px;font-size:15px}
+li .nm{flex:1 1 170px;font-size:15px}
 li .nm small{display:block;color:var(--muted);font-size:12px}
-.empty{color:var(--muted);padding:20px;text-align:center;background:#fff;border-radius:6px;border:1px dashed var(--line)}
+.empty{color:var(--muted);padding:14px;text-align:center;background:#fff;border-radius:6px;border:1px dashed var(--line);font-size:14px}
 .hint{font-size:12px;color:var(--muted);margin-top:16px}
+dialog{border:1px solid var(--line);border-radius:6px;padding:16px 18px;font:14px 'Work Sans',system-ui,sans-serif;max-width:360px;width:calc(100% - 30px)}
+dialog label{display:block;margin:8px 0 4px;font-size:13px}
+dialog select,dialog input[type=text]{width:100%;font:inherit;padding:7px;border:1px solid #bbb;border-radius:4px}
+dialog .row{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <a class="back" href="index.html" title="Español: volver a la página del taller de coreografía">← Atelier de chorégraphie <span class="kbd">Maj+C</span></a>
   <h1 title="Español: armario — las danzas guardadas"><em>Armoire</em> des danses</h1>
-  <p title="Español: aquí se guardan las danzas: mirarlas con el lector, abrirlas en el taller para modificarlas, ordenarlas en cajones, borrarlas.">Toutes les danses rangées : les regarder avec le lecteur, les ouvrir dans l'atelier, les ranger en tiroirs, les effacer.</p>
+  <p title="Español: el armario común se ve por todos: mirar y escuchar las danzas con el lector. Con el código de equipo: guardar, ordenar en cajones y subcajones, borrar.">L'armoire commune est visible par tous : regarder et écouter les danses avec le lecteur. Avec le code d'équipe : garder, ranger en tiroirs et sous-tiroirs, effacer.</p>
   <nav class="tabs">
     <a href="#" class="on" title="Español: armario">🗄 Armoire</a>
     <a href="editeur-choregraphie.html" title="Español: taller — fabricar las danzas">🛠 Atelier <span class="kbd">E</span></a>
+    <button type="button" class="code" id="bCode" title="Español: código de equipo: para guardar y ordenar el armario común">🔑 <span id="codeTxt">Code d'équipe</span> <span class="kbd">K</span></button>
   </nav>
 </div></header>
 
@@ -66,101 +78,214 @@ li .nm small{display:block;color:var(--muted);font-size:12px}
     <iframe id="plFrame" title="lecteur" allow="autoplay"></iframe>
   </section>
 
+  <h2 class="sec" title="Español: armario común — visible por todos">🗄 Armoire commune <small>visible par tous</small>
+    <button class="btn sm" id="bNewDrawer" hidden title="Español: nuevo cajón">＋ Tiroir <span class="kbd">Maj+T</span></button></h2>
+  <div id="commune"><div class="empty">Chargement…</div></div>
+
+  <div id="travauxBox" hidden>
+    <h2 class="sec" title="Español: trabajos en curso — solo con el código de equipo">🛠 Travaux en cours <small>seulement avec le code</small></h2>
+    <div id="travaux"></div>
+  </div>
+
+  <h2 class="sec" title="Español: en este aparato — guardado solo en este navegador">💾 Sur cet appareil <small>seulement dans ce navigateur</small></h2>
   <div class="bar">
-    <button class="btn" id="bImport" title="Español: importar un archivo de proyecto (.json) en el armario">⬆ Importer un fichier <span class="kbd">I</span></button>
+    <button class="btn" id="bImport" title="Español: importar un archivo de danza (.json)">⬆ Importer un fichier <span class="kbd">I</span></button>
     <button class="btn" id="bNewAt" title="Español: empezar una danza nueva en el taller">＋ Nouvelle danse <span class="kbd">N</span></button>
     <input type="file" id="fImport" accept=".json,application/json" hidden>
   </div>
-  <div id="list"></div>
-  <p class="hint" title="Español: ↑ ↓ elegir una danza · Intro o L leer · A taller · R renombrar · T cajón · D descargar · Supr borrar. Todo queda en este navegador: descargue (D) para guardarlo en otro lugar.">
-    Touches : ↑ ↓ choisir une danse · Entrée ou L lire · A atelier · R renommer · T tiroir · D télécharger · Suppr effacer.
-    Tout reste dans ce navigateur : téléchargez (D) une danse pour la garder ailleurs ou la donner.</p>
+  <div id="local"></div>
+
+  <p class="hint" title="Español: ↑ ↓ elegir · Intro o L leer · A taller · R renombrar · T ordenar en un cajón · D descargar · Supr borrar · Mayús+↑/↓ subir o bajar · K código de equipo.">
+    Touches : ↑ ↓ choisir · Entrée ou L lire · A atelier · R renommer · T ranger dans un tiroir · D télécharger · Suppr effacer ·
+    Maj+↑ / Maj+↓ monter ou descendre · K code d'équipe.</p>
 </main>
 
+<dialog id="dlgRanger">
+  <form method="dialog">
+    <b id="rgTitle" title="Español: ordenar la danza">Ranger la danse</b>
+    <label for="rgNom" title="Español: nombre">Nom</label><input type="text" id="rgNom">
+    <label for="rgTiroir" title="Español: cajón">Tiroir</label><select id="rgTiroir"></select>
+    <label title="Español: visible por todos"><input type="checkbox" id="rgPub" checked> Visible par tous</label>
+    <div class="row"><button value="" class="btn" title="Español: cancelar">Annuler <span class="kbd">Échap</span></button>
+      <button value="ok" class="btn dark" title="Español: aceptar">OK <span class="kbd">Entrée</span></button></div>
+  </form>
+</dialog>
+
+<script src="nuage.js"></script>
 <script>
 (function () {
-  const $ = id => document.getElementById(id);
-  /* ---------- base partagée avec l'atelier ---------- */
+  const $ = id => document.getElementById(id), N = window.Nuage;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  /* ================= SUR CET APPAREIL (IndexedDB, partagé avec l'atelier) ================= */
   const DB = () => new Promise((ok, ko) => { const r = indexedDB.open('cheondanse-armoire', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('danses', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
   const tx = async (mode, fn) => { const db = await DB(); return new Promise((ok, ko) => { const t = db.transaction('danses', mode), st = t.objectStore('danses'); const q = fn(st);
     t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = () => { db.close(); ko(t.error); }; }); };
-  const all = () => tx('readonly', st => st.getAll());
-  const put = d => tx('readwrite', st => st.put(d));
-  const del = id => tx('readwrite', st => st.delete(id));
-  const newId = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-
-  /* la Gavotte Pourlet est rangée une fois au départ ; si on l'efface, elle ne revient pas */
-  async function seed() {
+  const lAll = () => tx('readonly', st => st.getAll()), lPut = d => tx('readwrite', st => st.put(d)), lDel = id => tx('readwrite', st => st.delete(id));
+  async function seed() {      // la Gavotte Pourlet est rangée une fois ; effacée, elle ne revient pas
     if (localStorage.getItem('cheondanse.armoire.seed1')) return;
-    await put({ id: 'gavotte-pourlet', name: 'Gavotte Pourlet', tiroir: 'Gavottes', date: Date.now(), src: 'modeles/gavotte-pourlet.json', music: true });
+    await lPut({ id: 'gavotte-pourlet', name: 'Gavotte Pourlet', tiroir: 'Gavottes', date: Date.now(), src: 'modeles/gavotte-pourlet.json', music: true });
     localStorage.setItem('cheondanse.armoire.seed1', '1');
   }
-
-  let items = [], sel = null;
-  const fmt = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-  const hasMusic = d => d.music || !!(d.data && d.data.list && d.data.list.some(s => s.audio));
-  const nSeq = d => d.data && d.data.list ? d.data.list.length : 1;
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-  async function render() {
-    items = (await all()).sort((a, b) => a.tiroir.localeCompare(b.tiroir, 'fr') || a.name.localeCompare(b.name, 'fr'));
-    const box = $('list'); box.textContent = '';
-    if (!items.length) { box.innerHTML = '<div class="empty">L\'armoire est vide. Dans l\'atelier, « 🗄 Ranger dans l\'armoire » (Maj+G) y range la danse en cours.</div>'; return; }
-    const closed = JSON.parse(localStorage.getItem('cheondanse.armoire.fermes') || '[]');
-    for (const t of [...new Set(items.map(d => d.tiroir))]) {
-      const det = document.createElement('details'); det.open = !closed.includes(t);
-      const list = items.filter(d => d.tiroir === t);
-      det.innerHTML = `<summary title="Español: cajón">🗂 ${esc(t)} <small>(${list.length})</small></summary><ul></ul>`;
-      det.addEventListener('toggle', () => { const f = new Set(JSON.parse(localStorage.getItem('cheondanse.armoire.fermes') || '[]')); det.open ? f.delete(t) : f.add(t); localStorage.setItem('cheondanse.armoire.fermes', JSON.stringify([...f])); });
-      const ul = det.querySelector('ul');
-      for (const d of list) {
-        const li = document.createElement('li'); li.dataset.id = d.id; li.tabIndex = 0; if (d.id === sel) li.className = 'sel';
-        li.innerHTML = `<span class="nm">${esc(d.name)} ${hasMusic(d) ? '♫' : ''}<small>${nSeq(d)} séquence(s) · ${fmt(d.date)}</small></span>
-          <button class="btn dark" data-a="lire" title="Español: leer: mirar y escuchar la danza">▶ Lire</button>
-          <button class="btn" data-a="atelier" title="Español: abrir en el taller para modificarla">🛠 Atelier</button>
-          <button class="btn" data-a="nom" title="Español: renombrar">✎</button>
-          <button class="btn" data-a="tiroir" title="Español: cambiar de cajón">🗂</button>
-          <button class="btn" data-a="dl" title="Español: descargar el archivo de la danza">⬇</button>
-          <button class="btn red" data-a="effacer" title="Español: borrar del armario">✕</button>`;
-        li.addEventListener('click', e => { const b = e.target.closest('button'); select(d.id); if (b) act(b.dataset.a, d); });
-        li.addEventListener('dblclick', e => { if (!e.target.closest('button')) act('lire', d); });
-        ul.appendChild(li);
-      }
-      box.appendChild(det);
-    }
-  }
-  function select(id) { sel = id; document.querySelectorAll('li').forEach(li => li.classList.toggle('sel', li.dataset.id === id)); }
   async function projectOf(d) { if (d.data) return d.data; const r = await fetch(d.src); return r.json(); }
 
-  async function act(a, d) {
+  /* ================= état ================= */
+  let C = { ok: false, err: '', equipe: false, cajones: [], danzas: [] }, L = [], sel = null;   // sel = « c:ID » ou « l:ID »
+  async function loadCloud() {
+    try { const r = await N.liste(); C = { ok: true, err: '', equipe: !!r.equipe, cajones: r.cajones || [], danzas: r.danzas || [] }; if (!r.equipe && N.code()) N.oublier(); }
+    catch (e) { C = { ok: false, err: e.message, equipe: false, cajones: [], danzas: [] }; }
+  }
+  async function refresh() { await Promise.all([loadCloud(), lAll().then(x => { L = x; }).catch(() => { L = []; })]); render(); }
+
+  /* ================= affichage ================= */
+  const kids = id => C.cajones.filter(c => (c.padre || null) === (id || null));
+  const dIn = id => C.danzas.filter(d => d.publica && d.cajon === id);
+  const countIn = id => dIn(id).length + kids(id).reduce((a, c) => a + countIn(c.id), 0);
+  const path = id => { const out = []; let c = C.cajones.find(x => x.id === id); while (c) { out.unshift(c.nombre); c = C.cajones.find(x => x.id === c.padre); } return out.join(' › '); };
+  const openKey = 'cheondanse.armoire.ouverts', opened = () => new Set(JSON.parse(localStorage.getItem(openKey) || '[]'));
+  const B = (a, html, es, cls = '') => `<button class="btn sm ${cls}" data-a="${a}" title="Español: ${es}">${html}</button>`;
+
+  function rowCloud(d) {
+    const li = document.createElement('li'); li.dataset.s = 'c:' + d.id; li.tabIndex = 0;
+    li.innerHTML = `<span class="nm">${esc(d.nombre)} ${d.musica ? '♫' : ''}<small>${d.secuencias} séquence(s) · ${fmt(d.modificado)}</small></span>` +
+      B('lire', '▶ Lire', 'leer: mirar y escuchar', 'dark') +
+      (C.equipe ? B('atelier', '🛠 Atelier', 'abrir en el taller') + B('nom', '✎', 'renombrar') + B('ranger', '🗂', 'ordenar en un cajón') +
+        B('haut', '↑', 'subir') + B('bas', '↓', 'bajar') : '') +
+      B('dl', '⬇', 'descargar el archivo') + (C.equipe ? B('effacer', '✕', 'borrar', 'red') : '');
+    return li;
+  }
+  function drawer(c, op) {
+    const n = countIn(c.id); if (!n && !C.equipe) return null;     // les visiteurs ne voient pas les tiroirs vides
+    const det = document.createElement('details'); det.open = op.has(c.id); det.dataset.c = c.id;
+    det.innerHTML = `<summary>🗂 ${esc(c.nombre)} <small>(${n})</small>${C.equipe ? `<span class="tools">${B('sous', '＋ sous-tiroir', 'nuevo subcajón')}${B('cnom', '✎', 'renombrar el cajón')}${B('chaut', '↑', 'subir')}${B('cbas', '↓', 'bajar')}${B('ceff', '✕', 'borrar el cajón vacío', 'red')}</span>` : ''}</summary>`;
+    det.addEventListener('toggle', () => { const s = opened(); det.open ? s.add(c.id) : s.delete(c.id); localStorage.setItem(openKey, JSON.stringify([...s])); });
+    det.querySelector('summary').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); actDrawer(b.dataset.a, c); } });
+    kids(c.id).forEach(k => { const el = drawer(k, op); if (el) det.appendChild(el); });
+    const ds = dIn(c.id); if (ds.length) { const ul = document.createElement('ul'); ds.forEach(d => ul.appendChild(rowCloud(d))); det.appendChild(ul); }
+    return det;
+  }
+  function render() {
+    const box = $('commune'); box.textContent = '';
+    $('bCode').classList.toggle('on', C.equipe); $('codeTxt').textContent = C.equipe ? 'Équipe ✓' : 'Code d\'équipe';
+    $('bNewDrawer').hidden = !C.equipe; $('travauxBox').hidden = !C.equipe;
+    if (!C.ok) box.innerHTML = `<div class="empty">${esc(C.err || 'Armoire commune indisponible.')}</div>`;
+    else {
+      const op = opened(); kids(null).forEach(c => { const el = drawer(c, op); if (el) box.appendChild(el); });
+      if (!box.children.length) box.innerHTML = '<div class="empty">L\'armoire commune est vide pour l\'instant.' + (C.equipe ? ' « ＋ Tiroir » pour commencer, puis rangez vos travaux.' : '') + '</div>';
+    }
+    const tv = $('travaux'); tv.textContent = '';
+    if (C.equipe) {
+      const ds = C.danzas.filter(d => !d.publica || !d.cajon);
+      if (!ds.length) tv.innerHTML = '<div class="empty">Aucun travail en cours. Dans l\'atelier : « ☁ Garder mon travail » (Maj+G).</div>';
+      else { const ul = document.createElement('ul'); ul.style.cssText = 'background:#fff;border:1px solid var(--line);border-radius:6px;padding-top:4px'; ds.forEach(d => ul.appendChild(rowCloud(d))); tv.appendChild(ul); }
+    }
+    const lb = $('local'); lb.textContent = '';
+    if (!L.length) lb.innerHTML = '<div class="empty">Rien sur cet appareil.</div>';
+    else {
+      const ul = document.createElement('ul'); ul.style.cssText = 'background:#fff;border:1px solid var(--line);border-radius:6px;padding-top:4px';
+      L.sort((a, b) => a.tiroir.localeCompare(b.tiroir, 'fr') || a.name.localeCompare(b.name, 'fr')).forEach(d => {
+        const li = document.createElement('li'); li.dataset.s = 'l:' + d.id; li.tabIndex = 0;
+        li.innerHTML = `<span class="nm">${esc(d.name)} ${d.music || (d.data && d.data.list && d.data.list.some(s => s.audio)) ? '♫' : ''}<small>${esc(d.tiroir)} · ${fmt(d.date)}</small></span>` +
+          B('lire', '▶ Lire', 'leer', 'dark') + B('atelier', '🛠 Atelier', 'abrir en el taller') + B('nom', '✎', 'renombrar') +
+          (C.equipe ? B('envoyer', '☁ Envoyer', 'enviar al armario común (trabajos en curso)') : '') + B('dl', '⬇', 'descargar') + B('effacer', '✕', 'borrar de este aparato', 'red');
+        ul.appendChild(li);
+      });
+      lb.appendChild(ul);
+    }
+    document.querySelectorAll('li[data-s]').forEach(li => {
+      if (li.dataset.s === sel) li.classList.add('sel');
+      li.addEventListener('click', e => { select(li.dataset.s); const b = e.target.closest('button'); if (b) act(b.dataset.a, li.dataset.s); });
+      li.addEventListener('dblclick', e => { if (!e.target.closest('button')) act('lire', li.dataset.s); });
+    });
+  }
+  function select(s) { sel = s; document.querySelectorAll('li[data-s]').forEach(li => li.classList.toggle('sel', li.dataset.s === s)); }
+
+  /* ================= actions ================= */
+  const code = () => N.code();
+  const busy = async (fn) => { try { await fn(); } catch (e) { alert(e.message); } await refresh(); };
+  const findC = id => C.danzas.find(d => d.id === id), findL = id => L.find(d => d.id === id);
+
+  async function act(a, s) {
+    const cloud = s.startsWith('c:'), id = s.slice(2), d = cloud ? findC(id) : findL(id); if (!d) return;
+    const name = cloud ? d.nombre : d.name;
     if (a === 'lire') {
-      $('plName').textContent = d.name; $('player').hidden = false; $('player').dataset.id = d.id;
-      $('plFrame').src = 'editeur-choregraphie.html?lecteur=' + encodeURIComponent(d.id) + '&v=' + Date.now();
+      $('plName').textContent = name; $('player').hidden = false; $('player').dataset.s = s;
+      $('plFrame').src = 'editeur-choregraphie.html?lecteur=' + encodeURIComponent(cloud ? s : id) + '&v=' + Date.now();
       $('player').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (a === 'atelier') {
-      if (!confirm(`Ouvrir « ${d.name} » dans l'atelier ?\nLe travail en cours dans l'atelier sera remplacé : rangez-le d'abord s'il n'est pas dans l'armoire.`)) return;
-      localStorage.setItem('cheondanse.armoire.ouvrir', d.id); location.href = 'editeur-choregraphie.html';
-    } else if (a === 'nom') {
-      const n = prompt('Nouveau nom :', d.name); if (!n || !n.trim()) return; d.name = n.trim(); await put(d); render();
-    } else if (a === 'tiroir') {
-      const drawers = [...new Set(items.map(x => x.tiroir))].join(', ');
-      const t = prompt(`Tiroir (existants : ${drawers}) :`, d.tiroir); if (!t || !t.trim()) return; d.tiroir = t.trim(); await put(d); render();
+      if (!confirm(`Ouvrir « ${name} » dans l'atelier ?\nLe travail en cours dans l'atelier sera remplacé : gardez-le d'abord s'il le faut.`)) return;
+      localStorage.setItem('cheondanse.armoire.ouvrir', cloud ? s : id); location.href = 'editeur-choregraphie.html';
     } else if (a === 'dl') {
-      const p = await projectOf(d), blob = new Blob([JSON.stringify(p)], { type: 'application/json' }), el = document.createElement('a');
-      el.href = URL.createObjectURL(blob); el.download = (d.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'danse') + '.json'; el.click(); setTimeout(() => URL.revokeObjectURL(el.href), 4000);
+      busy(async () => {
+        const p = cloud ? (await N.lire(id)).projet : await projectOf(d), el = document.createElement('a');
+        el.href = URL.createObjectURL(new Blob([JSON.stringify(p)], { type: 'application/json' }));
+        el.download = (name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'danse') + '.json'; el.click(); setTimeout(() => URL.revokeObjectURL(el.href), 4000);
+      });
+    } else if (a === 'nom') {
+      const n = prompt('Nouveau nom :', name); if (!n || !n.trim()) return;
+      if (cloud) busy(() => N.rpc('armoire_ordenar_danza', { p_codigo: code(), p_id: id, p_cajon: d.cajon, p_publica: d.publica, p_nombre: n.trim() }));
+      else { d.name = n.trim(); await lPut(d); refresh(); }
+    } else if (a === 'ranger') {
+      const r = await dialogRanger(d); if (!r) return;
+      busy(() => N.rpc('armoire_ordenar_danza', { p_codigo: code(), p_id: id, p_cajon: r.cajon, p_publica: r.pub, p_nombre: r.nom }));
+    } else if (a === 'haut' || a === 'bas') {
+      const sib = C.danzas.filter(x => x.publica === d.publica && x.cajon === d.cajon);
+      busy(() => reorder('danza', sib, id, a === 'haut' ? -1 : 1));
+    } else if (a === 'envoyer') {
+      busy(async () => { const p = await projectOf(d); await N.garder(p, d.name, null); alert(`« ${d.name} » est dans les travaux en cours de l'armoire commune.`); });
     } else if (a === 'effacer') {
-      if (!confirm(`Effacer « ${d.name} » de l'armoire ?\nCela ne peut pas être annulé (sauf si vous l'avez téléchargée).`)) return;
-      await del(d.id); if ($('player').dataset.id === d.id) closePlayer();
-      if (localStorage.getItem('cheondanse.armoire.cur') === d.id) localStorage.removeItem('cheondanse.armoire.cur');
-      sel = null; render();
+      if (!confirm(`Effacer « ${name} » ${cloud ? 'de l\'armoire commune (pour tout le monde)' : 'de cet appareil'} ?\nCela ne peut pas être annulé (sauf si vous l'avez téléchargée).`)) return;
+      if ($('player').dataset.s === s) closePlayer();
+      if (cloud) { busy(() => N.rpc('armoire_borrar_danza', { p_codigo: code(), p_id: id })); if (localStorage.getItem('cheondanse.nuage.cur') === id) localStorage.removeItem('cheondanse.nuage.cur'); }
+      else { await lDel(id); if (localStorage.getItem('cheondanse.armoire.cur') === id) localStorage.removeItem('cheondanse.armoire.cur'); refresh(); }
+      sel = null;
     }
   }
-  function closePlayer() { $('player').hidden = true; $('plFrame').src = 'about:blank'; delete $('player').dataset.id; }
+  async function reorder(tipo, sib, id, dir) {
+    const i = sib.findIndex(x => x.id === id), j = i + dir; if (i < 0 || j < 0 || j >= sib.length) return;
+    [sib[i], sib[j]] = [sib[j], sib[i]];
+    for (let k = 0; k < sib.length; k++) if (sib[k].orden !== k) await N.rpc('armoire_mover', { p_codigo: code(), p_tipo: tipo, p_id: sib[k].id, p_orden: k });
+  }
+  async function actDrawer(a, c) {
+    if (a === 'sous') { const n = prompt(`Nouveau sous-tiroir dans « ${c.nombre} » :`); if (n && n.trim()) busy(() => N.rpc('armoire_cajon', { p_codigo: code(), p_id: null, p_padre: c.id, p_nombre: n.trim() }).then(nid => { const s = opened(); s.add(c.id); s.add(nid); localStorage.setItem(openKey, JSON.stringify([...s])); })); }
+    else if (a === 'cnom') { const n = prompt('Nouveau nom du tiroir :', c.nombre); if (n && n.trim()) busy(() => N.rpc('armoire_cajon', { p_codigo: code(), p_id: c.id, p_padre: c.padre, p_nombre: n.trim() })); }
+    else if (a === 'chaut' || a === 'cbas') busy(() => reorder('cajon', kids(c.padre), c.id, a === 'chaut' ? -1 : 1));
+    else if (a === 'ceff') { if (confirm(`Effacer le tiroir vide « ${c.nombre} » ?`)) busy(() => N.rpc('armoire_borrar_cajon', { p_codigo: code(), p_id: c.id })); }
+  }
+  function dialogRanger(d) {
+    return new Promise(ok => {
+      const dl = $('dlgRanger'), s = $('rgTiroir');
+      $('rgNom').value = d.nombre; $('rgPub').checked = true;
+      const all = []; const walk = (pid, depth) => kids(pid).forEach(c => { all.push([c.id, '— '.repeat(depth) + c.nombre]); walk(c.id, depth + 1); }); walk(null, 0);
+      s.innerHTML = all.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('') + '<option value="+">＋ Nouveau tiroir…</option>';
+      if (d.cajon) s.value = d.cajon;
+      let fini = false;
+      const finir = async (oui) => {
+        if (fini) return; fini = true; try { dl.close(); } catch (_) {}
+        if (!oui) return ok(null);
+        let cajon = s.value;
+        if (cajon === '+') { const n = prompt('Nom du nouveau tiroir :'); if (!n || !n.trim()) return ok(null); try { cajon = await N.rpc('armoire_cajon', { p_codigo: code(), p_id: null, p_padre: null, p_nombre: n.trim() }); } catch (e) { alert(e.message); return ok(null); } }
+        ok({ cajon, pub: $('rgPub').checked, nom: $('rgNom').value.trim() });
+      };
+      dl.querySelector('form').onsubmit = e => { e.preventDefault(); finir(!(e.submitter && e.submitter.value !== 'ok')); };
+      dl.oncancel = e => { e.preventDefault(); finir(false); };
+      dl.showModal(); $('rgNom').focus();
+    });
+  }
+  function closePlayer() { $('player').hidden = true; $('plFrame').src = 'about:blank'; delete $('player').dataset.s; }
   $('plClose').onclick = closePlayer;
-  $('plEdit').onclick = () => { const d = items.find(x => x.id === $('player').dataset.id); if (d) act('atelier', d); };
+  $('plEdit').onclick = () => { if ($('player').dataset.s) act('atelier', $('player').dataset.s); };
 
-  /* ---------- importer un fichier de projet ---------- */
+  /* code d'équipe */
+  $('bCode').onclick = async () => {
+    if (C.equipe) { N.oublier(); return refresh(); }
+    try { if (await N.demanderCode(true)) refresh(); } catch (e) { alert(e.message); }
+  };
+  $('bNewDrawer').onclick = () => { const n = prompt('Nom du nouveau tiroir (ex. Gavottes, Pastourelle, Quadrilles) :'); if (n && n.trim()) busy(() => N.rpc('armoire_cajon', { p_codigo: code(), p_id: null, p_padre: null, p_nombre: n.trim() })); };
+
+  /* importer / nouvelle danse (sur cet appareil) */
   $('bImport').onclick = () => $('fImport').click();
   $('fImport').onchange = async () => {
     const f = $('fImport').files[0]; $('fImport').value = ''; if (!f) return;
@@ -168,41 +293,44 @@ li .nm small{display:block;color:var(--muted);font-size:12px}
     if (p && Array.isArray(p.nodes)) p = { format: 'cheondanse-projet-1', cur: 0, list: [{ name: p.name || 'Figure', rep: 1, fig: p, audio: null }] };
     if (!p || p.format !== 'cheondanse-projet-1') { alert('Ce fichier n\'est pas une danse de l\'atelier.'); return; }
     const name = prompt('Nom de la danse :', f.name.replace(/\.json$/i, '')); if (!name) return;
-    const t = prompt('Tiroir :', localStorage.getItem('cheondanse.armoire.tiroir') || 'Mes danses'); if (t == null) return;
-    const d = { id: newId(), name: name.trim(), tiroir: (t || 'Mes danses').trim(), date: Date.now(), data: p };
-    await put(d); sel = d.id; render();
+    const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.trim(), tiroir: 'Mes danses', date: Date.now(), data: p };
+    await lPut(d); sel = 'l:' + d.id; refresh();
   };
   $('bNewAt').onclick = () => {
-    if (!confirm('Commencer une nouvelle danse dans l\'atelier ?\nLe travail en cours dans l\'atelier sera remplacé : rangez-le d\'abord s\'il n\'est pas dans l\'armoire.')) return;
+    if (!confirm('Commencer une nouvelle danse dans l\'atelier ?\nLe travail en cours dans l\'atelier sera remplacé : gardez-le d\'abord s\'il le faut.')) return;
     localStorage.setItem('cheondanse.armoire.ouvrir', 'nouvelle'); location.href = 'editeur-choregraphie.html';
   };
 
-  /* ---------- touches ---------- */
+  /* ================= touches ================= */
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
-    const k = e.key, kl = k.toLowerCase(), d = items.find(x => x.id === sel);
-    const go = a => { e.preventDefault(); if (d) act(a, d); };
+    const k = e.key, kl = k.toLowerCase(), go = a => { e.preventDefault(); if (sel) act(a, sel); };
     if (k === 'Escape' && !$('player').hidden) { e.preventDefault(); closePlayer(); }
+    else if ((k === 'ArrowDown' || k === 'ArrowUp') && e.shiftKey) {
+      e.preventDefault(); if (sel && sel.startsWith('c:') && C.equipe) act(k === 'ArrowUp' ? 'haut' : 'bas', sel);
+    }
     else if (k === 'ArrowDown' || k === 'ArrowUp') {
-      e.preventDefault(); const ids = [...document.querySelectorAll('details[open] li')].map(li => li.dataset.id); if (!ids.length) return;
+      e.preventDefault(); const ids = [...document.querySelectorAll('li[data-s]')].filter(li => li.offsetParent).map(li => li.dataset.s); if (!ids.length) return;
       const i = ids.indexOf(sel), j = i < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, i + (k === 'ArrowDown' ? 1 : -1)));
-      select(ids[j]); document.querySelector(`li[data-id="${ids[j]}"]`).focus();
+      select(ids[j]); document.querySelector(`li[data-s="${ids[j]}"]`).focus();
     }
     else if (k === 'C' && e.shiftKey) { e.preventDefault(); location.href = 'index.html'; }
+    else if (k === 'T' && e.shiftKey) { e.preventDefault(); if (C.equipe) $('bNewDrawer').click(); }
     else if (e.shiftKey) return;
     else if (k === 'Enter' || kl === 'l') go('lire');
-    else if (kl === 'a') { e.preventDefault(); if (!$('player').hidden) $('plEdit').click(); else if (d) act('atelier', d); }
+    else if (kl === 'a') { e.preventDefault(); if (!$('player').hidden) $('plEdit').click(); else if (sel) act('atelier', sel); }
     else if (kl === 'r') go('nom');
-    else if (kl === 't') go('tiroir');
+    else if (kl === 't') { e.preventDefault(); if (sel && sel.startsWith('c:') && C.equipe) act('ranger', sel); }
     else if (kl === 'd') go('dl');
     else if (k === 'Delete') go('effacer');
+    else if (kl === 'k') { e.preventDefault(); $('bCode').click(); }
     else if (kl === 'i') { e.preventDefault(); $('bImport').click(); }
     else if (kl === 'n') { e.preventDefault(); $('bNewAt').click(); }
     else if (kl === 'e') { e.preventDefault(); location.href = 'editeur-choregraphie.html'; }
   });
 
-  seed().then(render).catch(() => { $('list').innerHTML = '<div class="empty">Ce navigateur ne permet pas de garder les danses (mode privé ?).</div>'; });
+  seed().catch(() => {}).then(refresh);
 })();
 </script>
 </body>
