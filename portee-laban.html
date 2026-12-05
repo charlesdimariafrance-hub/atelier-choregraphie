@@ -2203,5 +2203,139 @@ window.addEventListener('keydown',e=>{if(LECTEUR||e.target.closest&&e.target.clo
   if(e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='l'){e.preventDefault();e.stopImmediatePropagation();exportLecteur()}},true);
 if(LECTEUR)setTimeout(lecteurStart,0);
 </script>
+<script src="nuage.js"></script>
+<script>
+/* ===== Étape 9 : l’armoire (comme l’atelier vu du dessus) =====
+   « ☁ Garder mon travail » (Maj+G) : avec le code d’équipe → armoire commune (travaux en cours) ; sans code → cet appareil.
+   « 🗄 Armoire » (Début) : la page armoire.html (plans et partitions Laban dans les mêmes tiroirs).
+   Depuis l’armoire : ouvrir une partition ici, ou la lire dans le lecteur (?lecteur=1&armoire=ID).
+   La musique ouverte est gardée avec la partition (champ « audio » : nom, type, données). */
+(function () {
+  const N = window.Nuage;
+  const KO = 'cheondanse.armoire.ouvrir.laban', KC = 'cheondanse.nuage.cur.laban', KN = 'cheondanse.nuage.cur.laban.nom', KL = 'cheondanse.armoire.cur.laban';
+
+  /* armoire de cet appareil (la même base que l’armoire et l’atelier) */
+  const DB = () => new Promise((ok, ko) => { const r = indexedDB.open('cheondanse-armoire', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('danses', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const tx = async (mode, fn) => { const db = await DB(); return new Promise((ok, ko) => { const t = db.transaction('danses', mode), q = fn(t.objectStore('danses'));
+    t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = () => { db.close(); ko(t.error); }; }); };
+  const getDanse = id => tx('readonly', st => st.get(id)), putDanse = d => tx('readwrite', st => st.put(d));
+
+  /* le type audio : celui du fichier, sinon d’après son nom (.mp3 → audio/mpeg) ; sans lui le navigateur refuse de jouer */
+  const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm' };
+  const bonType = (t, nom) => (t && /^audio\//.test(t)) ? t : (TYPES[String(nom || '').split('.').pop().toLowerCase()] || 'audio/mpeg');
+  const avecType = (data, t) => data.replace(/^data:[^;,]*/, 'data:' + t);
+  /* la partition complète, avec la musique ouverte */
+  async function audioData() {
+    const a = musicAudio.getAttribute('src'); if (!a) return null;
+    const blob = await (await fetch(a)).blob();
+    const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
+    const type = bonType(blob.type, music.fichier);
+    return { name: music.fichier || 'musique', type, data: avecType(data, type) };
+  }
+  async function donnees() {
+    return { format: 'portee-laban-v27', events, idSeq, extraPeopleEvents, plan, musique: music, audio: await audioData() };
+  }
+  function ouvrirDonnees(d) {
+    loadPartitionData(d);
+    if (d.audio && d.audio.data) {
+      musicAudio.src = avecType(d.audio.data, bonType(d.audio.type, d.audio.name)); music.fichier = d.audio.name || music.fichier || 'musique';
+      if (music.on === false) music.on = true; musicPausedT = null; buildMusicPanel(); drawAll();
+    }
+  }
+  async function charger(id) {
+    if (id.startsWith('c:')) { const r = await N.lire(id.slice(2), (a, b) => status('Chargement… ' + a + ' / ' + b)); return { nom: r.nom, data: r.projet }; }
+    const d = await getDanse(id); if (!d) return null;
+    return { nom: d.name, data: d.data || await (await fetch(d.src)).json() };
+  }
+
+  /* ---------- lecteur ouvert par l’armoire ---------- */
+  if (LECTEUR) {
+    const id = urlQ.get('armoire'); if (!id || !N) return;
+    setTimeout(async () => {
+      status('Chargement…');
+      try {
+        const r = await charger(id); if (!r) { status('Cette partition n’est plus dans l’armoire.'); return; }
+        ouvrirDonnees(r.data); selectedId = null; drawAll(); if (scoreWrap) scoreWrap.scrollTop = scoreWrap.scrollHeight;
+        status(hasAudio() ? '▶ pour lire avec la musique.' : '▶ pour lire la partition.');
+      } catch (e) { status('Impossible de charger : ' + e.message); }
+    }, 0);
+    return;
+  }
+
+  /* ---------- boutons ---------- */
+  const nav = document.querySelector('header .menu'), after = $id('saveBtn');
+  const bA = document.createElement('button'); bA.id = 'armoireBtn';
+  bA.title = 'Armoire : les danses et les partitions rangées, avec le lecteur (Début) — Español: armario';
+  bA.innerHTML = '🗄 Armoire <span class="kbd">Début</span>';
+  const bG = document.createElement('button'); bG.id = 'garderBtn'; bG.className = 'good';
+  bG.title = 'Garder mon travail : avec le code d’équipe dans l’armoire commune, sinon sur cet appareil (Maj+G) — Español: guardar mi trabajo';
+  bG.innerHTML = '☁ Garder <span class="kbd">⇧G</span>';
+  nav.insertBefore(bG, after.nextSibling); nav.insertBefore(bA, bG.nextSibling);
+  bA.onclick = () => { location.href = 'armoire.html'; };
+
+  async function rangerLocal(data) {
+    let id = localStorage.getItem(KL), d = id ? await getDanse(id) : null;
+    if (d && !confirm('Remplacer « ' + d.name + ' » dans l’armoire de cet appareil ? (Annuler = une nouvelle partition)')) d = null;
+    if (!d) {
+      const nom = prompt('Nom de la partition dans l’armoire :', 'Partition Laban'); if (!nom || !nom.trim()) return;
+      d = { id: 'lb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: nom.trim(), tiroir: 'Partitions Laban', kind: 'laban' };
+    }
+    d.date = Date.now(); d.data = data; await putDanse(d);
+    localStorage.setItem(KL, d.id); status('Rangé dans l’armoire de cet appareil : ' + d.name);
+  }
+  async function garder() {
+    if (!N) { alert('L’armoire n’est pas disponible ici.'); return; }
+    let c = null; try { c = await N.demanderCode(); } catch (e) { alert(e.message); return; }
+    status('Préparation…');
+    let data; try { data = await donnees(); } catch (e) { status(''); alert(e.message); return; }
+    if (!c) {
+      status('');
+      if (confirm('Sans code d’équipe, le travail est gardé seulement sur cet appareil. Le ranger dans l’armoire de cet appareil ?')) await rangerLocal(data);
+      return;
+    }
+    let id = localStorage.getItem(KC), nom = localStorage.getItem(KN) || '';
+    if (id && !confirm('Mettre à jour « ' + nom + ' » dans l’armoire commune ? (Annuler = garder comme un nouveau travail)')) id = null;
+    if (!id) { nom = prompt('Nom de la partition dans l’armoire :', nom || 'Partition Laban'); if (!nom || !nom.trim()) { status(''); return; } nom = nom.trim(); }
+    status('Envoi…');
+    try {
+      const nid = await N.garder(data, nom, id, (a, b) => status('Envoi… ' + a + ' / ' + b));
+      if (!nid) { status(''); return; }
+      localStorage.setItem(KC, nid); localStorage.setItem(KN, nom);
+      status('Gardé dans l’armoire commune (travaux en cours) : ' + nom);
+    } catch (e) { status(''); alert(e.message); }
+  }
+  bG.onclick = garder;
+
+  /* une nouvelle partition ou un fichier ouvert n’est plus « celle de l’armoire » */
+  const oublier = () => { [KC, KN, KL].forEach(k => localStorage.removeItem(k)); };
+  $id('newBtn').addEventListener('click', oublier);
+  $id('loadFile').addEventListener('change', oublier);
+
+  /* touches : Début = armoire, Maj+G = garder (G seul reste la légende) */
+  window.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Home') { e.preventDefault(); e.stopImmediatePropagation(); bA.click(); }
+    else if (e.shiftKey && e.key.toLowerCase() === 'g') { e.preventDefault(); e.stopImmediatePropagation(); garder(); }
+  }, true);
+
+  /* ouverte depuis l’armoire */
+  const ouv = localStorage.getItem(KO);
+  if (ouv) {
+    localStorage.removeItem(KO);
+    setTimeout(async () => {
+      status('Chargement…');
+      try {
+        const r = await charger(ouv); if (!r) { status('Cette partition n’est plus dans l’armoire.'); return; }
+        ouvrirDonnees(r.data); oublier();
+        if (ouv.startsWith('c:')) { localStorage.setItem(KC, ouv.slice(2)); localStorage.setItem(KN, r.nom); } else localStorage.setItem(KL, ouv);
+        if (scoreWrap) scoreWrap.scrollTop = scoreWrap.scrollHeight;
+        status('Ouverte depuis l’armoire : ' + r.nom);
+      } catch (e) { status(''); alert(e.message); }
+    }, 0);
+  }
+})();
+</script>
 </body>
 </html>

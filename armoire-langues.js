@@ -76,3 +76,5 @@ Langue.bulles({
   'borrar el cajón vacío': ['effacer le tiroir vide', 'delete the empty drawer'],
   'enviar al armario común (trabajos en curso)': ['envoyer dans l’armoire commune (travaux en cours)', 'send to the shared wardrobe (work in progress)']
 });
+Langue.mots({ 'partition Laban': ['Laban score', 'partitura Laban'] });
+Langue.bulles({ 'partitura Laban': ['partition Laban', 'Laban score'], 'plano visto desde arriba': ['plan vu du dessus', 'plan seen from above'] });

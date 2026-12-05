@@ -73,6 +73,7 @@ begin
 end $$;
 
 -- ===== Paso 8 · Bloque D: leer (todos ven lo público; con el código, también los trabajos en curso) =====
+-- tipo = cheondanse-projet-1 (plano visto desde arriba) o portee-laban-v27 (partitura Laban).
 create or replace function public.armoire_lista(p_codigo text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare todo boolean := p_codigo is not null and armoire_ok(p_codigo);
@@ -83,6 +84,7 @@ begin
                  order by c.orden, c.nombre) from armoire_cajones c), '[]'::jsonb),
     'danzas', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'cajon', d.cajon, 'publica', d.publica, 'nombre', d.nombre,
                  'orden', d.orden, 'modificado', d.modificado,
+                 'tipo', coalesce(d.proyecto->>'format', ''),
                  'secuencias', coalesce(jsonb_array_length(d.proyecto->'list'), 1),
                  'musica', exists (select 1 from armoire_musicas m where m.danza = d.id))
                  order by d.orden, d.nombre) from armoire_danzas d where d.publica or todo), '[]'::jsonb));

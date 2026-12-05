@@ -81,11 +81,14 @@
     sessionStorage.setItem(KC, c); return c;
   }
 
-  /* garder un projet de l'atelier (format cheondanse-projet-1) : le projet, puis ses musiques en parts */
+  /* garder un travail : le projet, puis ses musiques en parts.
+     Atelier (cheondanse-projet-1) : une musique par séquence (list[i].audio).
+     Portée Laban (portee-laban-v27) : une seule musique (audio), rangée comme séquence 0. */
   async function garder(projet, nom, id, onprog) {
     const c = await demanderCode(); if (!c) return null;
     const p = JSON.parse(JSON.stringify(projet)), mus = [];
-    p.list.forEach((s, i) => { if (s.audio && s.audio.data) mus.push({ seq: i, nom: s.audio.name, type: s.audio.type, data: s.audio.data }); s.audio = null; });
+    if (Array.isArray(p.list)) p.list.forEach((s, i) => { if (s.audio && s.audio.data) mus.push({ seq: i, nom: s.audio.name, type: s.audio.type, data: s.audio.data }); s.audio = null; });
+    else if (p.audio) { if (p.audio.data) mus.push({ seq: 0, nom: p.audio.name, type: p.audio.type, data: p.audio.data }); p.audio = null; }
     const nid = await rpc('armoire_guardar', { p_codigo: c, p_id: id || null, p_nombre: nom, p_proyecto: p });
     const total = mus.reduce((a, m) => a + Math.ceil(m.data.length / PART), 0); let fait = 0;
     for (const m of mus) for (let k = 0; k * PART < m.data.length; k++) {
@@ -102,7 +105,8 @@
     for (const m of d.musicas) {
       let s = '';
       for (let k = 0; k < m.partes; k++) { s += await rpc('armoire_musica', { p_id: id, p_seq: m.seq, p_parte: k, p_codigo: c }); if (onprog) onprog(++fait, total); }
-      if (p.list[m.seq]) p.list[m.seq].audio = { name: m.nombre, type: m.tipo, data: s };
+      const a = { name: m.nombre, type: m.tipo, data: s };
+      if (Array.isArray(p.list)) { if (p.list[m.seq]) p.list[m.seq].audio = a; } else p.audio = a;
     }
     return { nom: d.nombre, projet: p };
   }

@@ -47,6 +47,7 @@ ul{list-style:none;margin:0;padding:0 8px 8px}
 li{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:7px 6px;border-top:1px solid var(--line);border-radius:4px}
 li.sel{background:#fff7e6;outline:2px solid var(--gold)}
 li .nm{flex:1 1 170px;font-size:15px}
+li .nm .ico{display:inline-block;width:1.3em;text-align:center;color:var(--muted)}
 li .nm small{display:block;color:var(--muted);font-size:12px}
 .empty{color:var(--muted);padding:14px;text-align:center;background:#fff;border-radius:6px;border:1px dashed var(--line);font-size:14px}
 .hint{font-size:12px;color:var(--muted);margin-top:16px}
@@ -138,10 +139,13 @@ dialog .row{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
   }
   async function projectOf(d) { if (d.data) return d.data; const r = await fetch(d.src); return r.json(); }
 
+  const isLaban = f => /^portee-laban/.test(f || '');
+  const labanL = d => d.kind === 'laban' || !!(d.data && isLaban(d.data.format));
+  const ico = lab => `<span class="ico" title="Español: ${lab ? 'partitura Laban' : 'plano visto desde arriba'}">${lab ? '𝄞' : '🗺'}</span>`;
   /* ================= état ================= */
   let C = { ok: false, err: '', equipe: false, cajones: [], danzas: [] }, L = [], sel = null;   // sel = « c:ID » ou « l:ID »
   async function loadCloud() {
-    try { const r = await N.liste(); C = { ok: true, err: '', equipe: !!r.equipe, cajones: r.cajones || [], danzas: r.danzas || [] }; if (!r.equipe && N.code()) N.oublier(); }
+    try { const r = await N.liste(); const eq = !!r.equipo; C = { ok: true, err: '', equipe: eq, cajones: r.cajones || [], danzas: r.danzas || [] }; if (!eq && N.code()) N.oublier(); }
     catch (e) { C = { ok: false, err: e.message, equipe: false, cajones: [], danzas: [] }; }
   }
   async function refresh() { await Promise.all([loadCloud(), lAll().then(x => { L = x; }).catch(() => { L = []; })]); render(); }
@@ -156,7 +160,8 @@ dialog .row{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
 
   function rowCloud(d) {
     const li = document.createElement('li'); li.dataset.s = 'c:' + d.id; li.tabIndex = 0;
-    li.innerHTML = `<span class="nm"><bdi translate="no">${esc(d.nombre)}</bdi> ${d.musica ? '♫' : ''}<small>${t('{n} séquence(s)', { n: d.secuencias })} · ${fmt(d.modificado)}</small></span>` +
+    const lab = isLaban(d.tipo);
+    li.innerHTML = `<span class="nm">${ico(lab)} <bdi translate="no">${esc(d.nombre)}</bdi> ${d.musica ? '♫' : ''}<small>${lab ? t('partition Laban') : t('{n} séquence(s)', { n: d.secuencias })} · ${fmt(d.modificado)}</small></span>` +
       B('lire', '▶ Lire', 'leer: mirar y escuchar', 'dark') +
       (C.equipe ? B('atelier', '🛠 Atelier', 'abrir en el taller') + B('nom', '✎', 'renombrar') + B('ranger', '🗂', 'ordenar en un cajón') +
         B('haut', '↑', 'subir') + B('bas', '↓', 'bajar') : '') +
@@ -194,7 +199,7 @@ dialog .row{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
       const ul = document.createElement('ul'); ul.style.cssText = 'background:#fff;border:1px solid var(--line);border-radius:6px;padding-top:4px';
       L.sort((a, b) => a.tiroir.localeCompare(b.tiroir, 'fr') || a.name.localeCompare(b.name, 'fr')).forEach(d => {
         const li = document.createElement('li'); li.dataset.s = 'l:' + d.id; li.tabIndex = 0;
-        li.innerHTML = `<span class="nm"><bdi translate="no">${esc(d.name)}</bdi> ${d.music || (d.data && d.data.list && d.data.list.some(s => s.audio)) ? '♫' : ''}<small>${esc(d.tiroir)} · ${fmt(d.date)}</small></span>` +
+        li.innerHTML = `<span class="nm">${ico(labanL(d))} <bdi translate="no">${esc(d.name)}</bdi> ${d.music || (d.data && ((d.data.list && d.data.list.some(s => s.audio)) || (d.data.audio && d.data.audio.data))) ? '♫' : ''}<small>${esc(d.tiroir)} · ${fmt(d.date)}</small></span>` +
           B('lire', '▶ Lire', 'leer', 'dark') + B('atelier', '🛠 Atelier', 'abrir en el taller') + B('nom', '✎', 'renombrar') +
           (C.equipe ? B('envoyer', '☁ Envoyer', 'enviar al armario común (trabajos en curso)') : '') + B('dl', '⬇', 'descargar') + B('effacer', '✕', 'borrar de este aparato', 'red');
         ul.appendChild(li);
@@ -216,14 +221,14 @@ dialog .row{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
 
   async function act(a, s) {
     const cloud = s.startsWith('c:'), id = s.slice(2), d = cloud ? findC(id) : findL(id); if (!d) return;
-    const name = cloud ? d.nombre : d.name;
+    const name = cloud ? d.nombre : d.name, lab = cloud ? isLaban(d.tipo) : labanL(d);
     if (a === 'lire') {
       $('plName').textContent = name; $('player').hidden = false; $('player').dataset.s = s;
-      $('plFrame').src = 'editeur-choregraphie.html?lecteur=' + encodeURIComponent(cloud ? s : id) + '&v=' + Date.now();
+      $('plFrame').src = (lab ? 'portee-laban.html?lecteur=1&armoire=' : 'editeur-choregraphie.html?lecteur=') + encodeURIComponent(cloud ? s : id) + '&v=' + Date.now();
       $('player').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (a === 'atelier') {
       if (!confirm(t('Ouvrir « {name} » dans l’atelier ?', { name }) + '\n' + t('Le travail en cours dans l’atelier sera remplacé : gardez-le d’abord s’il le faut.'))) return;
-      localStorage.setItem('cheondanse.armoire.ouvrir', cloud ? s : id); location.href = 'editeur-choregraphie.html';
+      localStorage.setItem(lab ? 'cheondanse.armoire.ouvrir.laban' : 'cheondanse.armoire.ouvrir', cloud ? s : id); location.href = lab ? 'portee-laban.html' : 'editeur-choregraphie.html';
     } else if (a === 'dl') {
       busy(async () => {
         const p = cloud ? (await N.lire(id)).projet : await projectOf(d), el = document.createElement('a');
@@ -298,9 +303,11 @@ dialog .row{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
     const f = $('fImport').files[0]; $('fImport').value = ''; if (!f) return;
     let p; try { p = JSON.parse(await f.text()); } catch (_) { p = null; }
     if (p && Array.isArray(p.nodes)) p = { format: 'cheondanse-projet-1', cur: 0, list: [{ name: p.name || 'Figure', rep: 1, fig: p, audio: null }] };
-    if (!p || p.format !== 'cheondanse-projet-1') { alert(t('Ce fichier n’est pas une danse de l’atelier.')); return; }
+    const lab = !!(p && isLaban(p.format));
+    if (!p || (p.format !== 'cheondanse-projet-1' && !lab)) { alert(t('Ce fichier n’est pas une danse de l’atelier.')); return; }
     const name = prompt(t('Nom de la danse :'), f.name.replace(/\.json$/i, '')); if (!name) return;
     const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.trim(), tiroir: 'Mes danses', date: Date.now(), data: p };
+    if (lab) d.kind = 'laban';
     await lPut(d); sel = 'l:' + d.id; refresh();
   };
   $('bNewAt').onclick = () => {
