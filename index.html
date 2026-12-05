@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="langue.js"></script>
 <style>
 :root{--ink:#18233A;--red:#A8262F;--gold:#D9B26A;--sky:#9DC3E6;--paper:#fbfaf6;--muted:#6b6f7a}
 *{box-sizing:border-box}
@@ -25,11 +26,15 @@ a.card:hover,a.card:focus{border-color:var(--red);box-shadow:0 4px 16px rgba(24,
 a.card h2{font-family:'Bodoni Moda',serif;font-weight:400;font-size:24px;margin:0 0 6px}
 a.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
 .kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border:1px solid currentColor;border-radius:2px;font-size:11px;opacity:.7;text-align:center;margin-left:6px;vertical-align:middle}
+.lang{float:right;display:flex;gap:4px}
+.lang button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);padding:5px 9px;border-radius:3px;cursor:pointer;font:600 12px 'Work Sans',sans-serif}
+.lang button.on{background:#fff;color:var(--ink)}
 footer{max-width:760px;margin:0 auto;padding:0 20px 30px;font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
 <header><div class="wrap">
+  <div class="lang" id="langs"></div>
   <a class="back" href="https://www.cheondanse.com/" title="Español: volver al sitio Che, on danse!">← Che, on danse! <span class="kbd">C</span></a>
   <h1>Atelier de <em>chorégraphie</em></h1>
   <p title="Español: escribir y ver las danzas: partitura Laban y plano visto desde arriba.">Écrire et voir les danses : la portée Laban et le plan vu du dessus.</p>
@@ -50,7 +55,27 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 30px;font-size:12px;color:va
     </a>
   </div>
 </main>
-<footer>Tout reste dans votre navigateur. Pour garder ou partager un travail, utilisez « Enregistrer » dans chaque outil.</footer>
+<footer>Pour garder et partager un travail : « ☁ Garder mon travail » dans l'atelier, puis l'Armoire. Sinon, « Enregistrer » dans chaque outil.</footer>
+<script>
+Langue.mots({
+  'Chorégraphie — Che, on danse!': ['Choreography — Che, on danse!', 'Coreografía — Che, on danse!'],
+  'Atelier de': ['Choreography', 'Taller de'], 'chorégraphie': ['workshop', 'coreografía'],
+  'Écrire et voir les danses : la portée Laban et le plan vu du dessus.': ['Write and watch dances: the Laban staff and the plan seen from above.', 'Escribir y ver las danzas: la partitura Laban y el plano visto desde arriba.'],
+  'Armoire': ['Wardrobe', 'Armario'], 'Atelier': ['Workshop', 'Taller'], 'Portée Laban': ['Laban staff', 'Partitura Laban'],
+  "Le stock des danses : les regarder et les écouter avec le lecteur, les ranger en tiroirs, les ouvrir dans l'atelier.": ['The store of dances: watch and listen with the player, sort them into drawers, open them in the workshop.', 'El depósito de las danzas: mirarlas y escucharlas con el lector, ordenarlas en cajones, abrirlas en el taller.'],
+  'Le plan vu du dessus : mouvements de groupe (rondes, dos-à-dos…), chemins tracés au doigt, musique et repères. La Gavotte Pourlet est prête dans « Exemples ».': ['The plan seen from above: group movements (rounds, dos-à-dos…), paths drawn with a finger, music and markers. The Gavotte Pourlet is ready in “Examples”.', 'El plano visto desde arriba: movimientos de grupo (rondas, espalda con espalda…), caminos dibujados con el dedo, música y marcas. La Gavotte Pourlet está lista en «Ejemplos».'],
+  "Écrire les signes, les dessiner à la main, s'entraîner à les lire.": ['Write the signs, draw them by hand, practise reading them.', 'Escribir los signos, dibujarlos a mano, entrenarse a leerlos.'],
+  "Pour garder et partager un travail : « ☁ Garder mon travail » dans l'atelier, puis l'Armoire. Sinon, « Enregistrer » dans chaque outil.": ['To keep and share your work: “☁ Keep my work” in the workshop, then the Wardrobe. Otherwise, “Save” in each tool.', 'Para guardar y compartir un trabajo: «☁ Guardar mi trabajo» en el taller, luego el Armario. Si no, «Guardar» en cada herramienta.']
+});
+Langue.bulles({
+  'volver al sitio Che, on danse!': ['Retour au site Che, on danse!', 'Back to the Che, on danse! site'],
+  'escribir y ver las danzas: partitura Laban y plano visto desde arriba.': ['écrire et voir les danses : portée Laban et plan vu du dessus', 'write and watch dances: Laban staff and plan seen from above'],
+  'armario — las danzas guardadas, con lector': ['armoire — les danses rangées, avec le lecteur', 'wardrobe — the stored dances, with the player'],
+  'editor cinético — plano visto desde arriba, imágenes clave, secuencias con música': ['atelier — plan vu du dessus, images-clés, séquences avec musique', 'workshop — plan seen from above, keyframes, sequences with music'],
+  'partitura Laban — escribir los signos, dibujarlos a mano, entrenarse': ['portée Laban — écrire les signes, les dessiner à la main, s’entraîner', 'Laban staff — write the signs, draw them by hand, practise']
+});
+Langue.boutons(document.getElementById('langs'));
+</script>
 <script>
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;

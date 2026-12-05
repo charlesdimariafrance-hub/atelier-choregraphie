@@ -17,7 +17,25 @@
     [/falta el nombre/i, 'Il manque le nom.'],
     [/demasiado grande/i, 'Morceau de musique trop gros.']
   ];
-  const fr = m => { for (const [re, t] of FR) if (re.test(m)) return t; return m; };
+  const L = window.Langue, tr = s => (L ? L.tr(s) : s);
+  const fr = m => { for (const [re, t] of FR) if (re.test(m)) return tr(t); return m; };
+  if (L) L.mots({
+    'Code incorrect.': ['Wrong code.', 'Código incorrecto.'],
+    'Trop d’essais. Attendez 10 minutes.': ['Too many tries. Wait 10 minutes.', 'Demasiados intentos. Espere 10 minutos.'],
+    'Le code d’équipe n’est pas encore installé (supabase/08_armoire.sql, bloc B).': ['The team code is not installed yet (supabase/08_armoire.sql, block B).', 'El código de equipo todavía no está instalado (supabase/08_armoire.sql, bloque B).'],
+    'Le code doit avoir au moins 6 caractères.': ['The code must have at least 6 characters.', 'El código debe tener al menos 6 caracteres.'],
+    'Danse introuvable.': ['Dance not found.', 'Danza no encontrada.'],
+    'Le tiroir n’est pas vide : sortez d’abord ses danses et ses sous-tiroirs.': ['The drawer is not empty: take out its dances and sub-drawers first.', 'El cajón no está vacío: saque primero sus danzas y subcajones.'],
+    'Choisissez un tiroir pour montrer la danse à tous.': ['Choose a drawer to show the dance to everyone.', 'Elija un cajón para mostrar la danza a todos.'],
+    'Il manque le nom.': ['The name is missing.', 'Falta el nombre.'],
+    'Morceau de musique trop gros.': ['Music part too big.', 'Parte de música demasiado grande.'],
+    'L’armoire commune n’est pas encore installée (fichier supabase/08_armoire.sql).': ['The shared wardrobe is not installed yet (file supabase/08_armoire.sql).', 'El armario común todavía no está instalado (archivo supabase/08_armoire.sql).'],
+    "🔑 Code d'équipe": ['🔑 Team code', '🔑 Código de equipo'], 'Annuler': ['Cancel', 'Cancelar']
+  });
+  if (L) L.bulles({
+    'código de equipo: permite guardar y ordenar el armario común': ['code d’équipe : permet de garder et de ranger l’armoire commune', 'team code: lets you keep and sort the shared wardrobe'],
+    'cancelar': ['annuler', 'cancel'], 'aceptar': ['valider', 'confirm']
+  });
 
   async function rpc(fn, args) {
     const r = await fetch(BASE + '/rest/v1/rpc/' + fn, {
@@ -26,7 +44,7 @@
     let d = null; try { d = await r.json(); } catch (_) {}
     if (!r.ok) {
       const absent = r.status === 404 || (d && /could not find|does not exist/i.test(d.message || ''));
-      const e = new Error(absent ? 'L\'armoire commune n\'est pas encore installée (fichier supabase/08_armoire.sql).' : fr((d && d.message) || 'Erreur ' + r.status));
+      const e = new Error(absent ? tr('L’armoire commune n’est pas encore installée (fichier supabase/08_armoire.sql).') : fr((d && d.message) || 'Erreur ' + r.status));
       e.absent = absent; throw e;
     }
     return d;
@@ -59,7 +77,7 @@
   async function demanderCode(force) {
     let c = code(); if (c && !force) return c;
     c = await fenetreCode(); if (!c) return null;
-    if (!(await rpc('armoire_entrar', { p_codigo: c }))) { alert('Code incorrect.'); return null; }
+    if (!(await rpc('armoire_entrar', { p_codigo: c }))) { alert(tr('Code incorrect.')); return null; }
     sessionStorage.setItem(KC, c); return c;
   }
 

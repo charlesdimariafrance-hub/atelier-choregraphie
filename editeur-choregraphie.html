@@ -158,7 +158,7 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
       <h1><span data-i18n="title_a">Éditeur</span> <em data-i18n="title_b">cinétique</em></h1>
       <p data-i18n="intro">Réglez des orbites : chaque élément tourne autour de son parent.</p>
     </div>
-    <div class="lang"><button data-lang="fr">FR</button><button data-lang="es">ES</button></div>
+    <div class="lang"><button data-lang="fr" translate="no" title="Français (F2)">FR</button><button data-lang="en" translate="no" title="English (F2)">EN</button><button data-lang="es" translate="no" title="Español (F2)">ES</button></div>
   </div>
 </header>
 
@@ -370,6 +370,8 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
 </main>
 <footer data-i18n="footer"></footer>
 
+<script src="langue.js"></script>
+<script src="atelier-langues.js"></script>
 <script src="nuage.js"></script>
 <script>
 /* LECTEUR (armoire) : l'éditeur ouvert avec ?lecteur=… montre une danse rangée, en lecture seule.
@@ -477,6 +479,7 @@ const I18N = {
     ex_miroir:"Avant-deux en espejo (2 parejas)", copies:"copias"
   }
 };
+I18N.en = window.ATELIER_EN || {};
 let lang = localStorage.getItem('choreo.lang') || 'fr';
 const T = (k, vars) => {
   let s = (I18N[lang] && I18N[lang][k]) ?? I18N.fr[k] ?? k;
@@ -1079,13 +1082,13 @@ const Exemples = {
   },
   solaire() {
     // Soleil -> planètes -> lunes -> sonde : 4 niveaux d'orbites.
-    const es = lang === 'es';
+    const nm = (fr, es, en) => (lang === 'es' ? es : lang === 'en' ? en : fr);
     const nodes = [
       { id: 'sol', label: T('sun'), kind: 'astre', size: 4.5, color: '#D9B26A', cx: 50, cy: 50, radius: 0, speed: 0 },
-      { id: 'merc', parent: 'sol', label: es ? 'Mercurio' : 'Mercure', kind: 'astre', size: 1.4, color: '#9aa0ad', radius: 11, speed: 1 / 2, phase: 0.1 },
-      { id: 'terre', parent: 'sol', label: es ? 'Tierra' : 'Terre', kind: 'astre', size: 2.2, color: '#146fc7', radius: 23, speed: 1 / 4, phase: 0.4 },
-      { id: 'lune', parent: 'terre', label: es ? 'Luna' : 'Lune', kind: 'astre', size: 1.1, color: '#8DBBE3', radius: 5, speed: 1, phase: 0 },
-      { id: 'sonde', parent: 'lune', label: es ? 'Sonda' : 'Sonde', kind: 'astre', size: 0.6, color: '#18233A', radius: 2.2, speed: 2, phase: 0, shape: 'ligne', tilt: 30 },
+      { id: 'merc', parent: 'sol', label: nm('Mercure', 'Mercurio', 'Mercury'), kind: 'astre', size: 1.4, color: '#9aa0ad', radius: 11, speed: 1 / 2, phase: 0.1 },
+      { id: 'terre', parent: 'sol', label: nm('Terre', 'Tierra', 'Earth'), kind: 'astre', size: 2.2, color: '#146fc7', radius: 23, speed: 1 / 4, phase: 0.4 },
+      { id: 'lune', parent: 'terre', label: nm('Lune', 'Luna', 'Moon'), kind: 'astre', size: 1.1, color: '#8DBBE3', radius: 5, speed: 1, phase: 0 },
+      { id: 'sonde', parent: 'lune', label: nm('Sonde', 'Sonda', 'Probe'), kind: 'astre', size: 0.6, color: '#18233A', radius: 2.2, speed: 2, phase: 0, shape: 'ligne', tilt: 30 },
       { id: 'mars', parent: 'sol', label: 'Mars', kind: 'astre', size: 1.9, color: '#d1495b', radius: 37, speed: 1 / 8, phase: 0.7, shape: 'ellipse', ratio: 0.82, tilt: 20 },
       { id: 'phobos', parent: 'mars', label: 'Phobos', kind: 'astre', size: 0.8, color: '#f6a31a', radius: 4, speed: 1, phase: 0 },
       { id: 'deimos', parent: 'mars', label: 'Deimos', kind: 'astre', size: 0.8, color: '#8a3ffc', radius: 6.5, speed: -1 / 2, phase: 0.5, shape: 'huit', ratio: 0.5 }
@@ -1739,6 +1742,8 @@ $('#sExample').onchange = e => {
 $$('.lang button').forEach(b => b.onclick = () => {
   lang = b.dataset.lang; localStorage.setItem('choreo.lang', lang);
   applyI18n(); setPlayLabel(); renderTree(); fillForm(); updateLoopStatus(); Rendu.dirty = true;
+  if (window.Langue) Langue.set(lang);
+  if (window.Choreo && Choreo.Seq) Choreo.Seq.render();
 });
 const toggles = { tTrails: 'hide-trails', tNames: 'hide-names', tPoints: 'hide-points' };
 function applyToggles() {
@@ -3400,55 +3405,56 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   help.innerHTML = `<div class="sheet" role="dialog" aria-label="Guide">
   <div class="top"><h2 title="Español: guía — cómo funciona">Guide</h2>
   <button type="button" class="btn small" id="helpClose" title="Español: cerrar">✕ <span class="kbd">Échap</span></button></div>
-  <p title="Español: el público está arriba. Todo queda en este navegador; para guardarlo de verdad, use Guardar el proyecto (Ctrl+S).">Le <b>public est en haut</b>. Ce que vous faites reste dans ce navigateur ; pour le garder vraiment, utilisez <b>Enregistrer le projet</b> (Ctrl+S).</p>
+<div data-lang-block="fr">
+  <p>Le <b>public est en haut</b>. Ce que vous faites reste dans ce navigateur ; pour le garder vraiment, utilisez <b>Enregistrer le projet</b> (Ctrl+S).</p>
 
-  <h3 title="Español: 1. Colocar y memorizar">1. Placer et mémoriser</h3>
-  <ol title="Español: ponga el tiempo en un compás, mueva a los bailarines, pulse Memorizar (Intro). Repita en otro compás: el trayecto entre las dos posiciones se hace solo.">
+  <h3>1. Placer et mémoriser</h3>
+  <ol>
     <li>Mettez la barre du temps sur une mesure (ex. mesure 1).</li>
     <li>Glissez les danseurs où vous voulez.</li>
     <li>Appuyez sur <b>◆ Mémoriser</b> (Entrée). Rien n'est gardé sans ce bouton.</li>
     <li>Allez à une autre mesure, déplacez, mémorisez encore : le trajet entre les deux se fait tout seul.</li>
   </ol>
-  <p title="Español: los rombos bajo el plano son las imágenes clave. Añadir: Mayús+H (caballero), Mayús+D (dama).">Les ◆ sous le plan sont les images-clés : touchez-en une pour y aller. <b>✕ Image-clé</b> (Maj+Suppr) l'efface. Ajouter un danseur : Maj+H (cavalier), Maj+D (dame).</p>
+  <p>Les ◆ sous le plan sont les images-clés : touchez-en une pour y aller. <b>✕ Image-clé</b> (Maj+Suppr) l'efface. Ajouter un danseur : Maj+H (cavalier), Maj+D (dame).</p>
 
-  <h3 title="Español: 2. Dibujar un camino">2. Dessiner un chemin</h3>
-  <ol title="Español: pulse Dibujar (D), trace el camino empezando cerca del bailarín, luego Camino de… (C) o Memorizar (Intro).">
+  <h3>2. Dessiner un chemin</h3>
+  <ol>
     <li>Appuyez sur <b>✎ Dessiner</b> (D).</li>
     <li>Tracez le chemin en commençant <b>près du danseur</b> (doigt, stylet ou souris). Le danseur le plus proche est choisi tout seul.</li>
     <li>Au-dessus du plan : choisissez la durée, puis <b>➜ Chemin de H1</b> (C) — ou simplement ◆ Mémoriser (Entrée).</li>
   </ol>
 
-  <h3 title="Español: 3. Hacer girar">3. Faire tourner</h3>
-  <p title="Español: elija un bailarín, pulse Hacer girar (O): forma, tamaño, aplanamiento, sentido y compases por vuelta; luego Girar (T). El centro puede ser un punto fijo u otro bailarín. Parar (T): se queda donde está.">Choisissez un danseur, puis <b>◎ Faire tourner</b> (O). Réglez la <b>forme</b> (cercle, ellipse, carré, rectangle, triangle, huit, ligne), la <b>taille</b>, l'<b>aplatissement</b> (ellipse, rectangle), la forme tournée, le <b>sens</b> ↻ / ↺ (H) et « 1 tour en … mesures ». Puis <b>Tourner</b> (T). Le centre peut être un point fixe ou un autre danseur (il tourne autour de lui). <b>Arrêter</b> (T) : il reste où il est.</p>
-  <p title="Español: un bailarín sigue sus posiciones memorizadas o su giro; para encadenar, nueva secuencia (Mayús+F).">Un danseur suit soit ses positions mémorisées, soit sa rotation. Pour enchaîner les deux, faites une nouvelle séquence (Maj+F).</p>
+  <h3>3. Faire tourner</h3>
+  <p>Choisissez un danseur, puis <b>◎ Faire tourner</b> (O). Réglez la <b>forme</b> (cercle, ellipse, carré, rectangle, triangle, huit, ligne), la <b>taille</b>, l'<b>aplatissement</b> (ellipse, rectangle), la forme tournée, le <b>sens</b> ↻ / ↺ (H) et « 1 tour en … mesures ». Puis <b>Tourner</b> (T). Le centre peut être un point fixe ou un autre danseur (il tourne autour de lui). <b>Arrêter</b> (T) : il reste où il est.</p>
+  <p>Un danseur suit soit ses positions mémorisées, soit sa rotation. Pour enchaîner les deux, faites une nouvelle séquence (Maj+F).</p>
 
-  <h3 title="Español: 4. El mismo movimiento para otros">4. Même mouvement pour d'autres</h3>
-  <p title="Español: después de memorizar, marque los bailarines y elija paralelo, espejo, opuesto, con o sin canon; luego Aplicar (P).">Après une mémorisation, cochez les danseurs et choisissez : parallèle, miroir ↔, miroir ↕, opposé, <b>⟳ rotation autour du centre</b> (chacun fait le même geste depuis sa place), avec ou sans canon, puis <b>✓ Appliquer</b> (P).</p>
+  <h3>4. Même mouvement pour d'autres</h3>
+  <p>Après une mémorisation, cochez les danseurs et choisissez : parallèle, miroir ↔, miroir ↕, opposé, <b>⟳ rotation autour du centre</b> (chacun fait le même geste depuis sa place), avec ou sans canon, puis <b>✓ Appliquer</b> (P).</p>
 
-  <h3 title="Español: 5. Mirada y paredes">5. Regard et murs</h3>
-  <p title="Español: el trazo pequeño es la nariz. N cambia la mirada: público, fondo, paredes. Una línea dibujada se vuelve pared (N). H: sentido horario / antihorario.">Le petit trait est le <b>nez</b>. <b>N</b> change le regard : public, fond, murs… Une ligne dessinée devient un <b>mur</b> (N) : les danseurs choisis dans « Qui » (ou le danseur sélectionné) regardent ce mur. <b>H</b> : sens horaire / antihoraire.</p>
+  <h3>5. Regard et murs</h3>
+  <p>Le petit trait est le <b>nez</b>. <b>N</b> change le regard : public, fond, murs… Une ligne dessinée devient un <b>mur</b> (N) : les danseurs choisis dans « Qui » (ou le danseur sélectionné) regardent ce mur. <b>H</b> : sens horaire / antihoraire.</p>
 
-  <h3 title="Español: 6. Movimientos de grupo: quién, formación, comando">6. Mouvements de groupe</h3>
-  <p title="Español: Quién: todos (Q), caballeros (U), damas (Y), una pareja (1–6), Elegir con el dedo, Guardar el grupo (Z). Nadie elegido = todos.">
+  <h3>6. Mouvements de groupe</h3>
+  <p>
   <b>Qui</b> : Tous (Q), Cavaliers (U), Dames (Y), un couple (1 à 6), <b>☝ Choisir</b> (touchez les danseurs un par un, au doigt ou au stylet ; Ctrl+clic à la souris), <b>★ Garder</b> le groupe (Z). Personne de choisi = tout le monde.</p>
-  <p title="Español: Formación: ronda (F), dos líneas (L), cuadrados (B), con el número de parejas, el orden y el radio.">
+  <p>
   <b>Formation</b> : Ronde (F), Deux lignes (L), Carrés de 4 (B), avec le nombre de couples, l'ordre (ex. 1,5,2,3,6,4) et le rayon. Nez au centre tout seul.</p>
-  <p title="Español: Comando: ajuste la duración y la fracción, luego ronda → / ←, ensanchar ↑, estrechar ↓, adentro/afuera J, dos rondas Mayús+J, avanzar Mayús+B, pausa Mayús+Q. El cursor avanza solo: los comandos se encadenan.">
+  <p>
   <b>Commande</b> : réglez la <b>durée</b> et la <b>fraction</b> de tour, puis Ronde ↻ (→), Ronde ↺ (←), Élargir (↑), Resserrer (↓), Dedans / dehors (J), Deux rondes (Maj+J), Avancer (Maj+B), Pause (Maj+Q), <b>Dos-à-dos</b> (Maj+A, par couple). Un <b>moulinet</b> = Ronde ↻ ou ↺ avec seulement les 4 danseurs choisis. Le temps avance tout seul à la fin : les commandes s'enchaînent. « En même temps que la précédente » (Maj+Z) fait partir deux groupes ensemble.</p>
-  <p title="Español: marcas con nombre (R), anterior / siguiente (7 / 8), tempo tocado (0), volver a ver el pasaje (9).">
+  <p>
   <b>Repères</b> : poser un repère nommé (R), précédent / suivant (7 / 8), tempo tapé sur la musique (0), <b>rejouer le passage</b> (9). Réglez le tempo <b>avant</b> de construire.</p>
-  <p title="Español: Ejemplos → Gavotte Pourlet: la figura 4 completa con su música, para mirar o modificar.">
+  <p>
   <b>Exemples → Gavotte Pourlet</b> : la figure 4 complète avec sa musique, à regarder ou à modifier.</p>
 
-  <h3 title="Español: 7. Secuencias y música">7. Séquences et musique</h3>
-  <p title="Español: cada secuencia = un diagrama + su MP3. Suite crea la siguiente desde la última posición. Todo: Mayús+Espacio.">Chaque séquence = un diagramme + sa musique MP3. <b>Suite</b> (Maj+F) crée la suivante à partir de la dernière position. Dupliquer (Maj+V), répéter (Maj+O / Maj+P), ×2 (Maj+L), ÷2 (Maj+R), une mesure de plus ou de moins (Maj+→ / Maj+←), ordre (Maj+↑ / Maj+↓). <b>Tout jouer</b> : Maj+Espace.</p>
+  <h3>7. Séquences et musique</h3>
+  <p>Chaque séquence = un diagramme + sa musique MP3. <b>Suite</b> (Maj+F) crée la suivante à partir de la dernière position. Dupliquer (Maj+V), répéter (Maj+O / Maj+P), ×2 (Maj+L), ÷2 (Maj+R), une mesure de plus ou de moins (Maj+→ / Maj+←), ordre (Maj+↑ / Maj+↓). <b>Tout jouer</b> : Maj+Espace.</p>
 
-  <h3 title="Español: 8. Guardar">8. Enregistrer</h3>
-  <p title="Español: Guardar el proyecto (Ctrl+S) crea un solo archivo con todas las secuencias y músicas. Abrir (Ctrl+O) lo vuelve a cargar en cualquier aparato.">« Enregistrer le projet » (Ctrl+S) crée <b>un seul fichier</b> avec toutes les séquences et les musiques. « Ouvrir » (Ctrl+O) le recharge, sur n'importe quel appareil.</p>
-  <p title="Español: Guardar mi trabajo (Mayús+G) con el código de equipo lo guarda en el armario común (trabajos en curso). En el Armario se ordena en cajones y subcajones, visibles para todos.">« ☁ Garder mon travail » (⇧G) : avec le <b>code d'équipe</b>, le travail va dans l'<b>armoire commune</b> (travaux en cours). Dans l'Armoire (Début), on le range dans un tiroir ou un sous-tiroir, « visible par tous ». Sans code, il reste sur cet appareil.</p>
+  <h3>8. Enregistrer</h3>
+  <p>« Enregistrer le projet » (Ctrl+S) crée <b>un seul fichier</b> avec toutes les séquences et les musiques. « Ouvrir » (Ctrl+O) le recharge, sur n'importe quel appareil.</p>
+  <p>« ☁ Garder mon travail » (⇧G) : avec le <b>code d'équipe</b>, le travail va dans l'<b>armoire commune</b> (travaux en cours). Dans l'Armoire (Début), on le range dans un tiroir ou un sous-tiroir, « visible par tous ». Sans code, il reste sur cet appareil.</p>
 
-  <h3 title="Español: teclas">Touches</h3>
-  <table title="Español: lista de teclas">
+  <h3>Touches</h3>
+  <table>
     <tr><td>Espace</td><td>lecture / pause</td><td>Entrée</td><td>mémoriser</td></tr>
     <tr><td>D</td><td>dessiner</td><td>C</td><td>chemin du danseur</td></tr>
     <tr><td>O</td><td>faire tourner</td><td>T</td><td>tourner / arrêter</td></tr>
@@ -3463,7 +3469,10 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
     <tr><td>R</td><td>repère</td><td>7 / 8</td><td>repère précédent / suivant</td></tr>
     <tr><td>9</td><td>rejouer le passage</td><td>0</td><td>tempo tapé</td></tr>
     <tr><td>? ou F1</td><td>ce guide</td><td>Maj+C</td><td>retour au site</td></tr>
-  </table>
+    <tr><td>F2</td><td>langue FR / EN / ES</td><td>Maj+G</td><td>garder mon travail</td></tr>
+  </table></div>
+<div data-lang-block="en">${(window.ATELIER_GUIDE || {}).en || ''}</div>
+<div data-lang-block="es">${(window.ATELIER_GUIDE || {}).es || ''}</div>
 </div>`;
   document.body.appendChild(help);
   const bHelp = document.createElement('button'); bHelp.type = 'button'; bHelp.id = 'bHelp';
@@ -3555,7 +3564,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
     bye:   ['À vous ! Votre propre travail revient maintenant, intact. Le guide (?) reste là si besoin.',
             '¡Le toca! Su propio trabajo vuelve ahora, intacto. La guía (?) sigue aquí si la necesita.']
   };
-  const tx = k => S[k][lang === 'es' ? 1 : 0];
+  const tx = k => (lang === 'en' && window.ATELIER_DEMO_EN && ATELIER_DEMO_EN[k]) || S[k][lang === 'es' ? 1 : 0];
 
   const css = document.createElement('style');
   css.textContent = `
