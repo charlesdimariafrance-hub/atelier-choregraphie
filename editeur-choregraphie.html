@@ -127,6 +127,8 @@ select,input[type=number],input[type=text]{border:1px solid var(--line);border-r
 #gDraw .start{fill:var(--red)}
 #drawPanel{margin-top:12px;border:1px solid var(--gold);background:#fffaf0;border-radius:4px;padding:10px 12px}
 #drawPanel .row{margin-top:8px}
+/* au doigt : boutons assez grands pour être touchés sans se tromper */
+@media (pointer: coarse){ .btn, .chip{min-height:38px} }
 #drawPanel label{font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer}
 #recTxt{font-weight:600;font-size:13px;color:var(--ink)}
 footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:var(--muted)}
@@ -504,6 +506,7 @@ const Modele = (() => {
     if (Array.isArray(o.keys)) {
       o.keys = o.keys.filter(k => k && Number.isFinite(+k.t) && Number.isFinite(+k.x) && Number.isFinite(+k.y)).map(k => {
         const r = { t: +k.t, x: +k.x, y: +k.y };
+        if (k.f && typeof k.f === 'object' && typeof k.f.facing === 'string') { r.f = { facing: k.f.facing }; if (Number.isFinite(+k.f.rot)) r.f.rot = +k.f.rot; if (Array.isArray(k.f.vis)) r.f.vis = k.f.vis.map(String); if (k.f.wall) r.f.wall = String(k.f.wall); }
         if (Array.isArray(k.path) && k.path.length >= 2) r.path = k.path.map(q => [+q[0], +q[1]]);
         return r; }).sort((a, b) => a.t - b.t);
       if (!o.keys.length) delete o.keys;
@@ -534,6 +537,8 @@ const Modele = (() => {
     const seen = new Set();                       // ids uniques
     fig.nodes.forEach(n => { while (seen.has(n.id)) n.id = newId(); seen.add(n.id); });
     fig.nodes.forEach(n => { if (n.parent && (!seen.has(n.parent) || n.parent === n.id)) n.parent = null; });
+    fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => ({ t: Math.max(0, +m.t), name: String(m.name || '') })).sort((a, b) => a.t - b.t);
+    fig.groups = (Array.isArray(f.groups) ? f.groups : []).filter(g => g && Array.isArray(g.ids)).map(g => ({ name: String(g.name || ''), ids: g.ids.map(String).filter(id => seen.has(id)) }));
     return fig;
   }
 
@@ -790,6 +795,13 @@ const Modele = (() => {
   }
 
   /** Positions (et regard) de toutes les instances au temps t. */
+  /** Regard au temps t : la dernière image-clé qui porte un regard (f) l'emporte sur le réglage du danseur. */
+  function facingAt(n, t) {
+    if (!n.keys) return n;
+    let f = null; for (const k of n.keys) { if (k.t > t + 1e-6) break; if (k.f) f = k.f; }
+    if (!f) return n;
+    const o = Object.create(n); o.facing = f.facing; if (f.rot != null) o.rot = f.rot; o.vis = f.vis; o.wall = f.wall; return o;
+  }
   function placeAll(fig, inst, t) {
     const cache = new Map();
     const at = tt => { const k = tt.toFixed(6); let v = cache.get(k); if (!v) { v = computeAll(fig, tt); cache.set(k, v); } return v; };
@@ -797,13 +809,14 @@ const Modele = (() => {
     for (const i of inst) {
       const tt = t - i.ops.reduce((s, o) => s + o.delay, 0), PA = at(tt), p0 = PA.get(i.src.id);
       let x = p0.x, y = p0.y, bx = p0.bx, by = p0.by;
-      let pn = i.src.facing === 'marche' ? at(tt + 0.02).get(i.src.id) : null;
+      const S = facingAt(i.src, tt);
+      let pn = S.facing === 'marche' ? at(tt + 0.02).get(i.src.id) : null;
       if (pn && Math.hypot(pn.x - p0.x, pn.y - p0.y) < 1e-4) {
         pn = null;
         for (const dt of [0.125, 0.25, 0.5, 1, 2, 4, 8]) { const f = at(tt + dt).get(i.src.id); if (Math.hypot(f.x - p0.x, f.y - p0.y) > 1e-3) { pn = f; break; } }
         if (!pn) for (const dt of [0.125, 0.25, 0.5, 1, 2, 4, 8]) { const b = at(tt - dt).get(i.src.id); if (Math.hypot(b.x - p0.x, b.y - p0.y) > 1e-3) { pn = { x: 2 * p0.x - b.x, y: 2 * p0.y - b.y }; break; } }
       }
-      const r0 = facingOf(i.src, p0, pn) * D2R;
+      const r0 = facingOf(S, p0, pn) * D2R;
       let dx = Math.sin(r0), dy = -Math.cos(r0);
       for (const o of i.ops) {                       // du groupe le plus intérieur au plus extérieur
         const c = o.center ? PA.get(o.center) : { x: o.cx, y: o.cy }, M = o.M;
@@ -814,18 +827,18 @@ const Modele = (() => {
       }
       let rot = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
       // regard absolu (public, fond, mur) : il ne tourne pas avec les copies du groupe
-      const fc = i.src.facing;
+      const fc = S.facing;
       if (fc === 'fond') rot = 0;
       else if (fc === 'public') rot = 180;
       else if (fc === 'mur') {
-        const w = fig.nodes.find(m => m.id === i.src.wall && m.wall);
+        const w = fig.nodes.find(m => m.id === S.wall && m.wall);
         if (w) { const a = w.wall.ang * D2R, nx = -Math.sin(a), ny = Math.cos(a), d = (w.cx - x) * nx + (w.cy - y) * ny, sg = d < 0 ? -1 : 1;
           rot = (Math.atan2(sg * nx, -sg * ny) * 180 / Math.PI + 360) % 360; }
       }
-      res.set(i.id, { x, y, bx, by, rot, tt });
+      res.set(i.id, { x, y, bx, by, rot, tt, S });
     }
     for (const i of inst) {
-      const v = i.src.facing === 'groupe' && Array.isArray(i.src.vis) ? i.src.vis.filter(id => id !== i.src.id && res.has(id)) : null;
+      const S = res.get(i.id).S, v = S.facing === 'groupe' && Array.isArray(S.vis) ? S.vis.filter(id => id !== i.src.id && res.has(id)) : null;
       if (!v || !v.length) continue;
       const r = res.get(i.id); let cx = 0, cy = 0;
       v.forEach(id => { const q = res.get(id); cx += q.x; cy += q.y; });
@@ -847,7 +860,7 @@ const Modele = (() => {
   }
 
   return { COUPLE_COLORS, EXTRA_COLORS, METER_BEATS, DEFAULTS, AXES, axisDeg, DRAFT, keyPos, pathAt, splitPath, newId, frac, normNode, normFigure,
-           angleAt, shapeOffset, computeAll, bearing, facingOf, loopsClean, descendants, keepPlace,
+           angleAt, shapeOffset, computeAll, bearing, facingOf, facingAt, loopsClean, descendants, keepPlace,
            catmull, setPath, moveBase, traceLUT, groupOps, instances, placeAll, unplace };
 })();
 
@@ -1155,11 +1168,11 @@ const Rendu = {
   /** Parcours complet sur une boucle (originaux et copies). */
   drawTrails() {
     const gT = $('#gTrails'); gT.textContent = '';
-    const L = fig.loop, N = Math.min(720, Math.max(120, Math.round(L * 40)));
+    const W = window.__passage, A = W ? W[0] : 0, L = W ? W[1] - W[0] : fig.loop, N = Math.min(720, Math.max(60, Math.round(L * 40)));
     const visible = this.inst.filter(i => i.kind !== 'point');
     const pts = new Map(visible.map(i => [i.id, []]));
     for (let s = 0; s <= N; s++) {
-      const P = Modele.placeAll(fig, visible, L * s / N);
+      const P = Modele.placeAll(fig, visible, A + L * s / N);
       for (const i of visible) { const p = P.get(i.id); pts.get(i.id).push(p.x.toFixed(2) + ',' + p.y.toFixed(2)); }
     }
     for (const i of visible) mk('polyline', { points: pts.get(i.id).join(' '), class: 'trail' + (i.src.id === selId ? ' sel' : ''), stroke: i.color }, gT);
@@ -2384,6 +2397,9 @@ window.Choreo = { Modele, Temps, Horloge, Exemples, Rendu, Trace, analyseStroke,
 
   /* ---- regard du groupe : le danseur choisi et tous les danseurs qui dépendent de lui ---- */
   function pionsOf(n) {
+    // un groupe choisi dans « Qui » (Mouvements de groupe) passe avant le danseur sélectionné
+    const M = window.Choreo.Mouv, q = M && M.QS ? [...M.QS].map(byId).filter(isPion) : [];
+    if (q.length) return q;
     if (!n) return [];
     const sub = Modele.descendants(fig, n.id), out = isPion(n) ? [n] : [];
     for (const m of fig.nodes) if (sub.has(m.id) && isPion(m)) out.push(m);
@@ -2391,7 +2407,13 @@ window.Choreo = { Modele, Temps, Horloge, Exemples, Rendu, Trace, analyseStroke,
   }
   function setFacing(n, facing, wallId) {
     const ps = pionsOf(n); if (!ps.length) return;
-    for (const p of ps) { p.facing = facing; if (facing === 'mur') p.wall = wallId; else delete p.wall; }
+    const t = Horloge.t();
+    for (const p of ps) {
+      p.facing = facing; if (facing === 'mur') p.wall = wallId; else delete p.wall;
+      // si le regard est écrit dans les images-clés (formations, commandes), on le change à partir de l'image-clé en cours
+      const K = (p.keys || []).filter(k => k.f && k.t <= t + 1e-6);
+      if (K.length) { const k = K[K.length - 1]; k.f = facing === 'mur' ? { facing, wall: wallId } : { facing }; }
+    }
     changed({ tree: true }); fillForm(); Hist.commit(); Rendu.dirty = true;
   }
   function cycleNez() {
@@ -2423,7 +2445,7 @@ window.Choreo = { Modele, Temps, Horloge, Exemples, Rendu, Trace, analyseStroke,
       wall: { ang: +(Math.atan2(r.y1 - r.y0, r.x1 - r.x0) / D2R).toFixed(1), len: +len.toFixed(2) } });
     fig.nodes.push(w);
     discardStroke(); setDrawMode(false);
-    if (keep && pionsOf(keep).length) { selId = keep.id; setFacing(keep, 'mur', w.id); }
+    if (pionsOf(keep).length) { if (keep) selId = keep.id; setFacing(keep, 'mur', w.id); }
     else { selId = w.id; changed({ tree: true }); fillForm(); Hist.commit(); }
   }
 
@@ -2739,9 +2761,10 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       const K = i.src.keys; if (!K || !isPion(i.src)) continue;
       const at = t => Modele.placeAll(fig, [i], t).get(i.id);
       K.forEach((k, j) => {
+        const W = window.__passage; if (W && (k.t < W[0] - 1e-6 || k.t > W[1] + 1e-6)) return;
         const p = at(k.t);
         mk('circle', { class: 'kdot' + (j ? '' : ' first'), cx: p.x, cy: p.y, r: 0.75, stroke: i.color }, gKeys);
-        if (!j) return;
+        if (!j || (W && K[j - 1].t < W[0] - 1e-6)) return;
         const a = K[j - 1], tm = (a.t + k.t) / 2, m = at(tm), m2 = at(tm + 0.03), m1 = at(tm - 0.03);
         const dx = m2.x - m1.x, dy = m2.y - m1.y, d = Math.hypot(dx, dy); if (d < 1e-3) return;
         const ux = dx / d, uy = dy / d, s = 1.3;
@@ -2762,6 +2785,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
        <button type="button" class="btn small" data-m="mx" title="Español: espejo izquierda-derecha">⇋ <span data-i18n="ap_mx">Miroir ↔</span></button>
        <button type="button" class="btn small" data-m="my" title="Español: espejo adelante-atrás">⇵ <span data-i18n="ap_my">Miroir ↕</span></button>
        <button type="button" class="btn small" data-m="opp" title="Español: opuesto (media vuelta, parejas enfrentadas)">↻ <span data-i18n="ap_opp">Opposé</span></button>
+       <button type="button" class="btn small" data-m="rot" title="Español: rotación alrededor del centro: cada uno hace el mismo gesto desde su lugar (ronda)">⟳ <span data-i18n="ap_rot">Rotation autour du centre</span></button>
        <button type="button" class="btn small" data-m="none" title="Español: sin movimiento, solo la mirada">— <span data-i18n="ap_none">Sans mouvement</span></button>
      </div>
      <div class="row">
@@ -2797,10 +2821,14 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
     const L = byId(selId); if (!isPion(L) || !L.keys) return;
     const ids = fig.nodes.filter(m => checked.has(m.id)).map(m => m.id), delay = +$('#apCanon').value || 0, rg = $('#apRegard').value;
     const K = L.keys, S0 = K[0];
+    const RC = (() => { const P = Modele.computeAll(fig, S0.t), m = [L.id, ...ids].map(id => P.get(id)); return { x: m.reduce((s, q) => s + q.x, 0) / m.length, y: m.reduce((s, q) => s + q.y, 0) / m.length }; })();   // centre de la ronde
     ids.forEach((id, k) => {
       const d = byId(id); if (!d || apMode === 'none') return;
       const A = Modele.computeAll(fig, S0.t).get(id), dt = delay * (k + 1);
-      const tf = (x, y) => { let dx = x - S0.x, dy = y - S0.y; if (apMode === 'mx' || apMode === 'opp') dx = -dx; if (apMode === 'my' || apMode === 'opp') dy = -dy; return [r2(A.x + dx), r2(A.y + dy)]; };
+      const tf = apMode === 'rot' ? ((v0x, v0y, vAx, vAy) => {          // rotation autour du centre : même geste, depuis sa place
+        const a = Math.atan2(vAy, vAx) - Math.atan2(v0y, v0x), k = Math.hypot(vAx, vAy) / (Math.hypot(v0x, v0y) || 1), c = Math.cos(a) * k, sn = Math.sin(a) * k;
+        return (x, y) => [r2(RC.x + c * (x - RC.x) - sn * (y - RC.y)), r2(RC.y + sn * (x - RC.x) + c * (y - RC.y))];
+      })(S0.x - RC.x, S0.y - RC.y, A.x - RC.x, A.y - RC.y) : (x, y) => { let dx = x - S0.x, dy = y - S0.y; if (apMode === 'mx' || apMode === 'opp') dx = -dx; if (apMode === 'my' || apMode === 'opp') dy = -dy; return [r2(A.x + dx), r2(A.y + dy)]; };
       d.keys = K.map(q => { const [x, y] = tf(q.x, q.y), o = { t: q.t + dt, x, y }; if (q.path) o.path = q.path.map(p => tf(p[0], p[1])); return o; });
       extendLoop(d.keys[d.keys.length - 1].t);
     });
@@ -3727,6 +3755,524 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
 
   applyI18n();
   window.Choreo.Demo = { run, quit, next, pause, get running() { return running; } };
+})();
+
+/* =====================================================================
+   MOUVEMENTS DE GROUPE (étape 16) — construire une danse de bal vite.
+   – QUI : tous, cavaliers, dames, couples, groupes gardés (+ Ctrl-clic sur le plan).
+   – FORMATIONS : ronde (ordre des couples, nez au centre), deux lignes, carrés de 4.
+   – COMMANDES : ronde ↻/↺ + fraction + rayon, élargir, resserrer, dedans/dehors,
+     deux rondes en sens contraires, avancer (et revenir), pause.
+     Chaque commande écrit des images-clés avec un vrai chemin (arc, spirale) :
+     on peut ensuite corriger un danseur à la main comme avant.
+   – MUSIQUE : un seul MP3 pour toute la danse, repères nommés, tempo tapé,
+     « Rejouer » le dernier passage (au ralenti avec le sélecteur de vitesse).
+   ===================================================================== */
+(function mouvements() {
+  const TAU = Math.PI * 2;
+  const isPion = n => n && (n.kind === 'H' || n.kind === 'D');
+  const r2 = v => Math.round(v * 100) / 100, clone = o => JSON.parse(JSON.stringify(o));
+  const $m = id => document.getElementById(id);
+  const pions = () => fig.nodes.filter(isPion);
+
+  Object.assign(I18N.fr, {
+    ap_rot: 'Rotation autour du centre',
+    mv_title: 'Mouvements de groupe', mv_qui: 'Qui', mv_all: 'Tous', mv_h: 'Cavaliers', mv_d: 'Dames', mv_keep: 'Garder', mv_pick: 'Choisir', mv_pick_on: 'Touchez les danseurs à ajouter ou enlever, puis ☝ pour finir.', mv_none: 'personne choisi = tous',
+    mv_form: 'Formation', mv_ronde: 'Ronde', mv_lignes: 'Deux lignes', mv_carres: 'Carrés de 4', mv_order: 'Ordre', mv_radius: 'Rayon', mv_count: 'Couples',
+    mv_cmd: 'Commande', mv_rcw: 'Ronde ↻', mv_rccw: 'Ronde ↺', mv_wide: 'Élargir', mv_tight: 'Resserrer', mv_inout: 'Dedans / dehors',
+    mv_two: 'Deux rondes', mv_fwd: 'Avancer', mv_pause: 'Pause', mv_frac: 'Fraction', mv_dur: 'Durée', mv_meas: 'mesures', mv_beats: 'temps',
+    mv_scale: 'Rayon final', mv_back: 'puis revenir', mv_same: 'en même temps que la précédente', mv_dir: 'Vers', mv_dist: 'Distance',
+    mv_centre: 'Centre', mv_c_auto: 'milieu du groupe', mv_c_stage: 'milieu de la piste', mv_nose: 'Nez',
+    mv_n_keep: 'inchangé', mv_n_centre: 'vers le centre', mv_n_partner: 'vers le partenaire', mv_n_walk: 'où il avance', mv_n_public: 'public', mv_n_fond: 'fond',
+    mv_d_centre: 'le centre', mv_d_public: 'le public', mv_d_fond: 'le fond', mv_d_left: 'la gauche', mv_d_right: 'la droite',
+    mv_cut: 'Coupe', mv_replay: 'Rejouer',
+    mv_done: '{what} : {n} danseur(s), mesures {a} → {b}.', mv_group_name: 'Nom du groupe ?', mv_need: 'Il n’y a aucun danseur.',
+    mk_add: 'Repère', mk_name: 'Nom du repère ?', mk_list: 'Repères', mk_tempo: 'Tempo', mk_tap: 'Tapez 0 sur les temps…',
+    mk_tempo_keys: 'Le tempo change : les positions restent sur les mêmes mesures. Continuer ?', mk_none: 'Aucun repère. Écoutez et appuyez sur R au bon moment.'
+  });
+  Object.assign(I18N.es, {
+    ap_rot: 'Rotación alrededor del centro',
+    mv_title: 'Movimientos de grupo', mv_qui: 'Quién', mv_all: 'Todos', mv_h: 'Caballeros', mv_d: 'Damas', mv_keep: 'Guardar', mv_pick: 'Elegir', mv_pick_on: 'Tocá los bailarines para agregar o quitar, luego ☝ para terminar.', mv_none: 'nadie elegido = todos',
+    mv_form: 'Formación', mv_ronde: 'Ronda', mv_lignes: 'Dos líneas', mv_carres: 'Cuadrados de 4', mv_order: 'Orden', mv_radius: 'Radio', mv_count: 'Parejas',
+    mv_cmd: 'Comando', mv_rcw: 'Ronda ↻', mv_rccw: 'Ronda ↺', mv_wide: 'Abrir', mv_tight: 'Cerrar', mv_inout: 'Adentro / afuera',
+    mv_two: 'Dos rondas', mv_fwd: 'Avanzar', mv_pause: 'Pausa', mv_frac: 'Fracción', mv_dur: 'Duración', mv_meas: 'compases', mv_beats: 'tiempos',
+    mv_scale: 'Radio final', mv_back: 'y volver', mv_same: 'al mismo tiempo que la anterior', mv_dir: 'Hacia', mv_dist: 'Distancia',
+    mv_centre: 'Centro', mv_c_auto: 'medio del grupo', mv_c_stage: 'medio de la pista', mv_nose: 'Nariz',
+    mv_n_keep: 'igual', mv_n_centre: 'hacia el centro', mv_n_partner: 'hacia la pareja', mv_n_walk: 'hacia donde avanza', mv_n_public: 'público', mv_n_fond: 'fondo',
+    mv_d_centre: 'el centro', mv_d_public: 'el público', mv_d_fond: 'el fondo', mv_d_left: 'la izquierda', mv_d_right: 'la derecha',
+    mv_cut: 'Corte', mv_replay: 'Repetir',
+    mv_done: '{what}: {n} bailarín(es), compases {a} → {b}.', mv_group_name: '¿Nombre del grupo?', mv_need: 'No hay ningún bailarín.',
+    mk_add: 'Marca', mk_name: '¿Nombre de la marca?', mk_list: 'Marcas', mk_tempo: 'Tempo', mk_tap: 'Pulse 0 en los tiempos…',
+    mk_tempo_keys: 'El tempo cambia: las posiciones quedan en los mismos compases. ¿Seguir?', mk_none: 'Ninguna marca. Escuche y pulse R en el buen momento.'
+  });
+
+  const css = document.createElement('style');
+  css.textContent = `
+#mvCard{margin-top:10px;border:1px solid var(--line);border-radius:6px;background:#fbfcfe;padding:10px 12px}
+#mvCard h3{margin:0 0 6px;font-size:14px;letter-spacing:.02em}
+#mvCard .mrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:7px}
+#mvCard .mlbl{font-size:11px;font-weight:600;color:var(--muted);min-width:74px;text-transform:uppercase;letter-spacing:.04em}
+#mvCard .chip{border:1px solid var(--line);border-radius:14px;padding:4px 9px;background:#fff;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
+#mvCard .chip.on{background:var(--ink);color:#fff!important;border-color:var(--ink)}
+#mvCard .chip.part{border-color:var(--ink)}
+#mvCard label.mp{font-size:12px;display:inline-flex;gap:4px;align-items:center}
+#mvCard input[type=number]{width:58px}
+#mvCard input.ord{width:110px}
+#mvCard .who{font-size:12px;color:var(--muted);margin-left:4px}
+#mvCard .msg{font-size:12px;color:var(--ink)}
+.selring{fill:none;stroke:#D9B26A;stroke-width:.7;stroke-dasharray:1.2 .6;pointer-events:none}
+#markStrip{position:relative;height:22px;margin:4px 0 0}
+#markStrip button{position:absolute;top:0;border:0;border-left:2px solid var(--red);background:rgba(168,38,47,.08);color:var(--red);font:600 10px/1 inherit;padding:3px 5px 3px 3px;cursor:pointer;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+#markStrip button.on{background:var(--red);color:#fff}
+#markBar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
+#markList{margin-top:6px;font-size:12px}
+#markList .mkrow{display:flex;gap:6px;align-items:center;margin-top:4px}
+#markList .mkrow input[type=text]{flex:1;min-width:80px}
+#markList .mkrow input[type=number]{width:72px}
+#bpmTxt{font-size:12px;color:var(--muted)}`;
+  document.head.appendChild(css);
+
+  /* =========================== QUI ================================= */
+  const QS = new Set();
+  const couples = () => [...new Set(pions().map(n => n.num))].sort((a, b) => a - b);
+  const byNum = num => pions().filter(n => n.num === num);
+  function who() { return QS.size ? pions().filter(n => QS.has(n.id)) : pions(); }
+  function setQS(ids, mode) {                 // mode : 'set' | 'toggle'
+    if (mode === 'toggle') { const all = ids.every(id => QS.has(id)); ids.forEach(id => all ? QS.delete(id) : QS.add(id)); }
+    else { QS.clear(); ids.forEach(id => QS.add(id)); }
+    fillQui(); Rendu.dirty = true;
+  }
+  const pick = {
+    all: () => setQS(pions().map(n => n.id)),
+    h: () => setQS(pions().filter(n => n.kind === 'H').map(n => n.id)),
+    d: () => setQS(pions().filter(n => n.kind === 'D').map(n => n.id)),
+    couple: num => setQS(byNum(num).map(n => n.id), 'toggle'),
+    group: g => setQS(g.ids.filter(id => byId(id))),
+  };
+  function keepGroup() {
+    if (!QS.size) return;
+    const name = prompt(T('mv_group_name'), 'Groupe ' + String.fromCharCode(65 + (fig.groups || []).length)); if (!name) return;
+    (fig.groups || (fig.groups = [])).push({ name, ids: [...QS] }); commit(); fillQui();
+  }
+
+  /* =========================== OUTILS ============================== */
+  function centroid(ids, P) { let x = 0, y = 0; ids.forEach(id => { const q = P.get(id); x += q.x; y += q.y; }); return { x: x / ids.length, y: y / ids.length }; }
+  const ease = u => u * u * (3 - 2 * u);
+  function durMeas() { const v = Math.max(0, +$m('mvDur').value || 0); return $m('mvUnit').value === 'b' ? v / Temps.beats(fig) : v; }
+  function commit() { const keep = selId; setFigure(clone(fig)); if (keep && byId(keep)) select(keep); Hist.commit(); Rendu.dirty = true; }
+  function msg(t, warn) { const m = $m('mvMsg'); m.textContent = t; m.style.color = warn ? 'var(--red)' : ''; }
+  const partnerOf = n => pions().find(m => m.num === n.num && m.kind !== n.kind);
+
+  /** Écrit le mouvement : pour chaque id, une image-clé au départ (t0) et une à l'arrivée (t1) avec le chemin. */
+  function writeMoves(moves, t0, t1, nose) {
+    const C = window.Choreo.Cles, P0 = Modele.computeAll(fig, t0);
+    for (const [id, pts] of moves) {
+      const n = byId(id); if (!n) continue;
+      if (!n.keys) { const s = P0.get(id); n.keys = [{ t: 0, x: r2(s.x), y: r2(s.y) }]; n.radius = 0; n.speed = 0; n.parent = null; }
+      C.insertKey(n, t0, P0.get(id));
+      if (t1 > t0 + 1e-6) {
+        n.keys = n.keys.filter(k => !(k.t > t0 + 1e-6 && k.t <= t1 + 1e-6));
+        const end = pts[pts.length - 1], k = { t: t1, x: r2(end[0]), y: r2(end[1]) };
+        if (pts.length > 2) k.path = pts.map(q => [r2(q[0]), r2(q[1])]);
+        n.keys.push(k); n.keys.sort((a, b) => a.t - b.t);
+      } else {                                // placement immédiat
+        const k = n.keys.find(q => Math.abs(q.t - t0) < 1e-3), end = pts[pts.length - 1]; k.x = r2(end[0]); k.y = r2(end[1]);
+      }
+      if (nose) { const f = nose(n); if (f) n.keys.find(q => Math.abs(q.t - t0) < 1e-3).f = f; }
+    }
+    if (t1 > fig.loop - 1e-6) fig.loop = Math.ceil(t1 + 1e-6);
+  }
+  /** Regard choisi → regard écrit dans l'image-clé de départ. groupOf(id) = la ronde du danseur. */
+  function noseFn(v, groupOf) {
+    if (v === 'keep') return null;
+    return n => {
+      if (v === 'centre') return { facing: 'groupe', vis: groupOf(n.id) };
+      if (v === 'partner') { const p = partnerOf(n); return p ? { facing: 'groupe', vis: [p.id] } : null; }
+      if (v === 'walk') return { facing: 'marche' };
+      return { facing: v };
+    };
+  }
+  /** Mouvement polaire autour d'un centre : angle total + rayon en fonction de u (0→1). */
+  function polar(ids, C, angle, scaleAt, P) {
+    const out = new Map();
+    for (const id of ids) {
+      const p = P.get(id), r0 = Math.hypot(p.x - C.x, p.y - C.y), a0 = Math.atan2(p.y - C.y, p.x - C.x);
+      const N = Math.max(8, Math.round(Math.abs(angle) / TAU * 64) + 8), pts = [];
+      for (let i = 0; i <= N; i++) { const u = i / N, a = a0 + angle * u, r = r0 * scaleAt(u); pts.push([C.x + r * Math.cos(a), C.y + r * Math.sin(a)]); }
+      out.set(id, pts);
+    }
+    return out;
+  }
+  const scaleFn = (k, back) => back ? (u => 1 + (k - 1) * Math.sin(Math.PI * u)) : (u => 1 + (k - 1) * ease(u));
+
+  /* =========================== COMMANDES =========================== */
+  let lastRange = null;
+  function ensureCouples(N) {           // crée les couples qui manquent (au centre, avant d'être placés)
+    let made = false;
+    for (let num = 1; num <= N; num++) for (const kind of ['H', 'D']) {
+      if (pions().some(n => n.num === num && n.kind === kind)) continue;
+      const id = byId(kind.toLowerCase() + num) ? Modele.newId() : kind.toLowerCase() + num;
+      fig.nodes.push(Modele.normNode({ id, kind, num, label: kind + num, color: Modele.COUPLE_COLORS[(num - 1) % 6], cx: 50, cy: 50, radius: 0, speed: 0, facing: 'public' }));
+      made = true;
+    }
+    return made;
+  }
+  function run(kind) {
+    if (['ronde', 'lignes', 'carres'].includes(kind) && ensureCouples(Math.min(12, +$m('mvCount').value || 0)) && QS.size) QS.clear();
+    const list = who().map(n => n.id); if (!list.length) { msg(T('mv_need'), true); return; }
+    if (Horloge.playing) { Horloge.pause(); setPlayLabel(); }
+    Modele.DRAFT.map.clear();
+    const same = $m('mvSame').checked && lastRange;
+    const t0 = same ? lastRange.t0 : Math.min(Math.round(Horloge.t() * 16) / 16, fig.loop);
+    const formation = ['ronde', 'lignes', 'carres'].includes(kind);
+    const t1 = formation && t0 < 1e-6 ? t0 : t0 + (durMeas() || 2);
+    const P = Modele.computeAll(fig, t0);
+    const stage = { x: 50, y: 50 }, allIds = pions().map(n => n.id);
+    const autoC = $m('mvCentre').value === 'stage' ? stage : centroid(list, P);
+    const frac = +$m('mvFrac').value, k = +$m('mvScale').value, back = $m('mvBack').checked;
+    let moves, groupOf = () => list, what = '', noseV = $m('mvNose').value;
+    const lin = (id, x, y) => { const p = P.get(id); if (t1 <= t0) return [[x, y]]; const pts = []; for (let i = 0; i <= 12; i++) { const u = ease(i / 12); pts.push([p.x + (x - p.x) * u, p.y + (y - p.y) * u]); } return pts; };
+
+    if (kind === 'rcw' || kind === 'rccw') {
+      const sg = kind === 'rcw' ? 1 : -1;            // ↻ = sens horaire à l'écran
+      moves = polar(list, autoC, sg * frac * TAU, scaleFn(k, back), P); what = T('mv_' + kind) + ' ' + $m('mvFrac').selectedOptions[0].textContent;
+    } else if (kind === 'wide' || kind === 'tight') {
+      const kk = kind === 'wide' ? (k > 1 ? k : 1.3) : (k < 1 ? k : 0.75);
+      moves = polar(list, autoC, 0, scaleFn(kk, back), P); what = T('mv_' + kind);
+    } else if (kind === 'inout') {
+      const others = allIds.filter(id => !list.includes(id)), C = centroid(allIds, P);
+      moves = new Map([...polar(list, C, 0, scaleFn(k < 1 ? k : 0.5, back), P), ...polar(others, C, 0, scaleFn(1.25, back), P)]);
+      groupOf = () => allIds; what = T('mv_inout');
+    } else if (kind === 'two') {
+      // on coupe entre les couples (les partenaires restent ensemble) : deux moitiés de la ronde
+      const C = centroid(list, P), cut = $m('mvCut').value === 'h' ? 0 : -Math.PI / 2;
+      const units = [...new Set(list.map(id => byId(id).num))].map(num => list.filter(id => byId(id).num === num));
+      const sorted = units.map(u => { const c = centroid(u, P); return { u, a: ((Math.atan2(c.y - C.y, c.x - C.x) - cut) % TAU + TAU) % TAU }; }).sort((x, y) => x.a - y.a);
+      const h = Math.ceil(sorted.length / 2), A = sorted.slice(0, h).flatMap(o => o.u), B = sorted.slice(h).flatMap(o => o.u);
+      moves = new Map();
+      [[A, 1], [B, -1]].forEach(([g, sg]) => {
+        if (!g.length) return;
+        const c = centroid(g, P), rm = g.reduce((s, id) => s + Math.hypot(P.get(id).x - c.x, P.get(id).y - c.y), 0) / g.length;
+        for (const id of g) {
+          const p = P.get(id), r0 = Math.hypot(p.x - c.x, p.y - c.y) || 0.01, a0 = Math.atan2(p.y - c.y, p.x - c.x), ang = sg * frac * TAU;
+          const N = Math.round(Math.abs(ang) / TAU * 64) + 12, pts = [];
+          for (let i = 0; i <= N; i++) { const u = i / N, r = r0 + (rm * k - r0) * ease(Math.min(1, u * 3)); pts.push([c.x + r * Math.cos(a0 + ang * u), c.y + r * Math.sin(a0 + ang * u)]); }
+          moves.set(id, pts);
+        }
+      });
+      groupOf = id => A.includes(id) ? A : B; what = T('mv_two');
+    } else if (kind === 'fwd') {
+      const d = +$m('mvDist').value || 10, dir = $m('mvDir').value, C = centroid(allIds, P);
+      const vec = { public: [0, 1], fond: [0, -1], left: [1, 0], right: [-1, 0] }[dir];   // plan tourné d'un demi-tour
+      moves = new Map();
+      list.forEach(id => {
+        const p = P.get(id); let ux, uy;
+        if (dir === 'centre') { const L = Math.hypot(C.x - p.x, C.y - p.y) || 1; ux = (C.x - p.x) / L; uy = (C.y - p.y) / L; } else [ux, uy] = vec;
+        const pts = []; for (let i = 0; i <= 16; i++) { const u = i / 16, s = back ? Math.sin(Math.PI * u) : ease(u); pts.push([p.x + ux * d * s, p.y + uy * d * s]); }
+        moves.set(id, pts);
+      });
+      what = T('mv_fwd');
+    } else if (kind === 'pause') {
+      moves = new Map(list.map(id => [id, [[P.get(id).x, P.get(id).y], [P.get(id).x, P.get(id).y]]])); what = T('mv_pause');
+    } else if (formation) {
+      const R = +$m('mvRadius').value || 30, order = orderList(list), targets = new Map(), sqOf = new Map();
+      if (kind === 'ronde') {
+        const C = list.length === allIds.length ? stage : centroid(list, P), units = unitsOf(list, order), n = units.length;
+        units.forEach((u, i) => {
+          const a = Math.PI / 2 + i * TAU / n;        // 1re place côté public (en haut), puis dans le sens horaire
+          const cx = C.x + R * Math.cos(a), cy = C.y + R * Math.sin(a), tx = -Math.sin(a), ty = Math.cos(a);
+          if (u.length === 1) targets.set(u[0].id, [cx, cy]);
+          else u.forEach(m => { const sd = m.kind === 'H' ? 1 : -1; targets.set(m.id, [cx + sd * 3.2 * tx, cy + sd * 3.2 * ty]); });
+        });
+        what = T('mv_ronde');
+      } else if (kind === 'lignes') {
+        const pickK = kd => order.flatMap(num => list.filter(id => byId(id).num === num && byId(id).kind === kd));
+        const place = (arr, x) => arr.forEach((id, i) => targets.set(id, [x, arr.length < 2 ? 50 : 82 - 64 * i / (arr.length - 1)]));
+        place(pickK('H'), 50 - R / 2); place(pickK('D'), 50 + R / 2);
+        what = T('mv_lignes');
+      } else {
+        const units = unitsOf(list, order), squares = [];
+        for (let i = 0; i < units.length; i += 2) squares.push(units.slice(i, i + 2).flat());
+        const m = squares.length;
+        squares.forEach((sq, i) => {
+          const a = Math.PI / 2 + i * TAU / m, c = m === 1 ? stage : { x: 50 + R * 0.85 * Math.cos(a), y: 50 + R * 0.85 * Math.sin(a) };
+          sq.forEach((d, j) => { const b = a + Math.PI / 4 + j * TAU / sq.length; targets.set(d.id, [c.x + 6 * Math.cos(b), c.y + 6 * Math.sin(b)]); sqOf.set(d.id, sq.map(q => q.id)); });
+        });
+        groupOf = id => sqOf.get(id) || list; what = T('mv_carres');
+      }
+      moves = new Map(list.filter(id => targets.has(id)).map(id => [id, lin(id, ...targets.get(id))]));
+      if (noseV === 'keep') noseV = kind === 'lignes' ? 'partner' : 'centre';
+    }
+    writeMoves(moves, t0, t1, noseFn(noseV, groupOf));
+    lastRange = { t0, t1 };
+    commit();
+    Horloge.seek(Math.min(t1, fig.loop - 1e-4)); Rendu.dirty = true;
+    msg(T('mv_done', { what, n: moves.size, a: fmtNum(t0 + 1), b: fmtNum(t1 + 1) }));
+  }
+  function orderList(list) {
+    const nums = [...new Set(list.map(id => byId(id).num))];
+    const typed = ($m('mvOrder').value || '').split(/[^0-9]+/).filter(Boolean).map(Number).filter(v => nums.includes(v));
+    return [...new Set([...typed, ...nums.sort((a, b) => a - b)])];
+  }
+  function unitsOf(list, order) {          // un couple = une place ; un danseur seul aussi
+    return order.map(num => list.map(byId).filter(n => n.num === num)).filter(u => u.length);
+  }
+
+  /* ---------- rejouer le dernier passage ---------- */
+  let replayEnd = null;
+  function replay() {
+    let a, b;
+    if (lastRange && lastRange.t1 > lastRange.t0) { a = lastRange.t0; b = lastRange.t1; }
+    else { const t = Horloge.t(), M = marks(), pm = [...M].reverse().find(m => m.t <= t + 1e-6); a = pm ? pm.t : 0; const nm = M.find(m => m.t > a + 1e-6); b = nm ? nm.t : fig.loop; }
+    replayEnd = b; Horloge.seek(a); Horloge.play(); setPlayLabel(); Rendu.dirty = true;
+  }
+  /* trajectoires du passage en cours seulement (entre deux images-clés), quand la danse est longue */
+  let passKey = '';
+  function passageAt(t) {
+    if (fig.loop <= 16) return null;
+    const ts = [...new Set(fig.nodes.flatMap(n => n.keys ? n.keys.map(k => +k.t.toFixed(4)) : []))].sort((a, b) => a - b);
+    if (ts.length < 2) return null;
+    let a = null, b = null;
+    for (const x of ts) { if (x < t - 1e-6) a = x; else { b = x; break; } }
+    if (b == null) { a = ts[ts.length - 2]; b = ts[ts.length - 1]; }
+    if (a == null) { a = ts[0]; b = ts[1]; }
+    return [a, b];
+  }
+  const _ut = updateTransport;
+  updateTransport = function (t) {
+    _ut.apply(this, arguments);
+    const w = passageAt(t), key = w ? w.join('-') : '';
+    if (key !== passKey) { passKey = key; window.__passage = w; Rendu.staticDirty = true; }
+    if (replayEnd != null && Horloge.playing && t >= replayEnd - 1e-3) { Horloge.pause(); Horloge.seek(Math.min(replayEnd, fig.loop - 1e-4)); setPlayLabel(); replayEnd = null; }
+    if (!Horloge.playing) replayEnd = null;
+    markOn(t);
+  };
+
+  /* =========================== INTERFACE =========================== */
+  const card = document.createElement('div'); card.id = 'mvCard';
+  const opt = (v, k, sel) => `<option value="${v}"${sel ? ' selected' : ''} data-i18n="${k}">${T(k)}</option>`;
+  const kb = k => ` <span class="kbd">${k}</span>`;
+  card.innerHTML = `<h3 data-i18n="mv_title" title="Español: movimientos de grupo">Mouvements de groupe</h3>
+  <div class="mrow"><span class="mlbl" data-i18n="mv_qui">Qui</span>
+    <button type="button" class="chip" id="qAll" title="Español: todos"><span data-i18n="mv_all">Tous</span>${kb('Q')}</button>
+    <button type="button" class="chip" id="qH" title="Español: los caballeros"><span data-i18n="mv_h">Cavaliers</span>${kb('U')}</button>
+    <button type="button" class="chip" id="qD" title="Español: las damas"><span data-i18n="mv_d">Dames</span>${kb('Y')}</button>
+    <span id="qCouples" style="display:contents"></span><span id="qGroups" style="display:contents"></span>
+    <button type="button" class="chip" id="qPick" title="Español: elegir: tocar los bailarines uno por uno (dedo o lápiz)">☝ <span data-i18n="mv_pick">Choisir</span>${kb('.')}</button>
+    <button type="button" class="chip" id="qKeep" title="Español: guardar esta selección como grupo">★ <span data-i18n="mv_keep">Garder</span>${kb('Z')}</button>
+    <span class="who" id="qWho"></span></div>
+  <div class="mrow"><span class="mlbl" data-i18n="mv_form">Formation</span>
+    <button type="button" class="btn small" id="fRonde" title="Español: ronda: parejas en círculo, nariz al centro">◯ <span data-i18n="mv_ronde">Ronde</span>${kb('F')}</button>
+    <button type="button" class="btn small" id="fLignes" title="Español: dos líneas: caballeros de un lado, damas del otro">‖ <span data-i18n="mv_lignes">Deux lignes</span>${kb('L')}</button>
+    <button type="button" class="btn small" id="fCarres" title="Español: cuadrados de 4 (baile a cuatro)">▢ <span data-i18n="mv_carres">Carrés de 4</span>${kb('B')}</button>
+    <label class="mp" title="Español: orden de las parejas en la ronda (en el sentido horario, la primera del lado del público)"><span data-i18n="mv_order">Ordre</span> <input class="ord" id="mvOrder" placeholder="1,2,3,4,5,6"></label>
+    <label class="mp" title="Español: número de parejas (se crean las que faltan)"><span data-i18n="mv_count">Couples</span> <input type="number" id="mvCount" min="1" max="12"></label>
+    <label class="mp" title="Español: radio"><span data-i18n="mv_radius">Rayon</span> <input type="number" id="mvRadius" value="30" min="5" max="48"></label></div>
+  <div class="mrow"><span class="mlbl" data-i18n="mv_cmd">Commande</span>
+    <button type="button" class="btn small dark" id="cRcw" title="Español: ronda en sentido horario">↻ <span data-i18n="mv_ronde">Ronde</span>${kb('→')}</button>
+    <button type="button" class="btn small dark" id="cRccw" title="Español: ronda en sentido antihorario">↺ <span data-i18n="mv_ronde">Ronde</span>${kb('←')}</button>
+    <button type="button" class="btn small" id="cWide" title="Español: abrir el círculo">⇱ <span data-i18n="mv_wide">Élargir</span>${kb('↑')}</button>
+    <button type="button" class="btn small" id="cTight" title="Español: cerrar el círculo">⇲ <span data-i18n="mv_tight">Resserrer</span>${kb('↓')}</button>
+    <button type="button" class="btn small" id="cInout" title="Español: los elegidos entran, los demás salen">⇄ <span data-i18n="mv_inout">Dedans / dehors</span>${kb('J')}</button>
+    <button type="button" class="btn small" id="cTwo" title="Español: el círculo se parte en dos rondas que giran en sentidos contrarios">◑ <span data-i18n="mv_two">Deux rondes</span>${kb('⇧J')}</button>
+    <button type="button" class="btn small" id="cFwd" title="Español: avanzar (y volver)">➚ <span data-i18n="mv_fwd">Avancer</span>${kb('⇧B')}</button>
+    <button type="button" class="btn small" id="cPause" title="Español: pausa, todos quietos">⏸ <span data-i18n="mv_pause">Pause</span>${kb('⇧Q')}</button></div>
+  <div class="mrow"><span class="mlbl"></span>
+    <label class="mp" title="Español: fracción de vuelta"><span data-i18n="mv_frac">Fraction</span> <select id="mvFrac"><option value="0.25">¼</option><option value="0.5">½</option><option value="0.75">¾</option><option value="1" selected>1</option><option value="1.3333">1 ⅓</option><option value="1.5">1 ½</option><option value="2">2</option></select></label>
+    <label class="mp" title="Español: duración"><span data-i18n="mv_dur">Durée</span> <input type="number" id="mvDur" value="4" min="0" step="0.5"> <select id="mvUnit">${opt('m', 'mv_meas', 1)}${opt('b', 'mv_beats')}</select></label>
+    <label class="mp" title="Español: radio al final (1 = igual)"><span data-i18n="mv_scale">Rayon final</span> <select id="mvScale"><option value="0.5">×0,5</option><option value="0.75">×0,75</option><option value="1" selected>×1</option><option value="1.2">×1,2</option><option value="1.3">×1,3</option><option value="1.5">×1,5</option></select></label>
+    <label class="mp" title="Español: y volver (abrir y volver, avanzar y retroceder)"><input type="checkbox" id="mvBack"> <span data-i18n="mv_back">puis revenir</span></label>
+    <label class="mp" title="Español: centro de la ronda"><span data-i18n="mv_centre">Centre</span> <select id="mvCentre">${opt('auto', 'mv_c_auto', 1)}${opt('stage', 'mv_c_stage')}</select></label>
+    <label class="mp" title="Español: hacia dónde mira la nariz durante este movimiento"><span data-i18n="mv_nose">Nez</span> <select id="mvNose">${opt('keep', 'mv_n_keep', 1)}${opt('centre', 'mv_n_centre')}${opt('partner', 'mv_n_partner')}${opt('walk', 'mv_n_walk')}${opt('public', 'mv_n_public')}${opt('fond', 'mv_n_fond')}</select></label>
+    <label class="mp" title="Español: dirección (Avanzar)"><span data-i18n="mv_dir">Vers</span> <select id="mvDir">${opt('centre', 'mv_d_centre', 1)}${opt('public', 'mv_d_public')}${opt('fond', 'mv_d_fond')}${opt('left', 'mv_d_left')}${opt('right', 'mv_d_right')}</select></label>
+    <label class="mp" title="Español: distancia (Avanzar)"><span data-i18n="mv_dist">Distance</span> <input type="number" id="mvDist" value="10" min="1" max="60"></label>
+    <label class="mp" title="Español: dónde se corta el círculo (Dos rondas)"><span data-i18n="mv_cut">Coupe</span> <select id="mvCut"><option value="v">↕</option><option value="h">↔</option></select></label>
+    <label class="mp" title="Español: empieza al mismo tiempo que el movimiento anterior"><input type="checkbox" id="mvSame"> <span data-i18n="mv_same">en même temps que la précédente</span> <span class="kbd">⇧Z</span></label></div>
+  <div class="mrow"><span class="mlbl"></span>
+    <button type="button" class="btn small" id="cReplay" title="Español: repetir el último pasaje (con la velocidad, en cámara lenta)">⟲ <span data-i18n="mv_replay">Rejouer</span>${kb('9')}</button>
+    <span class="msg" id="mvMsg"></span></div>`;
+  ($m('orbPanel') || $m('pionRow')).after(card);
+
+  /* ---------- repères musicaux sur la ligne de temps ---------- */
+  const strip = document.createElement('div'); strip.id = 'markStrip';
+  $m('scrub').before(strip);
+  const mbar = document.createElement('div'); mbar.id = 'markBar';
+  mbar.innerHTML = `<button type="button" class="btn small dark" id="mkAdd" title="Español: poner una marca aquí (con nombre)">⚑ <span data-i18n="mk_add">Repère</span>${kb('R')}</button>
+    <button type="button" class="btn small" id="mkPrev" title="Español: marca anterior">◀ ⚑${kb('7')}</button>
+    <button type="button" class="btn small" id="mkNext" title="Español: marca siguiente">⚑ ▶${kb('8')}</button>
+    <button type="button" class="btn small" id="mkTap" title="Español: marcar el tempo pulsando en los tiempos">♩ <span data-i18n="mk_tempo">Tempo</span>${kb('0')}</button>
+    <span id="bpmTxt"></span>`;
+  document.querySelector('.transport').after(mbar);
+  const mlist = document.createElement('details'); mlist.id = 'markList';
+  mlist.innerHTML = `<summary title="Español: lista de marcas: nombre y segundos"><span data-i18n="mk_list">Repères</span></summary><div id="mkRows"></div>`;
+  mbar.after(mlist);
+
+  const marks = () => fig.marks || (fig.marks = []);
+  function drawMarks() {
+    strip.textContent = ''; const L = fig.loop;
+    marks().forEach((m, i) => {
+      if (m.t > L) return;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = m.name || '⚑'; b.style.left = (m.t / L * 100) + '%';
+      b.title = `${m.name} — ${Temps.measToSec(m.t, fig).toFixed(1)} s`; b.dataset.i = i;
+      b.onclick = () => goMark(m.t); strip.appendChild(b);
+    });
+    const rows = $m('mkRows'); rows.textContent = '';
+    if (!marks().length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = T('mk_none'); rows.appendChild(p); }
+    marks().forEach((m, i) => {
+      const r = document.createElement('div'); r.className = 'mkrow';
+      r.innerHTML = `<input type="text" title="Español: nombre"><input type="number" step="0.1" min="0" title="Español: segundos"> s
+        <button type="button" class="btn small" title="Español: ajustar al tiempo musical más cercano">♩</button><button type="button" class="btn small" title="Español: borrar">✕</button>`;
+      const [nm, sec, snap, del] = r.querySelectorAll('input,button');
+      nm.value = m.name; sec.value = Temps.measToSec(m.t, fig).toFixed(1);
+      nm.onchange = () => { m.name = nm.value; commitMarks(); };
+      sec.onchange = () => { m.t = Math.max(0, Temps.secToMeas(+sec.value || 0, fig)); commitMarks(); };
+      snap.onclick = () => { const b = Temps.beats(fig); m.t = Math.round(m.t * b) / b; commitMarks(); };
+      del.onclick = () => { marks().splice(i, 1); commitMarks(); };
+      rows.appendChild(r);
+    });
+    markOn(Horloge.t());
+  }
+  function markOn(t) { strip.querySelectorAll('button').forEach(b => { const M = marks(), m = M[+b.dataset.i], nx = M[+b.dataset.i + 1]; b.classList.toggle('on', !!m && t >= m.t - 1e-6 && (!nx || t < nx.t - 1e-6)); }); }
+  function commitMarks() { marks().sort((a, b) => a.t - b.t); Hist.commit(); drawMarks(); }
+  function addMark(name) {
+    const t = Horloge.t(); if (name == null) name = prompt(T('mk_name'), String(marks().length + 1)); if (name == null) return;
+    marks().push({ t: Math.round(t * 1000) / 1000, name }); commitMarks();
+  }
+  function goMark(t) { const play = Horloge.playing; Horloge.seek(Math.min(t, fig.loop - 1e-4)); if (play) Horloge.play(); Rendu.dirty = true; }
+  function stepMark(d) {
+    const t = Horloge.t(), M = marks();
+    const m = d > 0 ? M.find(q => q.t > t + 0.01) : [...M].reverse().find(q => q.t < t - 0.05);
+    goMark(m ? m.t : (d > 0 ? t : 0));
+  }
+  /* tempo tapé */
+  let taps = [];
+  function tap() {
+    const now = performance.now(); taps = taps.filter(x => now - x < 3000); taps.push(now);
+    if (taps.length < 4) { $m('bpmTxt').textContent = T('mk_tap'); return; }
+    const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1), bpm = Math.round(60000 / iv);
+    $m('bpmTxt').textContent = bpm + ' BPM';
+    clearTimeout(tap.tm); tap.tm = setTimeout(() => {
+      if (bpm < 20 || bpm > 300 || bpm === fig.bpm) return;
+      if (fig.nodes.some(n => n.keys && n.keys.length > 1) && !confirm(T('mk_tempo_keys'))) return;
+      Horloge.rebase(); fig.bpm = bpm; commit();
+    }, 1600);
+  }
+
+  /* ---------- la musique fixe la longueur de la danse ---------- */
+  const au = window.Choreo.Seq && window.Choreo.Seq.audio;
+  if (au) au.addEventListener('loadedmetadata', () => {
+    const need = Math.ceil(Temps.secToMeas(au.duration || 0, fig));
+    if (Number.isFinite(need) && need > fig.loop) { fig.loop = need; commit(); }
+  });
+
+  /* ---------- Qui : affichage ---------- */
+  function fillQui() {
+    [...QS].forEach(id => { if (!isPion(byId(id))) QS.delete(id); });
+    const box = $m('qCouples'); box.textContent = '';
+    couples().forEach(num => {
+      const ids = byNum(num).map(n => n.id), on = ids.length && ids.every(id => QS.has(id)), part = !on && ids.some(id => QS.has(id));
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (on ? ' on' : part ? ' part' : '');
+      b.innerHTML = num + (num <= 6 ? `<span class="kbd" style="margin-left:3px">${num}</span>` : ''); b.title = 'Español: pareja ' + num;
+      const c = byNum(num)[0]; if (c) b.style.color = c.color;
+      b.onclick = () => pick.couple(num); box.appendChild(b);
+    });
+    const gb = $m('qGroups'); gb.textContent = '';
+    (fig.groups || []).forEach(g => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = '★ ' + g.name; b.title = 'Español: grupo guardado (clic derecho: borrar)';
+      if (g.ids.length && QS.size === g.ids.length && g.ids.every(id => QS.has(id))) b.classList.add('on');
+      b.onclick = () => pick.group(g);
+      b.oncontextmenu = e => { e.preventDefault(); if (confirm('✕ ' + g.name + ' ?')) { fig.groups.splice(fig.groups.indexOf(g), 1); commit(); } };
+      gb.appendChild(b);
+    });
+    const ids = [...QS], allP = pions(), only = kd => QS.size > 0 && allP.filter(n => n.kind === kd).every(n => QS.has(n.id)) && ids.every(id => byId(id).kind === kd);
+    $m('qAll').classList.toggle('on', QS.size > 0 && QS.size === allP.length);
+    $m('qH').classList.toggle('on', only('H'));
+    $m('qD').classList.toggle('on', only('D'));
+    if (document.activeElement !== $m('mvCount')) $m('mvCount').value = couples().length || 6;
+    $m('qWho').textContent = QS.size ? ids.map(id => byId(id).label).join(' ') : T('mv_none');
+  }
+
+  /* anneaux dorés autour des danseurs choisis */
+  const gSel = document.createElementNS('http://www.w3.org/2000/svg', 'g'); gSel.id = 'gSel';
+  $m('gDraw').before(gSel);
+  const _frame = Rendu.frame;
+  Rendu.frame = function (t) {
+    _frame.apply(this, arguments);
+    const ids = [...QS].filter(id => byId(id));
+    while (gSel.childNodes.length > ids.length) gSel.lastChild.remove();
+    while (gSel.childNodes.length < ids.length) mk('circle', { class: 'selring', r: 3.3 }, gSel);
+    if (!ids.length) return;
+    const P = Modele.computeAll(fig, t);
+    ids.forEach((id, i) => { const p = P.get(id); gSel.childNodes[i].setAttribute('cx', p.x); gSel.childNodes[i].setAttribute('cy', p.y); });
+  };
+  /* mode « Choisir » : au doigt ou au stylet, chaque toucher ajoute / enlève un danseur */
+  let picking = false;
+  function togglePick() {
+    picking = !picking; $m('qPick').classList.toggle('on', picking);
+    msg(picking ? T('mv_pick_on') : '');
+  }
+  /* Ctrl-clic (ou ⌘-clic) sur un danseur : l'ajouter / l'enlever de « Qui » */
+  document.querySelector('.boardwrap').addEventListener('pointerdown', e => {
+    if (!(e.ctrlKey || e.metaKey || picking)) return;
+    const g = e.target.closest && e.target.closest('[data-id]'); if (!g) return;
+    const inst = Rendu.instById && Rendu.instById.get(g.dataset.id), n = inst ? inst.src : byId(g.dataset.id);
+    if (!isPion(n)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); setQS([n.id], 'toggle');
+  }, true);
+
+  /* ---------- branchements ---------- */
+  $m('qAll').onclick = pick.all; $m('qH').onclick = pick.h; $m('qD').onclick = pick.d; $m('qKeep').onclick = keepGroup; $m('qPick').onclick = togglePick;
+  $m('fRonde').onclick = () => run('ronde'); $m('fLignes').onclick = () => run('lignes'); $m('fCarres').onclick = () => run('carres');
+  $m('cRcw').onclick = () => run('rcw'); $m('cRccw').onclick = () => run('rccw');
+  $m('cWide').onclick = () => run('wide'); $m('cTight').onclick = () => run('tight');
+  $m('cInout').onclick = () => run('inout'); $m('cTwo').onclick = () => run('two');
+  $m('cFwd').onclick = () => run('fwd'); $m('cPause').onclick = () => run('pause');
+  $m('cReplay').onclick = replay;
+  $m('mkAdd').onclick = () => addMark(); $m('mkPrev').onclick = () => stepMark(-1); $m('mkNext').onclick = () => stepMark(1); $m('mkTap').onclick = tap;
+
+  window.addEventListener('keydown', e => {
+    const a = document.activeElement;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (window.Choreo.Demo && window.Choreo.Demo.running) return;
+    const helpOpen = document.getElementById('helpBox') && !document.getElementById('helpBox').hidden; if (helpOpen) return;
+    const k = e.key.toLowerCase(), c = e.code, sh = e.shiftKey; let ok = true;
+    if (!sh && /^Digit[1-6]$/.test(c)) pick.couple(+c.slice(5));
+    else if (!sh && c === 'Digit7') stepMark(-1);
+    else if (!sh && c === 'Digit8') stepMark(1);
+    else if (!sh && c === 'Digit9') replay();
+    else if (!sh && c === 'Digit0') tap();
+    else if (!sh && k === 'q') pick.all();
+    else if (!sh && k === 'u') pick.h();
+    else if (!sh && k === 'y') pick.d();
+    else if (!sh && k === 'z') keepGroup();
+    else if (k === '.') togglePick();
+    else if (!sh && k === 'f') run('ronde');
+    else if (!sh && k === 'l') run('lignes');
+    else if (!sh && k === 'b') run('carres');
+    else if (!sh && k === 'r') addMark();
+    else if (!sh && k === 'j') run('inout');
+    else if (sh && k === 'j') run('two');
+    else if (sh && k === 'b') run('fwd');
+    else if (sh && k === 'q') run('pause');
+    else if (sh && k === 'z') $m('mvSame').checked = !$m('mvSame').checked;
+    else if (!sh && k === 'arrowright') run('rcw');
+    else if (!sh && k === 'arrowleft') run('rccw');
+    else if (!sh && k === 'arrowup') run('wide');
+    else if (!sh && k === 'arrowdown') run('tight');
+    else ok = false;
+    if (ok) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
+  const _sf = setFigure;
+  setFigure = function () { _sf.apply(this, arguments); fillQui(); drawMarks(); $m('bpmTxt').textContent = fig.bpm + ' BPM · ' + fig.meter; };
+  const _ai = applyI18n;
+  applyI18n = function () { _ai.apply(this, arguments); fillQui(); drawMarks(); };
+  const _rt = renderTicks;
+  renderTicks = function () { _rt.apply(this, arguments); drawMarks(); };
+
+  applyI18n(); fillQui(); drawMarks(); $m('bpmTxt').textContent = fig.bpm + ' BPM · ' + fig.meter;
+  window.Choreo.Mouv = { run, QS, pick, setQS, replay, addMark, marks, tap, who, get lastRange() { return lastRange; } };
 })();
 </script>
 </body>
