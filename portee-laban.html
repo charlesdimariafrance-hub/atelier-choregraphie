@@ -1,0 +1,2207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portée Laban pédagogique — v27</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#F7F1E6;--cream-2:#FFFDF8;--white:#FFFFFF;--ink:#23272E;--ink-soft:#3D4552;--gray:#8A8F98;--gray-2:#D8D2C8;--gray-3:#EAE5DC;
+  --sky:#DCEFF8;--navy:#002654;--france:#0055A4;--red:#ED2939;--green:#16423C;--muted:#68707C;
+  --shadow:0 10px 26px rgba(0,38,84,.12);--shadow-soft:0 3px 10px rgba(0,38,84,.08);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--cream);color:var(--ink);display:flex;flex-direction:column;overscroll-behavior:none}
+button{font:inherit;font-size:12px;font-weight:850;border:1px solid var(--gray-2);border-radius:10px;background:var(--white);color:var(--navy);padding:7px 10px;cursor:pointer;box-shadow:0 1px 0 rgba(0,38,84,.04);white-space:nowrap}
+button:hover{border-color:var(--france);background:var(--sky)}
+button.on{background:var(--sky);border-color:var(--france);box-shadow:inset 0 0 0 2px rgba(0,85,164,.18)}
+.primary{color:var(--white);border-color:var(--france);background:var(--france)}.primary:hover{background:#0A64B8}
+.danger{color:var(--white);border-color:var(--red);background:var(--red)}.good{color:var(--white);border-color:var(--green);background:var(--green)}
+.playBtn{color:var(--white);border-color:var(--france);background:var(--france)}.stopBtn{color:var(--white);border-color:var(--navy);background:var(--navy)}
+
+/* Barre de menu courte */
+.bar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--white);border-bottom:1px solid var(--gray-2);box-shadow:var(--shadow-soft);z-index:20}
+.brand{font-weight:900;color:var(--navy);font-size:14px;white-space:nowrap}.brand span{color:var(--red);font-size:11px;margin-left:3px}
+.menu{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;flex:1}.menu::-webkit-scrollbar{display:none}
+.menu .sep{flex:1}
+.ddMenu{display:none;position:fixed;z-index:60;background:var(--white);border:1px solid var(--gray-2);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:220px}
+.ddMenu.open{display:grid;gap:4px}.ddMenu button{text-align:left;border-color:transparent;box-shadow:none}.ddMenu button:hover{border-color:var(--france)}
+.ddMenu .kbd{float:right;color:var(--muted);font-weight:700;margin-left:12px}
+
+/* Feuille quadrillée */
+.sheet{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#FBF8F2}
+.sheet.grid{background-color:#FBF8F2;background-image:linear-gradient(rgba(0,85,164,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(0,85,164,.075) 1px,transparent 1px);background-size:18px 18px}
+.scoreWrap{position:absolute;inset:0;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:14px 12px 40px}
+#score{flex:0 0 auto;touch-action:none;background:transparent}
+#score.drawing{cursor:crosshair}
+.ink{fill:none;stroke:#ED2939;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+
+/* Colonne des signes (palette) */
+.palettePop{position:absolute;z-index:30;left:10px;top:10px;bottom:10px;width:212px;background:var(--white);border:1px solid var(--gray-2);border-radius:16px;box-shadow:var(--shadow);display:none;flex-direction:column;overflow:hidden}
+.palettePop.open{display:flex}
+.palette{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;align-content:start}
+.cat{grid-column:1/-1;font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--green);margin:6px 0 0;padding:2px 1px 3px;border-bottom:1px solid var(--gray-3)}
+.signBtn{position:relative;display:flex;align-items:center;justify-content:center;height:58px;padding:3px;border-radius:10px;background:var(--cream-2)}
+.signBtn .txt{display:none}
+.signBtn.active{border-color:var(--france);background:var(--sky);box-shadow:inset 0 0 0 2px rgba(0,85,164,.18)}
+.signBtn.playing{border-color:var(--red);background:#FFF6F4}
+.icon{width:30px;height:46px;display:flex;align-items:center;justify-content:center}
+.key{position:absolute;bottom:2px;right:3px;font:800 8.5px/1 ui-monospace,Consolas,monospace;color:var(--muted)}
+.label{font-weight:900;font-size:10.6px;color:var(--navy)}.ipa{font-size:8.4px;color:#58AEDD;letter-spacing:.1em}
+.palFoot{padding:7px 9px;border-top:1px solid var(--gray-3);font-size:11px;font-weight:800;color:var(--navy);min-height:44px;background:var(--cream-2)}
+.palFoot .ipa{display:block;font-size:10px}
+
+/* Fenêtre du signe sélectionné */
+.signPop{position:absolute;z-index:40;display:none;background:var(--white);border:1px solid var(--gray-2);border-radius:14px;box-shadow:var(--shadow);padding:7px;width:240px}
+.signPop.open{display:block}
+.popHead{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.popHead .nm{flex:1;font-size:11px;font-weight:900;color:var(--navy);line-height:1.15}
+.popHead button{padding:5px 9px;font-size:14px;line-height:1}
+.opts{display:grid;gap:4px}
+.optRow{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+.optName{font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--green);width:56px}
+.optRow button{font-size:10.5px;padding:4px 6px;border-radius:8px;min-width:26px}
+.optRow button.on{background:var(--sky);border-color:var(--france);box-shadow:inset 0 0 0 1px var(--france)}
+
+/* Plan du lieu */
+.planCard{position:absolute;z-index:25;right:10px;top:10px;width:250px;background:var(--white);border:1px solid var(--gray-2);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.planCard.closed .planBody{display:none}
+.planHead{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;font-size:11px;font-weight:900;color:var(--white);background:var(--navy);text-transform:uppercase;letter-spacing:.08em}
+.planHead button{padding:1px 8px;font-size:13px;background:transparent;color:var(--white);border-color:rgba(255,255,255,.4)}
+#plan{display:block;width:100%;height:auto;touch-action:none}
+.planCtl{display:flex;gap:6px;align-items:center;padding:6px 8px;font-size:10.5px;font-weight:800;color:var(--navy);border-top:1px solid var(--gray-3);flex-wrap:wrap}
+.planCtl input[type=range]{width:110px;accent-color:var(--france)}
+
+/* Aide */
+.legendPop{position:absolute;z-index:60;inset:10px;display:none;flex-direction:column;background:var(--white);border:1px solid var(--gray-2);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.legendPop.open{display:flex}
+.lgHead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--gray-2);font-size:17px}
+.lgHead .es{color:#667;font-size:13px;flex:1}
+.lgHead button{border:0;background:#eef2f8;border-radius:10px;width:36px;height:36px;font-size:16px;cursor:pointer}
+.lgNote{margin:8px 16px 0;color:#556;font-size:13px}
+#legendBody{overflow:auto;padding:4px 16px 16px}
+.lgSec h3{margin:14px 0 6px;font-size:15px;color:#002654;border-bottom:2px solid #ED2939;padding-bottom:3px}
+.lgSec h3 .es{font-weight:400;color:#778;font-size:12px;margin-left:8px}
+.lgGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.lgItem{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid #e3e8f0;background:#fafbfd;border-radius:10px;padding:4px 8px;cursor:pointer;font:inherit}
+.lgItem:hover{border-color:#0055A4;background:#f1f6fd}
+.lgItem svg{flex:none}
+.lgTxt{display:flex;flex-direction:column;line-height:1.2;font-size:13px;min-width:0}
+.lgTxt .ipa{color:#0055A4;font-size:12px}.lgTxt .es{color:#778;font-size:12px;font-style:italic}
+.lgTxt .kbd{align-self:flex-start;margin-top:2px}
+@media (max-width:700px){.legendPop{inset:4px}.lgGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lgItem{padding:3px 5px;min-width:0;gap:4px}.lgItem svg{width:34px;height:46px}.lgTxt{overflow-wrap:anywhere;font-size:12px}}
+.helpPop{position:absolute;z-index:50;right:10px;top:10px;width:340px;max-height:calc(100% - 20px);overflow:auto;background:var(--white);border:1px solid var(--gray-2);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;font-size:12px;display:none}
+.helpPop.open{display:block}.helpPop h3{margin:0 0 6px;font-size:13px;color:var(--navy)}.helpPop table{border-collapse:collapse;width:100%}.helpPop td{padding:2px 4px;border-bottom:1px solid var(--gray-3);vertical-align:top}.helpPop td:first-child{font:800 11px ui-monospace,Consolas,monospace;color:var(--navy);white-space:nowrap}
+
+/* Lecture (bas de l’écran) */
+.transport{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--white);border-top:1px solid var(--gray-2);z-index:20;flex-wrap:wrap}
+.speedControl{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:850;color:var(--navy)}.speedControl input{width:80px;accent-color:var(--france)}.speedValue{min-width:30px;color:var(--red);font-weight:900}
+.playBox{display:flex;align-items:center;gap:12px;flex:1;min-width:0;font-size:11.5px;font-weight:800;color:var(--ink-soft)}
+.timeCount{color:var(--red);font-weight:950;white-space:nowrap}.playBox span{font-weight:950;color:var(--navy)}
+.peoplePlay{display:flex;gap:14px;min-width:0}.personPlay{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
+.statusLine{font-size:11.5px;font-weight:800;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw}
+.status,.partitionScrollGutter{display:none}
+
+@media (min-width:1100px){
+  .sheet.palOpen .scoreWrap{padding-left:236px}
+  .sheet.planOpen .scoreWrap{padding-right:272px}
+}
+@media (max-width:900px){
+  .bar{padding:6px 8px;gap:6px}.brand{display:none}
+  .menu button{padding:8px 9px}
+  .palettePop{left:6px;top:6px;bottom:6px;width:min(250px,calc(100% - 12px))}
+  .signBtn{height:60px}
+  .planCard{width:150px;right:6px;top:6px}.planCtl input[type=range]{width:70px}
+  .transport{gap:6px;padding:6px}.transport button{padding:9px 10px}
+  .playBox{order:3;flex-basis:100%;gap:8px;font-size:10.5px}.statusLine{max-width:none}
+  .speedControl span:first-child{display:none}
+  .peoplePlay{gap:8px}.personPlay{max-width:34vw}
+}
+@media print{.bar,.transport,.palettePop,.planCard,.signPop{display:none}}
+.scoreWrap{touch-action:none}
+.primary.on{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.palFoot .es{color:var(--muted);font-weight:700;font-size:10px}.palFoot .fk{float:right;font:800 10px ui-monospace,Consolas,monospace;color:var(--muted)}
+.palFoot .lvl{display:flex;gap:4px;margin-top:6px}.palFoot .lvl button{flex:1;padding:4px;font-size:10.5px}
+.popHead .nm .ipa{display:block;font-size:9.5px;font-weight:700;color:#58AEDD;letter-spacing:.06em}
+.popHead button:disabled{opacity:.35;cursor:default}
+.planCtl .pp{display:inline-flex;gap:3px;align-items:center}.planCtl button{padding:3px 7px;font-size:11px}
+#planTime{margin-left:auto;color:var(--red);font-weight:900}
+@media (max-width:900px){.signPop{left:6px!important;right:6px;top:auto!important;bottom:6px;width:auto}.signPop.top{top:6px!important;bottom:auto}.optName{width:62px}}
+
+/* ===== Style cheondanse : police et boutons (les couleurs des signes ne changent pas) ===== */
+:root{--cd-navy:#141B2D;--cd-wine:#A4232F;--cd-wine-2:#8A1C27;--cd-line:#141B2D;
+  --cd-serif:'Bodoni Moda','Bodoni 72','Didot','Libre Bodoni',Georgia,serif;--cd-sans:'Work Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
+body{font-family:var(--cd-sans)}
+button{font-family:var(--cd-sans);font-size:12.5px;font-weight:600;letter-spacing:.01em;border-radius:2px;border:1px solid var(--cd-line);background:var(--white);color:var(--cd-navy);box-shadow:none;padding:7px 12px}
+button:hover{background:var(--cd-navy);color:var(--white);border-color:var(--cd-navy)}
+button.on{background:var(--cd-navy);color:var(--white);border-color:var(--cd-navy);box-shadow:none}
+.primary,.playBtn{background:var(--cd-wine);border-color:var(--cd-wine);color:var(--white)}
+.primary:hover,.playBtn:hover{background:var(--cd-wine-2);border-color:var(--cd-wine-2);color:var(--white)}
+.primary.on{background:var(--cd-wine-2);border-color:var(--cd-wine-2);color:var(--white)}
+.good,.stopBtn{background:var(--cd-navy);border-color:var(--cd-navy);color:var(--white)}
+.danger{background:var(--white);border-color:var(--cd-wine);color:var(--cd-wine)}
+.danger:hover{background:var(--cd-wine);border-color:var(--cd-wine);color:var(--white)}
+.brand{font-family:var(--cd-serif);font-style:italic;font-weight:400;font-size:21px;color:var(--cd-navy);letter-spacing:0}
+.brand span{font-family:var(--cd-sans);font-style:normal;font-weight:600;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--cd-wine);border:1px solid var(--cd-wine);padding:2px 6px;margin-left:8px;vertical-align:4px}
+.ddMenu button{border-color:transparent}.ddMenu button:hover{border-color:var(--cd-navy)}
+.kbd{border-radius:2px}
+.signBtn{border-radius:2px}
+.signBtn.active{background:#F4E6E8;border-color:var(--cd-wine);box-shadow:inset 0 0 0 1px var(--cd-wine)}
+.signBtn:hover{background:#F1F2F5;color:inherit}
+.cat{font-family:var(--cd-sans);font-weight:600;color:var(--cd-wine);letter-spacing:.12em}
+.optRow button.on{background:var(--cd-navy);color:var(--white);border-color:var(--cd-navy)}
+.optName{font-family:var(--cd-serif);font-style:italic;font-weight:400;color:var(--cd-wine)}
+.popHead .nm{font-family:var(--cd-serif);font-weight:500}
+.planHead{background:var(--cd-navy);font-family:var(--cd-sans);font-weight:600;letter-spacing:.12em}
+.planHead button{color:var(--white);border-color:rgba(255,255,255,.7);background:transparent}
+.legendPop,.helpPop,.signPop,.planCard,.ddMenu,.palettePop{border-radius:2px}
+.lgHead b{font-family:var(--cd-serif);font-weight:400;font-size:26px;color:var(--cd-navy)}
+.lgHead .es{font-family:var(--cd-serif);font-style:italic;color:var(--cd-wine)}
+.lgHead button{border-radius:2px;background:var(--white);border:1px solid var(--cd-navy)}
+.lgSec h3{font-family:var(--cd-serif);font-weight:400;font-size:21px;color:var(--cd-navy);border-bottom:1px solid var(--cd-navy)}
+.lgSec h3 .es{font-family:var(--cd-serif);font-style:italic;color:var(--cd-wine);font-size:14px}
+.lgItem{border-radius:2px;border-color:#D9DBE1;background:var(--white)}
+.lgItem:hover{background:#F4E6E8;border-color:var(--cd-wine);color:inherit}
+.lgTxt b{font-weight:600;color:var(--cd-navy)}
+.lgItem{min-width:0}.lgTxt{flex:1;white-space:normal;overflow-wrap:break-word}.lgGrid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.lgTxt .es{color:var(--cd-wine);font-family:var(--cd-serif)}
+.speedValue{color:var(--cd-wine)}
+/* Option « sans texte » : les signes parlent d’eux-mêmes */
+body.sansTexte .palFoot>:not(.lvl){display:none}
+body.sansTexte .popHead .nm{visibility:hidden}
+body.sansTexte .lgTxt>b,body.sansTexte .lgTxt>.ipa,body.sansTexte .lgTxt>.es,body.sansTexte .lgNote{display:none}
+body.sansTexte .lgGrid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+body.sansTexte .lgItem{flex-direction:column;justify-content:center;gap:0;padding:4px}
+body.sansTexte .lgTxt{align-items:center}
+body.sansTexte .peoplePlay,body.sansTexte .statusLine{display:none}
+/* Panneau Musique */
+.musicPop{position:absolute;z-index:45;left:10px;bottom:10px;width:330px;max-height:calc(100% - 20px);overflow:auto;display:none;background:var(--white);border:1px solid var(--cd-navy);border-radius:2px;box-shadow:var(--shadow);padding:10px 12px}
+.musicPop.open{display:block}
+.mHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}.mHead b{font-family:var(--cd-serif);font-weight:400;font-size:22px;color:var(--cd-navy)}
+.mHead .es{flex:1;font-family:var(--cd-serif);font-style:italic;color:var(--cd-wine);font-size:13px}
+.mRow{display:flex;align-items:center;gap:8px;margin:7px 0;flex-wrap:wrap}
+.mRow label{display:flex;align-items:center;gap:6px;font-size:13px;flex:1}
+.mRow input[type=number],.mRow select,.mSec input{font:inherit;font-size:13px;border:1px solid #C9CCD4;border-radius:2px;padding:5px 6px;width:74px;background:#fff}
+.mFile{font-size:12px;color:#556;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+#mOn{width:100%}
+.mSecHead{display:flex;align-items:center;justify-content:space-between;margin-top:10px;border-top:1px solid #D9DBE1;padding-top:8px}
+.mSecHead b{font-family:var(--cd-serif);font-weight:400;font-size:17px;color:var(--cd-navy)}
+.mSec{display:flex;gap:5px;margin:5px 0}.mSec input{flex:1;width:auto;min-width:0}.mSec button{padding:6px 8px;font-size:11.5px}
+.musicPop{overflow-x:hidden}.mRow select{width:96px}.mRow label{min-width:0}
+@media (max-width:700px){.musicPop{left:4px;right:4px;width:auto;bottom:4px}}
+/* Mode lecteur : lecture seule */
+.lecteurOnly{display:none}
+body.lecteur .lecteurOnly{display:inline-block}
+body.lecteur #newBtn,body.lecteur #loadBtn,body.lecteur #saveBtn,body.lecteur #signsBtn,body.lecteur #toolsBtn,body.lecteur #undoBtn,body.lecteur #redoBtn,
+body.lecteur #helpBtn,body.lecteur #delBtn,body.lecteur #musicBtn,body.lecteur .palettePop,body.lecteur .signPop,body.lecteur .ddMenu,body.lecteur .musicPop,
+body.lecteur .planCtl button,body.lecteur .lgNote{display:none!important}
+body.lecteur .brand span{background:var(--cd-wine);color:#fff}
+body.lecteur .scoreWrap{touch-action:pan-x pan-y}
+body.lecteur #score,body.lecteur .signGroup{cursor:default!important}
+/* Entraînement */
+.trainPop{position:absolute;z-index:62;inset:10px;display:none;flex-direction:column;background:var(--white);border:1px solid var(--cd-navy);border-radius:2px;box-shadow:var(--shadow);overflow:hidden}
+.trainPop.open{display:flex}
+.trainBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid #D9DBE1}
+.trainBar .grp,.trainFoot .grp{display:inline-flex;gap:0}.trainBar .grp button+button,.trainFoot .grp button+button{margin-left:-1px}
+.trainBar select{font:inherit;font-size:12.5px;border:1px solid var(--cd-navy);border-radius:2px;padding:6px 8px;background:#fff}
+.trainBody{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:14px 16px;gap:12px}
+.trainQ{text-align:center}.trainQ p{margin:6px 0 0;font-family:var(--cd-serif);font-style:italic;color:var(--cd-wine);font-size:18px}
+.trainSign{display:inline-flex;border:1px solid #D9DBE1;padding:8px 18px;background:#FFFDF8}
+.trainName{display:flex;flex-direction:column;align-items:center;gap:2px}.trainName b{font-family:var(--cd-serif);font-weight:400;font-size:28px;color:var(--cd-navy)}
+.trainName .ipa{color:#0055A4}.trainName .es{color:var(--cd-wine);font-family:var(--cd-serif);font-style:italic}
+.trainA{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:560px}
+.trainChoice{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;white-space:normal;text-align:left;font-size:14px}
+.trainChoice .kbd{flex:none}
+.trainChoice.good{background:#1F6F43!important;border-color:#1F6F43!important;color:#fff!important}
+.trainChoice.bad{background:var(--cd-wine)!important;border-color:var(--cd-wine)!important;color:#fff!important}
+.trainChoice:disabled{opacity:1;cursor:default}
+.trainFb{min-height:22px;font-size:14px;text-align:center;max-width:560px}.trainFb.ok{color:#1F6F43;font-weight:600}.trainFb.ko{color:var(--cd-wine);font-weight:600}
+.trainFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 16px;border-top:1px solid #D9DBE1;font-size:13px}
+@media (max-width:700px){.trainPop{inset:4px}.trainBar{padding:6px 8px}.trainChoice{font-size:12.5px;min-height:48px;gap:6px;padding:6px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">Portée Laban<span>v27</span></div>
+  <nav class="menu">
+    <button id="newBtn" title="Nouvelle partition — Español: nueva partitura">Nouveau</button>
+    <button id="loadBtn" title="Ouvrir un JSON — Español: abrir">Ouvrir</button>
+    <button class="good" id="saveBtn" title="Sauver en JSON — Español: guardar">Sauver</button>
+    <button class="primary" id="signsBtn" title="Signes — Español: símbolos">Signes</button>
+    <button id="toolsBtn" title="Outils — Español: herramientas">Outils ▾</button>
+    <button id="undoBtn" title="Annuler (Ctrl+Z) — Español: deshacer">↶</button>
+    <button id="redoBtn" title="Rétablir (Ctrl+Y) — Español: rehacer">↷</button>
+    <span class="sep"></span>
+    <button id="lecteurLegend" class="lecteurOnly" title="Légende des signes (G) — Español: leyenda">Légende <span class="kbd">G</span></button>
+    <button id="lecteurTrain" class="lecteurOnly" title="Apprendre à lire les signes (Maj+T) — Español: entrenamiento">Entraînement</button>
+    <button id="helpBtn" title="Aide — Español: ayuda">?</button>
+    <button class="danger" id="delBtn" title="Supprimer le signe (Suppr) — Español: borrar el signo">Supprimer</button>
+  </nav>
+  <input type="file" id="loadFile" accept="application/json" hidden>
+</header>
+<div class="ddMenu" id="toolsMenu">
+  <button id="printBtn" title="Español: imprimir o guardar la partitura en PDF">PDF propre</button>
+  <button id="videoBtn" title="Español: crear el MP4 de la partitura">Créer le MP4</button>
+  <button id="drawBtn" title="Español: dibujar a mano alzada">✎ Dessin à main levée <span class="kbd">D</span></button>
+  <button id="flipBtn" title="Español: invertir izquierda/derecha">⇄ Retourner le signe <span class="kbd">F</span></button>
+  <button id="dupBtn" title="Español: duplicar el signo seleccionado">Dupliquer <span class="kbd">Ctrl+D</span></button>
+  <button id="gridBtn" title="Español: cuadrícula">Quadrillage</button>
+  <button id="topViewBtn" title="Ouvrir l’éditeur vu du dessus, relié en direct — Español: abrir la vista desde arriba, en directo">Vue du dessus <span class="kbd">E</span></button>
+  <button id="planBtn" title="Español: plano del lugar">Plan du lieu</button>
+  <button id="zoomInBtn" title="Español: acercar">Zoom + <span class="kbd">Ctrl+molette</span></button>
+  <button id="zoomOutBtn" title="Español: alejar">Zoom −</button>
+  <button id="textBtn" class="on" title="Español: mostrar u ocultar el texto de los signos">Texte des signes <span class="kbd">T</span></button>
+  <button id="exportLecteurBtn" title="Un seul fichier HTML pour lire la partition (sans rien modifier) — Español: exportar el lector">Exporter le lecteur <span class="kbd">Maj+L</span></button>
+  <button id="trainBtn" title="Apprendre à lire les signes — Español: entrenamiento">Entraînement <span class="kbd">Maj+T</span></button>
+  <button id="legendBtn" title="Español: leyenda de todos los signos">Légende des signes <span class="kbd">G</span></button>
+  <button id="clearBtn" title="Español: borrar toda la partitura">Effacer tout</button>
+</div>
+<main class="sheet grid palOpen planOpen" id="sheet">
+  <aside class="palettePop open" id="palettePop">
+    <div class="palette" id="palette"></div>
+    <div class="palFoot" id="palFoot"></div>
+  </aside>
+  <div class="scoreWrap"><svg id="score" width="590" height="1945" viewBox="0 0 590 1945" xmlns="http://www.w3.org/2000/svg"></svg><div id="partitionScrollGutter" class="partitionScrollGutter"></div></div>
+  <section class="planCard" id="planCard">
+    <div class="planHead">Plan du lieu <button id="planFold" title="Replier — Español: plegar">–</button></div>
+    <div class="planBody"><svg id="plan" viewBox="-6 -11 112 115" xmlns="http://www.w3.org/2000/svg"></svg><div class="planCtl" id="planCtl"></div></div>
+  </section>
+  <div class="signPop" id="signPop">
+    <div class="popHead"><div class="nm" id="popName"></div>
+      <button id="popShorter" title="Plus court — Español: más corto">−</button><button id="popLonger" title="Plus long — Español: más largo">+</button>
+      <button id="popDelete" class="danger" title="Supprimer — Español: borrar">⊘</button></div>
+    <div class="opts" id="signOpts">
+      <div class="optRow" title="Español: nivel — alto = rayado, medio = punto, bajo = negro"><span class="optName" title="H · M · B">Niveau</span>
+        <button data-opt="level" data-val="high" title="Español: alto (rayado)">Haut</button><button data-opt="level" data-val="mid" title="Español: medio (punto)">Milieu</button><button data-opt="level" data-val="low" title="Español: bajo (negro, flexionado)">Bas</button></div>
+      <div class="optRow" title="Español: grado de flexión — signos × bajo el símbolo"><span class="optName" title="X">Flexion</span>
+        <button data-opt="flex" data-val="0" title="Español: sin flexión">—</button><button data-opt="flex" data-val="1" title="Español: un poco flexionado">×</button><button data-opt="flex" data-val="2" title="Español: flexionado">×·</button><button data-opt="flex" data-val="3" title="Español: muy flexionado">×:</button></div>
+      <div class="optRow" title="Español: contacto con el suelo — gancho del pie"><span class="optName" title="C">Contact</span>
+        <button data-opt="hook" data-val="" title="Español: sin gancho">—</button><button data-opt="hook" data-val="heel" title="Español: talón">talon</button><button data-opt="hook" data-val="ball" title="Español: media punta">½ pte</button><button data-opt="hook" data-val="whole" title="Español: pie entero">entier</button></div>
+      <div class="optRow" title="Español: distancia del suelo — × cerca, ※ muy cerca"><span class="optName" title="S">Sol</span>
+        <button data-opt="floor" data-val="0" title="Español: sin indicación">—</button><button data-opt="floor" data-val="1" title="près du sol — Español: cerca del suelo">×</button><button data-opt="floor" data-val="2" title="très près du sol — Español: muy cerca del suelo">※</button></div>
+      <div class="optRow" title="Español: mantener (círculo de retención)"><span class="optName" title="O">Maintien</span>
+        <button data-opt="hold" data-val="0" title="Español: sin retención">—</button><button data-opt="hold" data-val="1" title="garder — Español: mantener">○</button></div>
+      <div class="optRow" id="turnRow" title="Español: cantidad de giro — la aguja indica el nuevo frente"><span class="optName">Tour</span>
+        <button data-opt="turn" data-val="0.125">⅛</button><button data-opt="turn" data-val="0.25">¼</button><button data-opt="turn" data-val="0.5">½</button><button data-opt="turn" data-val="0.75">¾</button><button data-opt="turn" data-val="1">1</button></div>
+    </div>
+  </div>
+  <div class="musicPop" id="musicPop">
+    <div class="mHead"><b>Musique</b><span class="es">Español: música</span><button id="mClose" title="Fermer (Échap) — Español: cerrar">✕</button></div>
+    <div class="mRow"><button id="mOn" title="Allumer / éteindre la musique — Español: activar / desactivar la música">Musique éteinte <span class="kbd">N</span></button></div>
+    <div class="mRow"><button id="mOpen" title="Ouvrir un fichier audio (mp3, wav, ogg…) — Español: abrir un archivo de audio">Ouvrir un son</button><span id="mFile" class="mFile"></span>
+      <input type="file" id="mInput" accept="audio/*" hidden></div>
+    <div class="mRow"><label title="Temps par minute — Español: tiempos por minuto">Tempo <input id="mBpm" type="number" min="20" max="300" step="1"></label>
+      <button id="mTap" title="Taper sur chaque temps — Español: marcar el tempo">Taper <span class="kbd">J</span></button></div>
+    <div class="mRow"><label title="Temps par mesure — Español: tiempos por compás">Mesure <select id="mMesure"><option value="2">2 temps</option><option value="3">3 temps</option><option value="4">4 temps</option><option value="5">5 temps</option><option value="6">6 temps</option><option value="7">7 temps</option><option value="8">8 temps</option><option value="9">9 temps</option><option value="12">12 temps</option></select></label>
+      <button id="mClic" title="Clic à chaque temps — Español: metrónomo">Clic</button></div>
+    <div class="mRow"><label title="Moment de la musique où commence le temps 1 — Español: momento de la música donde empieza el tiempo 1">Temps 1 à <input id="mDebut" type="number" min="0" step="0.01"> s</label>
+      <button id="mStart" title="Pendant la lecture, toucher sur le premier temps — Español: tocar en el primer tiempo">Temps 1 ici <span class="kbd">Q</span></button></div>
+    <div class="mSecHead"><b>Sections</b><button id="mAddSec" title="Ajouter une section au temps actuel — Español: añadir una sección aquí">+ Section ici <span class="kbd">W</span></button></div>
+    <div id="mSections"></div>
+  </div>
+  <div class="trainPop" id="trainPop">
+    <div class="lgHead"><b>Entraînement</b><span class="es">Español: entrenamiento</span><button id="trainClose" title="Fermer (Échap) — Español: cerrar">✕</button></div>
+    <div class="trainBar">
+      <span class="grp"><button id="trainReco" title="Un signe → son nom — Español: reconocer">Reconnaître <span class="kbd">R</span></button><button id="trainFind" title="Un nom → son signe — Español: encontrar">Retrouver <span class="kbd">F</span></button></span>
+      <span class="grp"><button id="trainAll" title="Tous les signes — Español: toda la paleta">Toute la palette <span class="kbd">P</span></button><button id="trainMine" title="Les signes de ma partition — Español: mi partitura">Ma partition <span class="kbd">M</span></button></span>
+      <select id="trainFam" title="Famille de signes — Español: familia de signos"></select>
+    </div>
+    <div class="trainBody"><div id="trainQ" class="trainQ"></div><div id="trainA" class="trainA"></div><div id="trainFb" class="trainFb"></div></div>
+    <div class="trainFoot"><span id="trainScore"></span><span class="grp"><button id="trainReset" title="Remettre le score à zéro — Español: reiniciar">Recommencer</button><button id="trainNext" class="primary" title="Question suivante — Español: siguiente">Suivant <span class="kbd">Entrée</span></button></span></div>
+  </div>
+  <div class="helpPop" id="helpPop"></div>
+  <div class="legendPop" id="legendPop">
+    <div class="lgHead"><b>Légende des signes</b><span class="es">Español: leyenda</span><button id="legendClose" title="Fermer (Échap) — Español: cerrar">✕</button></div>
+    <p class="lgNote">D’après le glossaire d’Ann Hutchinson Guest. Touchez un signe pour le choisir.</p>
+    <div id="legendBody"></div>
+  </div>
+</main>
+<footer class="transport">
+  <button class="playBtn" id="playBtn" title="Lire de bas en haut (Espace) — Español: reproducir">▶</button>
+  <button id="pauseBtn" title="Pause — Español: pausar">❚❚</button>
+  <button class="stopBtn" id="stopBtn" title="Stop — Español: parar">■</button>
+  <button id="musicBtn" title="Musique (N) — Español: música">♪ Musique</button>
+  <label class="speedControl" id="speedControl" title="Español: velocidad de lectura"><span>Vitesse</span><input id="speedRange" type="range" min="0.35" max="1.75" step="0.05" value="1"><span class="speedValue" id="speedValue">1×</span></label>
+  <div class="playBox" id="playBox"><div class="timeCount" id="timeCount"><span>Temps :</span> —</div><div class="peoplePlay" id="peoplePlay"><div class="personPlay" id="personPlay1"><span>Personne 1 :</span> —</div><div class="personPlay" id="personPlay2"><span>Personne 2 :</span> —</div></div>
+  <div class="statusLine" id="selectHint"></div></div>
+  <div class="status" id="status"></div>
+</footer>
+<script>
+// Copie de la page telle qu’écrite (pour « Exporter le lecteur »), prise avant toute modification.
+const PAGE_SOURCE='<!doctype html>\n'+document.documentElement.outerHTML;
+const NS='http://www.w3.org/2000/svg';
+const palette=document.getElementById('palette');
+const score=document.getElementById('score');
+const statusBox=document.getElementById('status');
+const playBox=document.getElementById('playBox');
+const timeCountBox=document.getElementById('timeCount');
+const personPlayBoxes=[1,2].map(n=>document.getElementById('personPlay'+n));
+const scoreWrap=document.querySelector('.scoreWrap');
+const partitionScrollGutter=document.getElementById('partitionScrollGutter');
+const speedRange=document.getElementById('speedRange');
+const speedValue=document.getElementById('speedValue');
+const layout={
+  // Partition comprimée : les mesures 1 à 9 tiennent mieux dans la fenêtre interne.
+  // Le défilement principal est celui de la grande fenêtre de partition, pas celui de la page.
+  // v26 : 2 personnes maximum ; 5 colonnes de chaque côté de l’axe (colStep px chacune).
+  // Hauteurs inchangées (top, bottom, measureH) : les JSON v25 gardent leurs positions verticales.
+  left:36, staffRight:526, diagramLeft:554, right:590,
+  top:42, bottom:1878, axes:[154,408], measureH:54, signW:20, colStep:22, defaultH:54, measures:34
+};
+// Colonnes Laban, depuis l’axe vers l’extérieur (Fügedi, Basics of Laban kinetography).
+// Appui et geste de jambe sont à l’intérieur des trois lignes de la portée ; torse, bras, tête à l’extérieur.
+const COLUMNS=[
+  {key:'support',short:'app.',label:'appui',es:'apoyo'},
+  {key:'leg',short:'jambe',label:'geste de jambe',es:'gesto de pierna'},
+  {key:'torso',short:'torse',label:'torse',es:'torso'},
+  {key:'arm',short:'bras',label:'bras',es:'brazo'},
+  {key:'head',short:'tête',label:'tête',es:'cabeza'}
+];
+const MAX_PEOPLE=layout.axes.length;
+const LEVELS={high:{label:'haut',es:'alto'},mid:{label:'milieu',es:'medio'},low:{label:'bas',es:'bajo'}};
+const HOOKS={heel:{label:'contact talon',es:'contacto con el talón'},ball:{label:'contact ½ pointe',es:'contacto con media punta'},whole:{label:'contact pied entier',es:'contacto con el pie entero'}};
+const FLEX_LABELS=['','légèrement plié','plié','très plié'];
+// Réglages appliqués au prochain signe posé (et au signe sélectionné quand on clique un réglage).
+const signOpts={level:'mid',flex:0,hook:'',hold:0,floor:0};
+score.setAttribute('width', layout.right);
+score.setAttribute('height', layout.bottom + 67);
+score.setAttribute('viewBox', `0 0 ${layout.right} ${layout.bottom + 67}`);
+let activeKey='place', selectedId=null, events=[], idSeq=1, drag=null;
+let playTimer=null, playIndex=-1, playEventId=null, playEventIds=[], playPaused=false, playY=null;
+// Signes des personnes 3 et 4 venant d’un JSON v25 : non affichés, mais conservés à l’enregistrement.
+let extraPeopleEvents=[];
+
+// Écart horizontal : signes plus étroits et axes espacés pour éviter les chevauchements.
+// Convention (identique à v25 et à la cinétographie Laban) : à droite de l’axe = côté droit (pied droit, bras droit) ;
+// à gauche de l’axe = côté gauche. Le code xFor() place side 'R' à droite de l’axe, side 'L' à gauche.
+// Les chemins SVG occupent toute leur largeur : le bord visible du signe touche donc exactement l’axe.
+const signs={
+  place:{label:'Sur place',ipa:'[syʁ plas]',sub:'rester sur place',es:'quedarse en el lugar',side:null,path:'M0 0 H40 V78 H0 Z',dot:[20,39]},
+  rdForward:{label:'Pied droit en avant',ipa:'[pje dʁwa ɑ̃n‿avɑ̃]',sub:'faire un pas vers l’avant',es:'pie derecho hacia adelante',side:'R',path:'M0 0 H28 V24 H40 V78 H0 Z',dot:[18,39]},
+  lgForward:{label:'Pied gauche en avant',ipa:'[pje ɡoʃ ɑ̃n‿avɑ̃]',sub:'faire un pas vers l’avant',es:'pie izquierdo hacia adelante',side:'L',path:'M40 0 H12 V24 H0 V78 H40 Z',dot:[22,39]},
+  rdBack:{label:'Pied droit en arrière',ipa:'[pje dʁwa ɑ̃n‿aʁjɛʁ]',sub:'faire un pas vers l’arrière',es:'pie derecho hacia atrás',side:'R',path:'M0 0 H40 V54 H28 V78 H0 Z',dot:[18,39]},
+  lgBack:{label:'Pied gauche en arrière',ipa:'[pje ɡoʃ ɑ̃n‿aʁjɛʁ]',sub:'faire un pas vers l’arrière',es:'pie izquierdo hacia atrás',side:'L',path:'M40 0 H0 V54 H12 V78 H40 Z',dot:[22,39]},
+  rdSide:{label:'Côté droit',ipa:'[kote dʁwa]',sub:'faire un pas à droite',es:'paso hacia la derecha',side:null,path:'M0 0 L40 39 L0 78 Z',dot:[18,39]},
+  lgSide:{label:'Côté gauche',ipa:'[kote ɡoʃ]',sub:'faire un pas à gauche',es:'paso hacia la izquierda',side:null,path:'M40 0 L0 39 L40 78 Z',dot:[22,39]},
+  rdDiagF:{label:'Diagonale avant gauche',ipa:'[djaɡɔnal avɑ̃ ɡoʃ]',sub:'avancer en diagonale gauche',es:'diagonal adelante izquierda',side:null,path:'M0 0 L40 24 V78 H0 Z',dot:[18,39]},
+  lgDiagF:{label:'Diagonale avant droite',ipa:'[djaɡɔnal avɑ̃ dʁwat]',sub:'avancer en diagonale droite',es:'diagonal adelante derecha',side:null,path:'M40 0 L0 24 V78 H40 Z',dot:[22,39]},
+  rdDiagB:{label:'Diagonale arrière gauche',ipa:'[djaɡɔnal aʁjɛʁ ɡoʃ]',sub:'reculer en diagonale gauche',es:'diagonal atrás izquierda',side:null,path:'M0 0 H40 V54 L0 78 Z',dot:[18,39]},
+  lgDiagB:{label:'Diagonale arrière droite',ipa:'[djaɡɔnal aʁjɛʁ dʁwat]',sub:'reculer en diagonale droite',es:'diagonal atrás derecha',side:null,path:'M40 0 H0 V54 L40 78 Z',dot:[22,39]},
+  touch:{label:'Toucher sans poids',ipa:'[tuʃe sɑ̃ pwa]',sub:'poser sans transférer le poids',es:'tocar sin transferir el peso',side:null,path:'M0 0 H40 V78 H0 Z',touch:true},
+  // v26 — Fügedi, chap. 25 : l’arc de contact traverse la portée, accents aux deux bouts ; les bouts = moment du contact.
+  clap:{label:'Frapper dans les mains',ipa:'[fʁape dɑ̃ le mɛ̃]',sub:'arc de contact des mains',es:'dar palmas',side:null,special:'clap'},
+  // Fügedi fig. 25.7 : claquement de doigts, (( main gauche, )) main droite, avec accent.
+  snap:{label:'Claquer des doigts',ipa:'[klake de dwa]',sub:'main du côté cliqué',es:'chasquear los dedos',side:null,special:'snap'}
+};
+const paletteOrder=[
+  ['Centre',['place']],
+  ['Avant / arrière',['lgForward','rdForward','lgBack','rdBack']],
+  ['Côtés',['rdSide','lgSide']],
+  ['Diagonales',['rdDiagF','lgDiagF','rdDiagB','lgDiagB']],
+  ['Sans transfert',['touch']],
+  ['Mains',['clap','snap']]
+];
+function el(n,a={},p=null){const e=document.createElementNS(NS,n);for(const [k,v] of Object.entries(a))e.setAttribute(k,v);if(p)p.appendChild(e);return e;}
+function clear(node){while(node.firstChild)node.removeChild(node.firstChild)}
+// Motif hachuré du niveau haut. Il est placé dans <defs> de la partition (donc aussi dans le PDF et le MP4) ;
+// les petites icônes de la palette y font référence dans le même document.
+function ensureHatchDefs(svg){
+  if(svg.querySelector('#labanHatch'))return;
+  const defs=el('defs',{},svg);
+  const p=el('pattern',{id:'labanHatch',patternUnits:'userSpaceOnUse',width:7,height:7,patternTransform:'rotate(-35)'},defs);
+  el('rect',{width:7,height:7,fill:'white'},p);
+  el('line',{x1:0,y1:0,x2:0,y2:7,stroke:'#002654','stroke-width':2.4},p);
+}
+// Accent (petit coin noir) au bout d’un arc de contact ou d’un claquement : dir = -1 vers la gauche, +1 vers la droite.
+function accentWedge(g,x,y,dir){el('path',{d:`M${x} ${y}L${x+dir*7} ${y-6}L${x+dir*3} ${y-8.5}Z`,fill:'#002654'},g)}
+function drawSpecialSign(g,kind,w,h,opts){
+  const INK='#002654';
+  if(kind==='clap'){
+    // bouts de l’arc au bas du signe (= moment du contact), courbe vers le haut
+    el('path',{d:`M2 ${h}Q${w/2} ${h-Math.max(10,h*0.9)} ${w-2} ${h}`,stroke:INK,'stroke-width':1.6,fill:'none'},g);
+    accentWedge(g,2,h,-1);accentWedge(g,w-2,h,1);
+  }else{
+    const right=opts.side!=='L', cx=w/2, cy=h-7, d=right?1:-1;
+    [0,4].forEach(o=>el('path',{d:`M${cx-d*3+d*o} ${cy-5}q${d*4} 5 0 10`,stroke:INK,'stroke-width':1.5,fill:'none'},g));
+    accentWedge(g,cx+d*9,cy+5,d);
+  }
+  el('rect',{x:-2,y:-2,width:w+4,height:h+4,fill:'transparent'},g);
+}
+// opts = {level, flex, hook, hold, side} — niveau : haut = hachuré, milieu = point, bas = noir (Fügedi).
+function drawSignShape(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
+  const s=signs[key];const g=el('g',{transform:`translate(${x} ${y})`,class:'signGroup'},parent);
+  const level=opts.level||'mid', INK='#002654';
+  if(s.special){drawSpecialSign(g,s.special,w,h,opts);if(playing)el('rect',{x:-6,y:-6,width:w+12,height:h+12,fill:'none',stroke:'#ED2939','stroke-width':3,'stroke-dasharray':'7 4'},g);if(selected){el('rect',{x:-3,y:-3,width:w+6,height:h+6,fill:'none',stroke:'#0055A4','stroke-width':2,'stroke-dasharray':'5 4'},g)}return g;}
+  const sx=w/40, sy=h/78;const inner=el('g',{transform:`scale(${sx} ${sy})`},g);
+  const fill=level==='low'?INK:level==='high'?'url(#labanHatch)':'white';
+  el('path',{d:s.path,fill,stroke:INK,'stroke-width':2.2,'vector-effect':'non-scaling-stroke','stroke-linejoin':'miter'},inner);
+  if(s.touch){el('circle',{cx:w/2,cy:h/2,r:Math.min(w,h)*0.19,fill:'white',stroke:INK,'stroke-width':2.2,'vector-effect':'non-scaling-stroke'},g)}
+  else if(s.dot && level==='mid'){el('circle',{cx:s.dot[0]*sx,cy:s.dot[1]*sy,r:2.7,fill:INK},g)}
+  // Degré de flexion : signes × en bas du symbole (1 = ×, 2 = × + point, 3 = × + deux points).
+  if(opts.flex>0){
+    const cx=w/2, cy=h-5, r=3.2, c=level==='low'?'white':INK;
+    if(level!=='low') el('rect',{x:cx-r-1.5,y:cy-r-1.5-(opts.flex>1?4:0),width:2*r+3,height:2*r+3+(opts.flex>1?4:0),fill:'white'},g);
+    el('path',{d:`M${cx-r} ${cy-r}L${cx+r} ${cy+r}M${cx+r} ${cy-r}L${cx-r} ${cy+r}`,stroke:c,'stroke-width':1.5,fill:'none'},g);
+    if(opts.flex===2) el('circle',{cx,cy:cy-r-2.2,r:1.1,fill:c},g);
+    if(opts.flex===3){el('circle',{cx:cx-2,cy:cy-r-2.2,r:1.1,fill:c},g);el('circle',{cx:cx+2,cy:cy-r-2.2,r:1.1,fill:c},g)}
+  }
+  // Crochet de pied (contact avec le sol), attaché au bord extérieur du signe, en bas.
+  if(opts.hook){
+    const out=opts.side==='L'?-1:1, x0=out>0?w:0, yb=h-7, x1=x0+out*5;
+    let d=`M${x0} ${yb}H${x1}`;
+    if(opts.hook==='heel') d+=`M${x1} ${yb}q${out*3} 0 ${out*3} 4`;
+    else if(opts.hook==='ball') d+=`M${x1} ${yb}q${out*3} 0 ${out*3} -4`;
+    else d+=`M${x1} ${yb}l${out*3} -3.5M${x1} ${yb}l${out*3} 3.5`;
+    el('path',{d,stroke:INK,'stroke-width':1.6,fill:'none','stroke-linecap':'round'},g);
+  }
+  // Distance du sol pour un geste de jambe (Fügedi p. 57) : × près du sol, ※ très près, à côté du signe côté axe.
+  if(opts.floor>0){
+    const fx=opts.side==='L'?w+5:-5, fy=h-5, r=2.6;
+    el('path',{d:`M${fx-r} ${fy-r}L${fx+r} ${fy+r}M${fx+r} ${fy-r}L${fx-r} ${fy+r}`,stroke:INK,'stroke-width':1.3},g);
+    if(opts.floor>1){el('circle',{cx:fx,cy:fy-r-1.6,r:.9,fill:INK},g);el('circle',{cx:fx,cy:fy+r+1.6,r:.9,fill:INK},g);el('circle',{cx:fx-r-1.6,cy:fy,r:.9,fill:INK},g);el('circle',{cx:fx+r+1.6,cy:fy,r:.9,fill:INK},g)}
+  }
+  // Maintien (signe de rétention ○) juste au-dessus du symbole : la position est gardée ensuite.
+  if(opts.hold){el('circle',{cx:w/2,cy:-6,r:3.6,fill:'white',stroke:INK,'stroke-width':1.6},g)}
+  if(playing){
+    el('rect',{x:-6,y:-6,width:w+12,height:h+12,fill:'none',stroke:'#ED2939','stroke-width':3,'stroke-dasharray':'7 4'},g);
+  }
+  if(selected){
+    el('rect',{x:-3,y:-3,width:w+6,height:h+6,fill:'none',stroke:'#0055A4','stroke-width':2,'stroke-dasharray':'5 4'},g);
+    el('rect',{x:w/2-5,y:-12,width:10,height:10,rx:2,fill:'#0055A4',class:'resizeHandle'},g)
+  }
+  return g;
+}
+function mini(key){const svg=el('svg',{viewBox:'0 0 48 66',width:32,height:44});drawSignShape(svg,key,9,4,30,58,false,false,{level:signOpts.level});return svg;}
+// Les icônes de la palette montrent le niveau choisi (hachuré / point / noir).
+function refreshPaletteIcons(){document.querySelectorAll('.signBtn').forEach(b=>{const ic=b.querySelector('.icon');if(ic){ic.textContent='';ic.appendChild(mini(b.dataset.key))}})}
+function evOpts(ev){return {level:ev.level||'mid',flex:ev.flex||0,hook:ev.hook||'',hold:ev.hold||0,floor:ev.floor||0,side:eventSide(ev)}}
+function refreshOptButtons(){
+  const sel=events.find(e=>e.id===selectedId);
+  const cur=sel?{level:sel.level||'mid',flex:sel.flex||0,hook:sel.hook||'',hold:sel.hold||0,floor:sel.floor||0}:signOpts;
+  document.querySelectorAll('#signOpts button[data-opt]').forEach(b=>{b.classList.toggle('on',String(cur[b.dataset.opt])===b.dataset.val)});
+}
+function setOpt(name,raw){
+  const val=(name==='flex'||name==='hold'||name==='floor')?Number(raw):raw;
+  signOpts[name]=val;
+  const sel=events.find(e=>e.id===selectedId);
+  if(sel){snapshot();sel[name]=val;drawAll();status('Signe modifié : '+playLabel(sel)+'.')}
+  else status('Réglage pour les prochains signes : '+name+' = '+(raw||'aucun')+'.');
+  if(name==='level')refreshPaletteIcons();
+  refreshOptButtons();
+}
+document.querySelectorAll('#signOpts button[data-opt]').forEach(b=>{b.onclick=()=>setOpt(b.dataset.opt,b.dataset.val)});
+const catTranslations={
+  'Centre':'Español : centro',
+  'Avant / arrière':'Español : adelante / atrás',
+  'Côtés':'Español : lados',
+  'Diagonales':'Español : diagonales',
+  'Sans transfert':'Español : sin transferencia de peso',
+  'Mains':'Español : manos (palmas, chasquidos)'
+};
+function addCat(t){
+  const d=document.createElement('div');d.className='cat';d.textContent=t;d.title=catTranslations[t]||'';
+  d.addEventListener('mouseenter',()=>status(catTranslations[t]||t));
+  d.addEventListener('mouseleave',()=>status('Pas choisi : '+signs[activeKey].label+'. Clique dans la partition.'));
+  palette.appendChild(d)
+}
+function addBtn(key){
+  const s=signs[key];const b=document.createElement('button');b.className='signBtn';b.dataset.key=key;b.title='Español: '+s.es;
+  const ic=document.createElement('div');ic.className='icon';ic.appendChild(mini(key));
+  const tx=document.createElement('div');tx.className='txt';tx.innerHTML=`<div class="label" title="Español: ${s.es}">${s.label}</div><div class="ipa" title="Español: ${s.es}">${s.ipa||''}</div>`;
+  const kb=document.createElement('kbd');kb.className='key';kb.textContent=KEYS[key]||'';
+  b.title=s.label+' '+(s.ipa||'')+' — touche '+(KEYS[key]||'')+' — Español: '+s.es;
+  b.append(ic,tx,kb);b.onclick=()=>paletteTap(key);b.onmouseenter=()=>status('Español : '+s.es);b.onmouseleave=()=>status('Pas choisi : '+signs[activeKey].label+'. Clique dans la partition.');palette.appendChild(b);
+}
+function buildPalette(){paletteOrder.forEach(([cat,keys])=>{addCat(cat);keys.forEach(addBtn)})}
+function refreshPaletteStates(){
+  const playingKeys=new Set(playEventIds.map(id=>events.find(ev=>ev.id===id)?.key).filter(Boolean));
+  document.querySelectorAll('.signBtn').forEach(b=>{
+    b.classList.toggle('active',b.dataset.key===activeKey);
+    b.classList.toggle('playing',playingKeys.has(b.dataset.key));
+  });
+}
+function setActive(key){activeKey=key;refreshPaletteStates();status(`${signs[key].label} ${signs[key].ipa||''} · touche ${KEYS[key]||''}`)}
+function timeFromY(y){return 1 + (layout.bottom - y) / layout.measureH}
+function yFromTime(t){return layout.bottom - (t - 1) * layout.measureH}
+function fmtTime(t){return Number.isFinite(t)?t.toFixed(2).replace(/\.00$/, ''):'—'}
+function currentInterval(){const speed=parseFloat(speedRange?.value||'1');return Math.round(1150/Math.max(.2,speed))}
+function updateSpeedLabel(){if(speedValue)speedValue.textContent=(parseFloat(speedRange?.value||'1')).toFixed(2).replace(/\.00$/,'')+'×'}
+function scrollToY(y){
+  if(!Number.isFinite(y)||!scoreWrap)return;
+  const ratio=y/Number(score.getAttribute('height')||1945);
+  const target=ratio*scoreWrap.scrollHeight - scoreWrap.clientHeight*0.55;
+  scoreWrap.scrollTo({top:Math.max(0,target),behavior:'smooth'});
+}
+function needsFootInPlay(ev){
+  // Ajout pédagogique demandé seulement pour les signes neutres : centre, côté, diagonales et sans transfert.
+  // Les quatre signes déjà nommés Pied gauche / Pied droit ne sont pas modifiés.
+  return ['place','touch','rdSide','lgSide','rdDiagF','lgDiagF','rdDiagB','lgDiagB'].includes(ev.key);
+}
+function footLabelForPlay(ev){
+  if(!needsFootInPlay(ev)) return '';
+  // Dans le cadre Play uniquement : gauche de la ligne = pied gauche ; droite de la ligne = pied droit.
+  return eventSide(ev)==='L' ? ' du pied gauche' : ' du pied droit';
+}
+// Direction latérale des signes neutres (d’après leur forme et leur libellé v25) : -1 = vers la gauche, +1 = vers la droite.
+const LATERAL={rdSide:1,lgSide:-1,rdDiagF:-1,lgDiagF:1,rdDiagB:-1,lgDiagB:1};
+const FRONT_BACK={rdDiagF:'devant',lgDiagF:'devant',rdDiagB:'derrière',lgDiagB:'derrière'};
+// Croisement des pieds (Fügedi) : pied droit vers une direction de gauche, ou pied gauche vers la droite.
+function crossingOf(ev){
+  if((ev.col||0)>1)return '';
+  const lat=LATERAL[ev.key]; if(!lat)return '';
+  const foot=eventSide(ev)==='L'?-1:1;
+  if(lat===foot)return '';
+  return FRONT_BACK[ev.key]?'croisé '+FRONT_BACK[ev.key]:'croisé';
+}
+// Saut : la colonne d’appui de cette personne est vide juste avant ce signe d’appui.
+function jumpBefore(ev){
+  if((ev.col||0)!==0)return false;
+  const prev=events.filter(o=>o!==ev&&o.axis===ev.axis&&(o.col||0)===0&&o.bottom>ev.bottom+1);
+  if(!prev.length)return false;
+  const last=prev.reduce((m,o)=>(o.bottom-o.h)<(m.bottom-m.h)?o:m);
+  if(last.hold)return false; // appui gardé (○) : pas de saut
+  return (last.bottom-last.h)-ev.bottom>4;
+}
+function columnPrefix(ev){
+  if(signs[ev.key].special==='snap')return eventSide(ev)==='L'?'Main gauche : ':'Main droite : ';
+  if(signs[ev.key].special)return '';
+  const c=ev.col||0; if(c===0)return '';
+  const side=eventSide(ev)==='L'?'gauche':'droit';
+  if(c===1)return 'Jambe '+(side==='droit'?'droite':'gauche')+' en l’air : ';
+  if(c===2)return 'Torse : ';
+  if(c===3)return 'Bras '+side+' : ';
+  return 'Tête : ';
+}
+function playLabel(ev){
+  const extra=[];
+  if((ev.level||'mid')!=='mid')extra.push(LEVELS[ev.level].label);
+  if(ev.flex)extra.push(FLEX_LABELS[ev.flex]);
+  const cr=crossingOf(ev); if(cr)extra.push(cr);
+  if(ev.hook)extra.push(HOOKS[ev.hook].label);
+  if(ev.floor)extra.push(ev.floor>1?'très près du sol':'près du sol');
+  if(ev.hold)extra.push('garder');
+  return (jumpBefore(ev)?'saut → ':'')+columnPrefix(ev)+(signs[ev.key].label||ev.key)+(extra.length?' ('+extra.join(', ')+')':'');
+}
+function setPlayPanel(group=null,index=-1,total=0){
+  const y=group?group.bottom:playY;
+  const t=group?timeFromY(group.bottom):(y?timeFromY(y):null);
+  if(timeCountBox) timeCountBox.innerHTML='<span>Temps :</span> '+(group?fmtTime(t):'—');
+  personPlayBoxes.forEach((box,i)=>{
+    if(!box)return;
+    const evs=group?group.events.filter(ev=>ev.axis===i):[];
+    const text=evs.length?evs.map(playLabel).join(' + '):'—';
+    box.innerHTML='<span>Personne '+(i+1)+' :</span> '+text;
+  });
+}
+function status(t){if(statusBox)statusBox.textContent=t;const h=document.getElementById('selectHint');if(h)h.textContent=t}
+function svgPoint(evt){const p=score.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;return p.matrixTransform(score.getScreenCTM().inverse())}
+function nearestAxis(x){let idx=0,best=Infinity;layout.axes.forEach((a,i)=>{const d=Math.abs(x-a);if(d<best){best=d;idx=i}});return idx}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function sideFromX(x,axis){return x<layout.axes[axis]?'L':'R'}
+// Colonne d’après la distance à l’axe : 0 appui, 1 geste de jambe, 2 torse, 3 bras, 4 tête.
+function colFromX(x,axis){return clamp(Math.floor(Math.abs(x-layout.axes[axis])/layout.colStep),0,COLUMNS.length-1)}
+function eventSide(ev){return signs[ev.key].side || ev.side || 'L'}
+// Côté droit à droite de l’axe, côté gauche à gauche ; chaque colonne s’éloigne de colStep.
+const CLAP_W=2*(3*22+11); // d’une colonne de bras à l’autre
+function xFor(ev){const axis=layout.axes[ev.axis];if(signs[ev.key].special==='clap')return axis-ev.w/2;const side=eventSide(ev);const off=(ev.col||0)*layout.colStep;return side==='L'?axis-off-ev.w:axis+off}
+function addEvent(key,x,y){
+  snapshot();
+  const axis=nearestAxis(x);const fixedSide=signs[key].side;const side=fixedSide || sideFromX(x,axis);const col=colFromX(x,axis);
+  const bottom=clamp(y,layout.top+layout.defaultH,layout.bottom);
+  const sp=signs[key].special;
+  const ev={id:'e'+(idSeq++),key,axis,side,col:sp?3:col,level:signOpts.level,flex:signOpts.flex,hook:signOpts.hook,hold:signOpts.hold,floor:signOpts.floor,bottom,h:sp?18:layout.defaultH,w:sp==='clap'?CLAP_W:layout.signW};
+  if(sp){ev.level='mid';ev.flex=0;ev.hook='';ev.hold=0;ev.floor=0}
+  events.push(ev);selectedId=ev.id;drawAll();
+  const sideText=eventSide(ev)==='L'?'à gauche de l’axe':'à droite de l’axe';
+  cursor={axis:ev.axis,side:eventSide(ev),col:ev.col||0,y:Math.max(layout.top+layout.defaultH,ev.bottom-ev.h)};drawAll();
+  status(`${playLabel(ev)} — personne ${axis+1}, ${COLUMNS[ev.col||0].label}, ${sideText}`)
+}
+function drawStaff(){
+  clear(score);
+  el('rect',{x:layout.left,y:layout.top,width:layout.staffRight-layout.left,height:layout.bottom-layout.top,fill:'#FFFDF8',stroke:'#D8D2C8','stroke-width':1},score);
+  for(let i=0;i<=layout.measures*4;i++){
+    const y=layout.bottom-i*(layout.measureH/4);if(y<layout.top)break;const major=i%4===0;
+    el('line',{x1:layout.left,y1:y,x2:layout.staffRight,y2:y,stroke:major?'#CFC5B8':'#EAE5DC','stroke-width':major?1.2:.7},score)
+  }
+  for(let m=0;m<layout.measures;m++){
+    const y=layout.bottom-m*layout.measureH;
+    if(y<layout.top)continue;
+    el('text',{x:layout.left-12,y:y+4,'font-size':11,fill:'#5A6270','text-anchor':'end'},score).textContent=m+1;
+  }
+  layout.axes.forEach((x,i)=>{
+    const S=layout.colStep, n=COLUMNS.length;
+    // Séparations de colonnes (pointillés clairs), puis les trois lignes de la portée : axe + bords du geste de jambe.
+    for(let c=1;c<=n;c++){if(c===2)continue;[-1,1].forEach(d=>el('line',{x1:x+d*c*S,y1:layout.top,x2:x+d*c*S,y2:layout.bottom,stroke:'#E2DACE','stroke-width':1,'stroke-dasharray':'3 5'},score))}
+    [-1,1].forEach(d=>el('line',{x1:x+d*2*S,y1:layout.top,x2:x+d*2*S,y2:layout.bottom,stroke:'#8A8F98','stroke-width':1.2},score));
+    el('line',{x1:x,y1:layout.top,x2:x,y2:layout.bottom,stroke:'#002654','stroke-width':2.2},score);
+    COLUMNS.forEach((c,ci)=>[-1,1].forEach(d=>{
+      const t=el('text',{x:x+d*(ci*S+S/2),y:layout.top-4,'font-size':7.2,fill:'#68707C','text-anchor':'middle'},score);t.textContent=c.short;
+      el('title',{},t).textContent=c.label+(d<0?' gauche':' droit')+' — Español: '+c.es;
+    }));
+    el('text',{x:x,y:layout.top-18,'font-size':10.5,'font-weight':850,'text-anchor':'middle'},score).textContent='personne '+(i+1)
+  });
+  el('text',{x:layout.axes[0],y:layout.bottom+28,'font-size':12,'font-weight':850,'text-anchor':'middle'},score).textContent='début';
+  if(playY!==null){
+    el('line',{x1:layout.left,y1:playY,x2:layout.staffRight,y2:playY,stroke:'#ED2939','stroke-width':3,'stroke-dasharray':'10 6',class:'playHead'},score);
+    el('text',{x:layout.staffRight-4,y:playY-6,'font-size':12,'font-weight':900,fill:'#ED2939','text-anchor':'end',class:'playHead'},score).textContent='temps '+fmtTime(timeFromY(playY));
+  }
+  ensureHatchDefs(score);
+}
+function drawEvents(){const layer=el('g',{},score);events.forEach(ev=>{const x=xFor(ev),y=ev.bottom-ev.h;const g=drawSignShape(layer,ev.key,x,y,ev.w,ev.h,ev.id===selectedId,playEventIds.includes(ev.id),evOpts(ev));g.dataset.id=ev.id;g.style.cursor='grab';g.addEventListener('pointerdown',eventPointerDown)})}
+function orderedEvents(){return [...events].sort((a,b)=>b.bottom-a.bottom || a.axis-b.axis || (a.col||0)-(b.col||0))}
+function orderedTimeGroups(){
+  const sorted=orderedEvents();
+  const groups=[];
+  const tolerance=8; // même temps : signes presque alignés horizontalement, lus ensemble.
+  sorted.forEach(ev=>{
+    const last=groups[groups.length-1];
+    if(last && Math.abs(last.bottom-ev.bottom)<=tolerance){last.events.push(ev); last.bottom=(last.bottom+ev.bottom)/2;}
+    else groups.push({bottom:ev.bottom,events:[ev]});
+  });
+  return groups;
+}
+/*
+  Données de lecture exposées dans window.LABAN (mises à jour par Play et à chaque dessin).
+  Elles serviront au lien optionnel avec la vue du dessus (étape 7). La zone de code cinétique de v25 est retirée.
+*/
+function makeLabanContext(){
+  const seq=orderedEvents().map(ev=>({
+    id:ev.id,key:ev.key,label:signs[ev.key]?.label||ev.key,labelPlay:playLabel(ev),espagnol:signs[ev.key]?.es||'',
+    personne:ev.axis+1,cote:eventSide(ev)==='L'?'gauche de l’axe':'droite de l’axe',
+    colonne:COLUMNS[ev.col||0].key,niveau:ev.level||'mid',flexion:ev.flex||0,contact:ev.hook||'',garder:!!ev.hold,
+    croisement:crossingOf(ev),saut:jumpBefore(ev),
+    bottom:ev.bottom,duree:ev.h,largeur:ev.w,debut:timeFromY(ev.bottom),fin:timeFromY(ev.bottom-ev.h)
+  }));
+  return {sequence:seq,groupes:orderedTimeGroups().map(g=>g.events.map(ev=>ev.id)),playIndex,playEventId,playEventIds,currentTime:playY?timeFromY(playY):null,current:seq.find(ev=>ev.id===playEventId)||null,currentGroup:seq.filter(ev=>playEventIds.includes(ev.id)),lecture:'bas vers haut'};
+}
+function drawKinetic(){window.LABAN=makeLabanContext()}
+function drawAll(){drawStaff();drawEvents();drawCursor();drawInk();drawKinetic();refreshPaletteStates();refreshOptButtons()}
+function stopPlay(){
+  if(playTimer){clearInterval(playTimer);playTimer=null}
+  playIndex=-1;playEventId=null;playEventIds=[];playPaused=false;playY=null;setPlayPanel();refreshPaletteStates();drawAll();
+  status('Animation arrêtée.')
+}
+function pausePlay(){
+  if(!playTimer)return;
+  clearInterval(playTimer);playTimer=null;playPaused=true;
+  status('Animation en pause au temps '+(playY?fmtTime(timeFromY(playY)):'—')+'.')
+}
+function runNextStep(groups){
+  playIndex++;
+  if(playIndex>=groups.length){stopPlay();status('Animation terminée.');return}
+  const current=groups[playIndex];
+  const group=current.events;
+  playY=current.bottom;
+  playEventIds=group.map(ev=>ev.id);
+  playEventId=playEventIds[0]||null;
+  selectedId=playEventId;
+  const labels=group.map(ev=>`${playLabel(ev)} — personne ${ev.axis+1}`).join(' / ');
+  setPlayPanel(current,playIndex,groups.length);
+  refreshPaletteStates();
+  drawAll();
+  scrollToY(playY);
+  status('Play temps '+fmtTime(timeFromY(playY))+' : '+labels);
+}
+function playPartition(){
+  const groups=orderedTimeGroups();
+  if(groups.length===0){status('Ajoute au moins un pas avant Play.');return}
+  if(playTimer)clearInterval(playTimer);
+  if(!playPaused || playIndex>=groups.length-1) playIndex=-1;
+  playPaused=false;
+  updateSpeedLabel();
+  runNextStep(groups);
+  playTimer=setInterval(()=>runNextStep(groups),currentInterval());
+}
+/* window.LABAN est préparé plus haut par makeLabanContext() (lien futur avec la vue du dessus). */
+function eventPointerDown(e){
+  if(drawMode)return; // en mode dessin, le trait commence même sur un signe
+  e.stopPropagation();e.preventDefault();const g=e.currentTarget;const ev=events.find(v=>v.id===g.dataset.id);if(!ev)return;selectedId=ev.id;const p=svgPoint(e);const top=ev.bottom-ev.h;const isHandle=e.target.classList&&e.target.classList.contains('resizeHandle');
+  drag={mode:isHandle?'resize':'move',id:ev.id,offsetY:p.y-top,offsetBottom:p.y-ev.bottom,before:JSON.stringify(events)};cursor={axis:ev.axis,side:eventSide(ev),col:ev.col||0,y:Math.max(layout.top+layout.defaultH,ev.bottom-ev.h)};score.setPointerCapture(e.pointerId);drawAll()
+}
+// Toucher bref = poser le pas choisi ; glisser = faire défiler (téléphone) ; en mode dessin = tracer.
+let tap=null;
+score.addEventListener('pointerdown',e=>{
+  if(drawMode){inkDown(e);return}
+  if(e.target.closest&&(e.target.closest('.signGroup')))return;
+  tap={x:e.clientX,y:e.clientY,id:e.pointerId};
+});
+score.addEventListener('pointermove',e=>{if(curStroke){inkMove(e);return}if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null;if(!drag)return;const ev=events.find(v=>v.id===drag.id);if(!ev)return;const p=svgPoint(e);if(drag.mode==='move'){
+    ev.axis=nearestAxis(p.x); if(!signs[ev.key].side) ev.side=sideFromX(p.x,ev.axis); if(!signs[ev.key].special) ev.col=colFromX(p.x,ev.axis); ev.bottom=clamp(p.y-drag.offsetBottom,layout.top+ev.h,layout.bottom)
+  }else{const newTop=clamp(p.y,layout.top,ev.bottom-16);ev.h=clamp(ev.bottom-newTop,16,layout.measureH*4)}drawAll()});
+score.addEventListener('pointerup',e=>{
+  if(curStroke){inkUp(e);return}
+  if(tap&&tap.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8){const p=svgPoint(e);tap=null;if(p.x>=layout.left&&p.x<=layout.staffRight&&p.y>=layout.top&&p.y<=layout.bottom)addEvent(activeKey,p.x,p.y);return}
+  tap=null;
+  if(drag&&drag.before!==JSON.stringify(events)){undoStack.push(drag.before);redoStack=[]}
+  drag=null;try{score.releasePointerCapture(e.pointerId)}catch(_){}});
+score.addEventListener('pointercancel',()=>{drag=null;tap=null;curStroke=null});
+
+
+function alignFirstStepToLine1(){
+  if(!events.length)return false;
+  const firstBottom=Math.max(...events.map(ev=>ev.bottom));
+  const delta=layout.bottom-firstBottom;
+  if(Math.abs(delta)<0.01)return false;
+  events.forEach(ev=>{ev.bottom=clamp(ev.bottom+delta,layout.top+ev.h,layout.bottom)});
+  selectedId=null;
+  drawAll();
+  return true;
+}
+function cleanPartitionSvgMarkup(){
+  alignFirstStepToLine1();
+  drawAll();
+  const clone=score.cloneNode(true);
+  clone.querySelectorAll('.resizeHandle,.playHead,.kbdCursor,.inkLayer').forEach(n=>n.remove());
+  clone.querySelectorAll('rect[stroke="#0055A4"][stroke-dasharray="5 4"],rect[stroke="#ED2939"]').forEach(n=>n.remove());
+  const minTop=events.length?Math.max(layout.top,Math.min(...events.map(ev=>ev.bottom-ev.h))-28):layout.top;
+  const maxBottom=layout.bottom+38;
+  const x=0;
+  const width=layout.staffRight+24;
+  const height=maxBottom-minTop;
+  clone.setAttribute('viewBox',`${x} ${minTop} ${width} ${height}`);
+  clone.setAttribute('width','100%');
+  clone.setAttribute('height','100%');
+  clone.removeAttribute('style');
+  return new XMLSerializer().serializeToString(clone);
+}
+function openCleanPartitionPdf(){
+  if(!events.length){status('Ajoute ou charge une partition avant de créer le PDF.');return}
+  const win=window.open('','_blank');
+  if(!win){alert('Autorise les fenêtres surgissantes pour créer le PDF.');return}
+  const svg=cleanPartitionSvgMarkup();
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>partition_laban</title><style>@page{size:A4 portrait;margin:8mm}html,body{margin:0;background:white}.page{width:194mm;height:281mm;display:flex;align-items:center;justify-content:center;overflow:hidden}.page svg{width:100%;height:100%;display:block}</style></head><body><div class="page">${svg}</div><script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);
+  win.document.close();
+  status('PDF propre : seule la partition est imprimée et le premier pas commence sur la ligne 1.');
+}
+
+function supportFootLabel(ev){
+  const side=eventSide(ev)==='L'?'gauche':'droit';
+  if(ev.key==='place') return 'pied '+side;
+  if(ev.key==='touch') return side==='gauche'?'pied droit':'pied gauche';
+  return 'pied '+side;
+}
+function supportTextForGroup(group){
+  if(!group||!group.events||!group.events.length)return '—';
+  // Seule la colonne d’appui compte ; une personne sans signe d’appui à ce temps est en l’air.
+  const people=[...new Set(group.events.map(ev=>ev.axis))].sort();
+  return people.map(p=>'P'+(p+1)+' : '+supportAt(p,group.bottom)).join(' · ');
+}
+// Appui d’une personne à la hauteur y : signe d’appui en cours, sinon appui gardé (○), sinon en l’air (saut) ou rien.
+function supportAt(person,y){
+  const sup=events.filter(ev=>ev.axis===person&&(ev.col||0)===0);
+  const starting=sup.filter(ev=>Math.abs(ev.bottom-y)<=8);
+  const now=starting.length?starting:sup.filter(ev=>ev.bottom+2>=y&&ev.bottom-ev.h-2<=y);
+  if(now.length)return now.map(supportFootLabel).join(' + ');
+  const before=sup.filter(ev=>ev.bottom-ev.h>y).sort((a,b)=>a.bottom-b.bottom);
+  if(before.length&&before[0].hold)return supportFootLabel(before[0])+' (gardé)';
+  const after=sup.some(ev=>ev.bottom<y);
+  return before.length&&after?'en l’air':'—';
+}
+function currentGroupForY(groups,y){
+  for(let i=0;i<groups.length;i++){
+    const g=groups[i];
+    const top=Math.min(...g.events.map(ev=>ev.bottom-ev.h));
+    if(y<=g.bottom && y>=top) return {group:g,index:i};
+  }
+  return {group:null,index:-1};
+}
+function iconKeysForGroup(group){return [...new Set((group?.events||[]).map(ev=>ev.key))]}
+function drawCanvasLabanIcon(ctx,key,x,y,w,h,selected=false){
+  const stroke='#0A2E68', fill='white';
+  const scale=Math.min(w/40,h/78); const iw=40*scale, ih=78*scale; const ox=x+(w-iw)/2, oy=y+(h-ih)/2;
+  ctx.save(); ctx.lineWidth=2.5; ctx.strokeStyle=stroke; ctx.fillStyle=fill;
+  ctx.beginPath();
+  if(key==='place' || key==='touch'){
+    ctx.rect(ox,oy,iw,ih);
+  }else if(key==='rdForward'){
+    [[0,0],[28,0],[28,24],[40,24],[40,78],[0,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else if(key==='lgForward'){
+    [[40,0],[12,0],[12,24],[0,24],[0,78],[40,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else if(key==='rdBack'){
+    [[0,0],[40,0],[40,54],[28,54],[28,78],[0,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else if(key==='lgBack'){
+    [[40,0],[0,0],[0,54],[12,54],[12,78],[40,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else if(key==='rdSide'){
+    [[0,0],[40,39],[0,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else if(key==='lgSide'){
+    [[40,0],[0,39],[40,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else if(key==='rdDiagF'){
+    [[0,0],[40,24],[40,78],[0,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else if(key==='lgDiagF'){
+    [[40,0],[0,24],[0,78],[40,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else if(key==='rdDiagB'){
+    [[0,0],[40,0],[40,54],[0,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else if(key==='lgDiagB'){
+    [[40,0],[0,0],[0,54],[40,78]].forEach((p,i)=>{const px=ox+p[0]*scale,py=oy+p[1]*scale;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath();
+  }else{
+    ctx.rect(ox,oy,iw,ih);
+  }
+  ctx.fill(); ctx.stroke();
+  if(selected){ ctx.save(); ctx.strokeStyle='#0055A4'; ctx.lineWidth=4; roundRectPath(ctx,x,y,w,h,12); ctx.stroke(); ctx.restore(); }
+  if(key==='touch'){
+    ctx.beginPath(); ctx.arc(ox+20*scale,oy+39*scale,7*scale,0,Math.PI*2); ctx.fillStyle='white'; ctx.fill(); ctx.stroke();
+  }else{
+    const dots={place:[20,39],rdForward:[18,39],lgForward:[22,39],rdBack:[18,39],lgBack:[22,39],rdSide:[18,39],lgSide:[22,39],rdDiagF:[18,39],lgDiagF:[22,39],rdDiagB:[18,39],lgDiagB:[22,39]};
+    const d=dots[key]||[20,39]; ctx.beginPath(); ctx.arc(ox+d[0]*scale,oy+d[1]*scale,4.2*scale,0,Math.PI*2); ctx.fillStyle=stroke; ctx.fill();
+  }
+  ctx.restore();
+}
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function loadSvgToImage(svgMarkup){
+  return new Promise((resolve,reject)=>{
+    const blob=new Blob([svgMarkup],{type:'image/svg+xml;charset=utf-8'});
+    const url=URL.createObjectURL(blob); const img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url); resolve(img)}; img.onerror=e=>{URL.revokeObjectURL(url); reject(e)}; img.src=url;
+  });
+}
+async function downloadCurrentProgramVideo(){
+  if(!events.length){status('Ajoute ou charge une partition avant de créer la vidéo.');return}
+  alignFirstStepToLine1(); drawAll();
+  const groups=orderedTimeGroups();
+  const svg=cleanPartitionSvgMarkup();
+  const m=svg.match(/viewBox="([^"]+)"/); if(!m){alert('Impossible de lire la partition pour la vidéo.');return}
+  const vb=m[1].trim().split(/\s+/).map(Number); const viewY=vb[1], viewH=vb[3];
+  const img=await loadSvgToImage(svg);
+  const W=1080,H=1920,FPS=24,INTRO=.8,SECONDS_PER_MEASURE=6,OUTRO=.6;
+  const endT=Math.max(...events.map(ev=>timeFromY(ev.bottom-ev.h)));
+  const moveDur=Math.max(1,(endT-1)*SECONDS_PER_MEASURE);
+  const totalDur=INTRO+moveDur+OUTRO;
+  const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H; const ctx=canvas.getContext('2d');
+  const stream=canvas.captureStream(FPS); const chunks=[];
+  const mp4Types=[
+    'video/mp4;codecs=avc3.64003E',
+    'video/mp4;codecs=avc1.64003E',
+    'video/mp4;codecs=avc3.42E01E',
+    'video/mp4;codecs=avc1.42E01E',
+    'video/mp4'
+  ];
+  const mime=mp4Types.find(type=>MediaRecorder.isTypeSupported(type));
+  if(!mime){
+    status('Ce navigateur ne permet pas l’export MP4 direct. Ouvre ce fichier avec Chrome ou Edge récent.');
+    alert('Export MP4 direct indisponible dans ce navigateur. Ouvre le fichier avec Chrome ou Edge récent.');
+    return;
+  }
+  let recorderError=null;
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000});
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onerror=e=>{recorderError=e.error||new Error('Erreur MediaRecorder')};
+  const recDone=new Promise(resolve=>rec.onstop=resolve); rec.start();
+  const toolbar=['place','rdForward','lgForward','rdBack','lgBack','rdSide','lgSide','rdDiagF','lgDiagF','rdDiagB','lgDiagB'];
+  const pageTargetH=1080, pageTargetW=Math.round(pageTargetH*img.width/img.height), pageX=Math.round((W-pageTargetW)/2), pageY=150;
+  const syPage=pageTargetH/img.height;
+  const card={x:44,y:1428,w:992,h:420};
+  function renderFrame(sec){
+    ctx.fillStyle='#F5F0E6'; ctx.fillRect(0,0,W,H);
+    // top icons
+    const chipY=34, chipH=108, chipW=82, gap=12, startX=11;
+    let currT=1;
+    if(sec>INTRO) currT= sec>=INTRO+moveDur ? endT : 1 + ((sec-INTRO)/moveDur)*(endT-1);
+    const redY=yFromTime(currT);
+    const current=currentGroupForY(groups,redY); const activeKeys=current.group?iconKeysForGroup(current.group):[];
+    toolbar.forEach((key,i)=>{
+      const x=startX+i*(chipW+gap), y=chipY;
+      ctx.fillStyle=activeKeys.includes(key)?'#E5F0FF':'#FFFFFF'; ctx.strokeStyle=activeKeys.includes(key)?'#0055A4':'#D0C7BA'; ctx.lineWidth=activeKeys.includes(key)?4:2;
+      roundRectPath(ctx,x,y,chipW,chipH,12); ctx.fill(); ctx.stroke();
+      drawCanvasLabanIcon(ctx,key,x+15,y+10,52,88,false);
+    });
+    // partition image
+    ctx.drawImage(img,pageX,pageY,pageTargetW,pageTargetH);
+    const yImg=pageY + ((redY - viewY) / viewH) * pageTargetH;
+    ctx.strokeStyle='#D73A32'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(pageX+22,yImg); ctx.lineTo(pageX+pageTargetW-22,yImg); ctx.stroke();
+    ctx.fillStyle='#D73A32'; ctx.beginPath(); ctx.moveTo(pageX+4,yImg); ctx.lineTo(pageX+22,yImg-14); ctx.lineTo(pageX+22,yImg+14); ctx.closePath(); ctx.fill();
+    // card
+    ctx.fillStyle='#FFFFFF'; ctx.strokeStyle='#D0C7BA'; ctx.lineWidth=2; roundRectPath(ctx,card.x,card.y,card.w,card.h,28); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#D73A32'; ctx.font='700 20px Arial'; ctx.fillText('LECTURE DE LA PARTITION',90,1472);
+    ctx.textAlign='right'; ctx.fillText('Temps '+fmtTime(currT).replace('.',','),940,1472); ctx.textAlign='left';
+    const stepText=current.group?String(current.index+1):'';
+    ctx.font='700 110px Arial'; if(stepText) ctx.fillText(stepText,110,1648);
+    const label=(current.group?.events||[]).map(ev=>playLabel(ev)).join(' / ');
+    const ipa=(current.group?.events||[]).map(ev=>signs[ev.key].ipa||'').join(' / ');
+    const es=(current.group?.events||[]).map(ev=>signs[ev.key].es||'').join(' / ');
+    let textY=1550;
+    ctx.fillStyle='#133467'; ctx.font='700 42px Arial'; textY=wrapCanvasText(ctx,label,210,textY,760,48)+8;
+    ctx.fillStyle='#0A2E68'; ctx.font='28px Arial'; textY=wrapCanvasText(ctx,ipa,210,textY,760,34)+6;
+    ctx.fillStyle='#5B6471'; ctx.font='28px Arial'; textY=wrapCanvasText(ctx,es,210,textY,760,34)+10;
+    ctx.fillStyle='#133467'; ctx.font='700 22px Arial';
+    wrapCanvasText(ctx,'Appui au sol : '+(current.group?supportTextForGroup(current.group):'—'),90,textY,900,28);
+    if(sec<0.6){
+      ctx.fillStyle='rgba(255,255,255,0.88)'; roundRectPath(ctx,210,780,660,150,24); ctx.fill();
+      ctx.fillStyle='#133467'; ctx.font='700 52px Arial'; ctx.textAlign='center'; ctx.fillText('Vidéo du programme',540,840); ctx.font='34px Arial'; ctx.fillText('partition créée dans l’éditeur',540,895); ctx.textAlign='left';
+    }
+  }
+  function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight){
+    const parts=String(text||'').split(/\s+/).filter(Boolean); let line=''; let yy=y;
+    if(!parts.length) return y;
+    for(const word of parts){ const test=line?line+' '+word:word; if(ctx.measureText(test).width>maxWidth && line){ ctx.fillText(line,x,yy); line=word; yy+=lineHeight; } else line=test; }
+    if(line) ctx.fillText(line,x,yy);
+    return yy+lineHeight;
+  }
+  for(let frame=0; frame<Math.ceil(totalDur*FPS); frame++){
+    renderFrame(frame/FPS);
+    await new Promise(requestAnimationFrame);
+  }
+  rec.stop(); await recDone;
+  if(recorderError){
+    status('La création du MP4 a échoué : '+recorderError.message);
+    alert('La création du MP4 a échoué : '+recorderError.message);
+    return;
+  }
+  const blob=new Blob(chunks,{type:mime});
+  if(!blob.size){
+    status('Le fichier MP4 est vide. Réessaie dans Chrome ou Edge.');
+    alert('Le fichier MP4 est vide. Réessaie dans Chrome ou Edge.');
+    return;
+  }
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='video_partition_programme.mp4';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  status('MP4 téléchargé directement à partir de la partition actuelle.');
+}
+
+document.getElementById('delBtn').onclick=()=>{if(!selectedId)return;snapshot();events=events.filter(e=>e.id!==selectedId);selectedId=null;drawAll();status('Signe supprimé.')};
+document.getElementById('dupBtn').onclick=()=>{const ev=events.find(e=>e.id===selectedId);if(!ev)return;snapshot();const n={...ev,id:'e'+(idSeq++),bottom:clamp(ev.bottom-layout.measureH,layout.top+ev.h,layout.bottom)};events.push(n);selectedId=n.id;drawAll();status('Signe dupliqué plus haut.')};
+document.getElementById('clearBtn').onclick=()=>{if(confirm('Effacer toute la partition ?')){snapshot();events=[];selectedId=null;drawAll();status('Partition effacée.')}};
+document.getElementById('printBtn').onclick=openCleanPartitionPdf;
+document.getElementById('videoBtn').onclick=downloadCurrentProgramVideo;
+document.getElementById('playBtn').onclick=playPartition;
+document.getElementById('pauseBtn').onclick=pausePlay;
+document.getElementById('stopBtn').onclick=stopPlay;
+speedRange?.addEventListener('input',()=>{updateSpeedLabel(); if(playTimer){clearInterval(playTimer); playTimer=setInterval(()=>runNextStep(orderedTimeGroups()),currentInterval())}});
+// JSON v26 : {format, events:[{id,key,axis,side,col,level,flex,hook,hold,bottom,h,w}], idSeq, extraPeopleEvents}.
+// Les fichiers v25 se chargent tels quels (col = appui, niveau = milieu). Les personnes 3–4 sont signalées et conservées à part.
+document.getElementById('saveBtn').onclick=()=>{const blob=new Blob([JSON.stringify({format:'portee-laban-v26',events,idSeq,extraPeopleEvents},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='partition_laban_fle_trad.json';a.click();URL.revokeObjectURL(a.href)};
+function normalizeEvent(ev){
+  return {...ev,col:clamp(Math.round(Number(ev.col)||0),0,COLUMNS.length-1),level:LEVELS[ev.level]?ev.level:'mid',flex:clamp(Math.round(Number(ev.flex)||0),0,3),hook:HOOKS[ev.hook]?ev.hook:'',hold:ev.hold?1:0,floor:clamp(Math.round(Number(ev.floor)||0),0,2),w:ev.w||layout.signW,h:ev.h||layout.defaultH};
+}
+function loadPartitionData(data){
+  snapshot();
+  const all=(data.events||[]).filter(ev=>ev&&signs[ev.key]).map(normalizeEvent);
+  events=all.filter(ev=>ev.axis>=0&&ev.axis<MAX_PEOPLE);
+  extraPeopleEvents=[...(data.extraPeopleEvents||[]),...all.filter(ev=>!(ev.axis>=0&&ev.axis<MAX_PEOPLE))];
+  idSeq=data.idSeq||100;selectedId=null;alignFirstStepToLine1();drawAll();
+  if(extraPeopleEvents.length){
+    const msg=extraPeopleEvents.length+' signe(s) des personnes 3–4 ne sont pas affichés (2 personnes maximum). Ils restent dans le fichier quand tu sauves.';
+    status(msg);alert(msg);
+  } else status('Partition chargée. Le premier pas commence sur la ligne 1.');
+}
+document.getElementById('loadFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let data;try{data=JSON.parse(r.result)}catch(err){alert('JSON illisible.');return}loadPartitionData(data)};r.readAsText(f);e.target.value=''};
+document.getElementById('loadBtn').onclick=()=>document.getElementById('loadFile').click();
+
+// Traductions des commandes au survol.
+const translations={dupBtn:'Español : duplicar el signo seleccionado',delBtn:'Español : borrar el signo seleccionado',clearBtn:'Español : borrar toda la partitura',saveBtn:'Español : guardar en JSON',loadBtn:'Español : cargar un JSON',printBtn:'Español : imprimir únicamente la partitura o guardarla en PDF',videoBtn:'Español : crear y descargar directamente el MP4 de la partitura actual',playBtn:'Español : reproducir la partitura de abajo hacia arriba',stopBtn:'Español : parar la animación',pauseBtn:'Español : pausar la lectura',speedControl:'Español : velocidad de lectura'};
+Object.entries(translations).forEach(([id,txt])=>{const n=document.getElementById(id);n.addEventListener('mouseenter',()=>status(txt));n.addEventListener('mouseleave',()=>status('Pas choisi : '+signs[activeKey].label+'. Clique dans la partition.'))});
+document.getElementById('selectHint').addEventListener('mouseenter',()=>status('Español : elige un paso y luego toca la partitura'));
+document.getElementById('selectHint').addEventListener('mouseleave',()=>status('Pas choisi : '+signs[activeKey].label+'. Clique dans la partition.'));
+
+
+function positionPartitionScrollGutter(){
+  if(!partitionScrollGutter||!scoreWrap)return;
+  const inner=scoreWrap.parentElement;
+  if(!inner)return;
+  // La bande se place dans l'espace entre la portée (staffRight=314) et le cadre de code (diagramLeft=342).
+  const left=scoreWrap.offsetLeft + 8 + layout.staffRight + 1;
+  const top=scoreWrap.offsetTop + 8;
+  partitionScrollGutter.style.left=left+'px';
+  partitionScrollGutter.style.top=top+'px';
+  partitionScrollGutter.style.height=Math.max(90,scoreWrap.clientHeight-16)+'px';
+}
+let gutterDrag=null;
+partitionScrollGutter?.addEventListener('pointerdown',e=>{
+  e.preventDefault();e.stopPropagation();
+  gutterDrag={startY:e.clientY,startScroll:scoreWrap.scrollTop};
+  partitionScrollGutter.setPointerCapture(e.pointerId);
+});
+partitionScrollGutter?.addEventListener('pointermove',e=>{
+  if(!gutterDrag)return;
+  e.preventDefault();e.stopPropagation();
+  const maxScroll=Math.max(1,scoreWrap.scrollHeight-scoreWrap.clientHeight);
+  const usable=Math.max(80,partitionScrollGutter.clientHeight-30);
+  const dy=e.clientY-gutterDrag.startY;
+  scoreWrap.scrollTop=Math.max(0,Math.min(maxScroll,gutterDrag.startScroll + dy*(maxScroll/usable)));
+});
+function stopGutterDrag(e){
+  if(!gutterDrag)return;
+  gutterDrag=null;
+  try{partitionScrollGutter.releasePointerCapture(e.pointerId)}catch(_){ }
+}
+partitionScrollGutter?.addEventListener('pointerup',stopGutterDrag);
+partitionScrollGutter?.addEventListener('pointercancel',stopGutterDrag);
+partitionScrollGutter?.addEventListener('wheel',e=>{
+  e.preventDefault();e.stopPropagation();
+  scoreWrap.scrollTop+=e.deltaY;
+},{passive:false});
+window.addEventListener('resize',positionPartitionScrollGutter);
+window.addEventListener('orientationchange',()=>setTimeout(positionPartitionScrollGutter,120));
+
+/* ===== v26 · étape 5 : touches clavier, curseur, annuler, dessin à main levée ===== */
+// Pavé numérique = rose des directions (8 avant, 2 arrière, 4/6 côtés, 7/9/1/3 diagonales, 5 sur place).
+const KEYS={place:'5',lgForward:'8',rdForward:'8',lgBack:'2',rdBack:'2',rdSide:'6',lgSide:'4',rdDiagF:'7',lgDiagF:'9',rdDiagB:'1',lgDiagB:'3',touch:'0',clap:'P',snap:'K'};
+const DIGIT_DIR={5:'place',8:'fwd',2:'back',6:'rdSide',4:'lgSide',7:'rdDiagF',9:'lgDiagF',1:'rdDiagB',3:'lgDiagB',0:'touch'};
+const QUARTER=layout.measureH/4;
+
+// --- Annuler / rétablir ---
+let undoStack=[],redoStack=[];
+function snapshot(){undoStack.push(JSON.stringify(events));if(undoStack.length>200)undoStack.shift();redoStack=[]}
+function undo(){if(!undoStack.length)return;redoStack.push(JSON.stringify(events));events=JSON.parse(undoStack.pop());selectedId=null;drawAll();status('Annulé.')}
+function redo(){if(!redoStack.length)return;undoStack.push(JSON.stringify(events));events=JSON.parse(redoStack.pop());selectedId=null;drawAll();status('Rétabli.')}
+
+// --- Curseur clavier : personne, côté, colonne, temps ---
+let cursor={axis:0,side:'R',col:0,y:layout.bottom};
+function drawCursor(){
+  if(playTimer)return;
+  const ax=layout.axes[cursor.axis],off=cursor.col*layout.colStep,w=layout.signW,h=layout.defaultH;
+  const x=cursor.side==='L'?ax-off-w:ax+off;
+  el('rect',{x,y:cursor.y-h,width:w,height:h,rx:2,fill:'rgba(0,85,164,.07)',stroke:'#0055A4','stroke-width':1.2,'stroke-dasharray':'3 3','pointer-events':'none',class:'kbdCursor'},score);
+}
+// 10 emplacements par personne, de gauche à droite : tête G … appui G | appui D … tête D.
+function cursorSlot(){return cursor.side==='L'?4-cursor.col:5+cursor.col}
+function setSlot(i){
+  if(i<0){if(cursor.axis===0)return;cursor.axis--;i=9}
+  if(i>9){if(cursor.axis>=MAX_PEOPLE-1)return;cursor.axis++;i=0}
+  cursor.side=i<5?'L':'R';cursor.col=i<5?4-i:i-5;
+}
+function cursorText(){return `Curseur : personne ${cursor.axis+1}, ${COLUMNS[cursor.col].label} ${cursor.side==='L'?'gauche':'droit'}, temps ${fmtTime(timeFromY(cursor.y))}`}
+function placeKey(dir){
+  let key=dir;
+  if(dir==='fwd')key=cursor.side==='L'?'lgForward':'rdForward';
+  if(dir==='back')key=cursor.side==='L'?'lgBack':'rdBack';
+  if(!signs[key])return;
+  setActive(key);
+  const ax=layout.axes[cursor.axis],off=cursor.col*layout.colStep+layout.signW/2;
+  const side=cursor.side,col=cursor.col;
+  addEvent(key,side==='L'?ax-off:ax+off,cursor.y);
+  // Appui : on alterne les pieds pour enchaîner une marche au clavier.
+  if(col===0&&!signs[key].special)cursor.side=side==='L'?'R':'L';
+  else cursor.side=side;
+  cursor.col=col;
+  drawAll();
+}
+function moveSelected(dx,dy){
+  const ev=events.find(e=>e.id===selectedId);if(!ev)return false;
+  snapshot();
+  if(dy)ev.bottom=clamp(ev.bottom+dy,layout.top+ev.h,layout.bottom);
+  if(dx&&!signs[ev.key].special){
+    cursor={axis:ev.axis,side:eventSide(ev),col:ev.col||0,y:cursor.y};setSlot(cursorSlot()+dx);
+    ev.axis=cursor.axis;if(!signs[ev.key].side)ev.side=cursor.side;ev.col=cursor.col;
+  }
+  drawAll();status(playLabel(ev));return true;
+}
+function cycleOpt(name,values){const sel=events.find(e=>e.id===selectedId);const cur=String(sel?(sel[name]??signOpts[name]):signOpts[name]);const i=values.indexOf(cur);setOpt(name,values[(i+1)%values.length])}
+
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+  if(mod&&k==='y'){e.preventDefault();redo();return}
+  if(mod&&k==='d'){e.preventDefault();document.getElementById('dupBtn').click();return}
+  if(mod||e.altKey)return;
+  const m=e.code.match(/^(?:Digit|Numpad)(\d)$/);
+  if(m){e.preventDefault();placeKey(DIGIT_DIR[m[1]]);return}
+  const act={
+    p:()=>placeKey('clap'),k:()=>placeKey('snap'),
+    h:()=>setOpt('level','high'),m:()=>setOpt('level','mid'),b:()=>setOpt('level','low'),
+    x:()=>cycleOpt('flex',['0','1','2','3']),c:()=>cycleOpt('hook',['','heel','ball','whole']),
+    s:()=>cycleOpt('floor',['0','1','2']),o:()=>cycleOpt('hold',['0','1']),
+    d:()=>toggleDraw(),
+    ' ':()=>playTimer?pausePlay():playPartition(),
+    delete:()=>document.getElementById('delBtn').click(),backspace:()=>document.getElementById('delBtn').click(),
+    escape:()=>{selectedId=null;strokes=[];clearTimeout(inkTimer);drawAll();status(cursorText())},
+    tab:()=>{cursor.axis=(cursor.axis+1)%MAX_PEOPLE;drawAll();status(cursorText())},
+    arrowup:()=>{if(!moveSelected(0,-QUARTER)){cursor.y=Math.max(layout.top+layout.defaultH,cursor.y-QUARTER);drawAll();status(cursorText())}},
+    arrowdown:()=>{if(!moveSelected(0,QUARTER)){cursor.y=Math.min(layout.bottom,cursor.y+QUARTER);drawAll();status(cursorText())}},
+    arrowleft:()=>{if(!moveSelected(-1,0)){setSlot(cursorSlot()-1);drawAll();status(cursorText())}},
+    arrowright:()=>{if(!moveSelected(1,0)){setSlot(cursorSlot()+1);drawAll();status(cursorText())}}
+  }[k];
+  if(act){e.preventDefault();act()}
+});
+
+// Palette : choisir le pas ; en mode dessin, corrige le signe reconnu s’il est sélectionné.
+function paletteTap(key){
+  const sel=drawMode&&events.find(e=>e.id===selectedId);
+  if(sel&&!signs[key].special&&!signs[sel.key].special){snapshot();sel.key=key;if(signs[key].side)sel.side=signs[key].side;setActive(key);drawAll();status('Corrigé : '+playLabel(sel));return}
+  setActive(key);
+}
+
+// --- Dessin à main levée ---
+// Reconnaissance par profil : les modèles sont les contours des signes de la palette, ramenés à un carré
+// (la durée change la hauteur du signe, pas sa forme). Voir profileOf().
+let drawMode=false,strokes=[],curStroke=null,inkTimer=null;
+function toggleDraw(){
+  drawMode=!drawMode;score.classList.toggle('drawing',drawMode);
+  document.getElementById('drawBtn').classList.toggle('on',drawMode);
+  strokes=[];curStroke=null;drawAll();
+  status(drawMode?'Dessin : trace un signe dans une colonne (un point au centre = milieu).':'Dessin terminé.');
+}
+function inkDown(e){e.preventDefault();clearTimeout(inkTimer);const p=svgPoint(e);curStroke=[[p.x,p.y]];strokes.push(curStroke);try{score.setPointerCapture(e.pointerId)}catch(_){}drawInk()}
+function inkMove(e){const p=svgPoint(e);const l=curStroke[curStroke.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])>=1.2){curStroke.push([p.x,p.y]);drawInk()}}
+function inkUp(e){curStroke=null;try{score.releasePointerCapture(e.pointerId)}catch(_){}clearTimeout(inkTimer);inkTimer=setTimeout(recognizeInk,650)}
+function drawInk(){
+  score.querySelector('.inkLayer')?.remove();
+  if(!strokes.length)return;
+  const g=el('g',{class:'inkLayer'},score);
+  strokes.forEach(s=>el('polyline',{points:s.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),class:'ink'},g));
+}
+function bboxOf(pts){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;pts.forEach(([x,y])=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)});return {x0:a,y0:b,x1:c,y1:d,w:c-a,h:d-b}}
+function inkResample(strokesIn,n){
+  const flat=[];strokesIn.forEach((s,si)=>s.forEach(p=>flat.push({x:p[0],y:p[1],s:si})));
+  let L=0;for(let i=1;i<flat.length;i++)if(flat[i].s===flat[i-1].s)L+=Math.hypot(flat[i].x-flat[i-1].x,flat[i].y-flat[i-1].y);
+  const I=L/(n-1),out=[{...flat[0]}];let D=0;
+  for(let i=1;i<flat.length;i++){
+    if(flat[i].s!==flat[i-1].s)continue;
+    const d=Math.hypot(flat[i].x-flat[i-1].x,flat[i].y-flat[i-1].y);
+    if(D+d>=I&&d>0){const t=(I-D)/d,q={x:flat[i-1].x+t*(flat[i].x-flat[i-1].x),y:flat[i-1].y+t*(flat[i].y-flat[i-1].y),s:flat[i].s};out.push(q);flat.splice(i,0,q);D=0}
+    else D+=d;
+  }
+  while(out.length<n)out.push({...flat[flat.length-1]});
+  return out.slice(0,n);
+}
+// Contours des signes (chemins SVG M/H/V/L/Z de la palette) → modèles.
+function pathOutline(d){
+  const pts=[];let x=0,y=0;const re=/([MHVLZ])\s*([-\d.\s]*)/gi;let m;
+  while((m=re.exec(d))){const c=m[1].toUpperCase(),v=m[2].trim().split(/\s+/).filter(Boolean).map(Number);
+    if(c==='M'||c==='L'){x=v[0];y=v[1]}else if(c==='H')x=v[0];else if(c==='V')y=v[0];else if(c==='Z'){pts.push([...pts[0]]);continue}
+    pts.push([x,y])}
+  return pts;
+}
+// Profil d’un signe : pour 12 tranches horizontales, bord gauche et bord droit (boîte ramenée à un carré).
+// L’encoche (avant/arrière), le biseau (diagonale) et la pointe (côté) se lisent directement sur ces bords.
+const PROF_BANDS=12;
+function profileOf(strokesIn){
+  const pts=inkResample(strokesIn,160).map(p=>[p.x,p.y]);const b=bboxOf(pts),w=Math.max(b.w,1e-6),h=Math.max(b.h,1e-6);
+  const L=new Array(PROF_BANDS).fill(null),R=new Array(PROF_BANDS).fill(null);
+  pts.forEach(([x,y])=>{const u=(x-b.x0)/w,i=Math.min(PROF_BANDS-1,Math.floor((y-b.y0)/h*PROF_BANDS));L[i]=L[i]===null?u:Math.min(L[i],u);R[i]=R[i]===null?u:Math.max(R[i],u)});
+  const fill=a=>{for(let i=0;i<a.length;i++)if(a[i]===null){let j=i;while(j<a.length&&a[j]===null)j++;const v=i>0?a[i-1]:a[j<a.length?j:i];for(let k=i;k<j;k++)a[k]=j<a.length&&i>0?(a[i-1]+a[j])/2:v}return a};
+  return {L:fill(L),R:fill(R)};
+}
+function profileDistance(a,b){let d=0;for(let i=0;i<PROF_BANDS;i++)d+=(a.L[i]-b.L[i])**2+(a.R[i]-b.R[i])**2;return Math.sqrt(d/PROF_BANDS)}
+let INK_TEMPLATES=null;
+function inkTemplates(){
+  if(INK_TEMPLATES)return INK_TEMPLATES;
+  INK_TEMPLATES=[];
+  Object.entries(signs).forEach(([key,s])=>{if(s.path&&!s.touch)INK_TEMPLATES.push({key,prof:profileOf([pathOutline(s.path)])})});
+  const arc=[];for(let i=0;i<=30;i++){const t=i/30;arc.push([t*100,30-4*30*t*(1-t)])}
+  INK_TEMPLATES.push({key:'clap',prof:profileOf([arc]),open:true});
+  return INK_TEMPLATES;
+}
+function strokeLength(st){let L=0;st.forEach(s=>{for(let i=1;i<s.length;i++)L+=Math.hypot(s[i][0]-s[i-1][0],s[i][1]-s[i-1][1])});return L}
+function snapY(y){return layout.bottom-Math.round((layout.bottom-y)/QUARTER)*QUARTER}
+const INK_REJECT=0.45; // distance de profil au-delà de laquelle on refuse (calibré : 96 % justes sur traits bruités)
+function recognizeInk(){
+  if(!strokes.length)return;
+  const all=strokes.flat(),B=bboxOf(all),diag=Math.hypot(B.w,B.h);
+  if(diag<8){strokes=[];drawInk();return}
+  // Petits traits (point au centre) : ils indiquent le niveau milieu et ne comptent pas dans la forme.
+  const marks=strokes.filter(s=>{const b=bboxOf(s);return Math.hypot(b.w,b.h)<diag*0.2});
+  const body=strokes.filter(s=>!marks.includes(s));
+  if(!body.length){strokes=[];drawInk();return}
+  const bb=bboxOf(body.flat()),prof=profileOf(body);
+  // Rapport longueur du trait / périmètre de la boîte : ~1 pour un contour fermé, ~0,5 pour l’arc des mains, >1,8 = gribouillis.
+  const ratio=strokeLength(body)/(2*(bb.w+bb.h));
+  const ranked=inkTemplates().filter(t=>t.open?ratio<0.8:ratio>=0.6).map(t=>({key:t.key,d:profileDistance(prof,t.prof)})).sort((a,b)=>a.d-b.d);
+  strokes=[];
+  window.lastInk=ranked; // pour les tests
+  const best=ranked[0];
+  if(!best||ratio>1.8||best.d>INK_REJECT){drawAll();status('Signe non reconnu — redessine-le ou choisis-le dans la palette.');return}
+  const cx=(bb.x0+bb.x1)/2,axis=nearestAxis(cx);
+  if(best.key==='clap'){addEvent('clap',layout.axes[axis],bb.y1);return finishInk(best,ranked)}
+  const h=clamp(Math.round(bb.h/QUARTER)*QUARTER,QUARTER,layout.measureH*4);
+  const bottom=clamp(snapY(bb.y1),layout.top+h,layout.bottom);
+  addEvent(best.key,cx,bottom);
+  const ev=events.find(e=>e.id===selectedId);
+  if(ev){ev.h=h;ev.bottom=bottom;if(marks.length)ev.level='mid';cursor.y=Math.max(layout.top+layout.defaultH,ev.bottom-ev.h)}
+  finishInk(best,ranked);
+}
+function finishInk(best,ranked){
+  drawAll();
+  const alt=ranked.slice(1,3).map(r=>signs[r.key].label).join(' ou ')||'—';
+  status(`Reconnu : ${signs[best.key].label}. Sinon : ${alt} (touche la palette pour corriger).`);
+}
+document.getElementById('drawBtn').onclick=toggleDraw;
+document.getElementById('undoBtn').onclick=undo;
+document.getElementById('redoBtn').onclick=redo;
+
+
+/* ================= v27 : feuille quadrillée, colonne de signes, pose en glissant, plan du lieu =================
+   Ajouts seulement : les fonctions v26 sont gardées et enveloppées (drawAll, addEvent, setOpt…).
+   Nouveaux signes, tous documentés :
+   – tours (Fügedi fig. 21.1) avec l’épingle de quantité dans le signe (manuel LabanWriter, « pins ») ;
+   – trait d’action (Fügedi fig. 1.19) ; signe de chemin droit (Fügedi fig. 12.2a) ; liaison de phrasé verticale ;
+   – répétition identique / symétrique (Fügedi fig. 9.2b et 9.3b : trait oblique simple ou double, un point de chaque côté). */
+const $id=id=>document.getElementById(id);
+Object.assign(signs,{
+  turnR:{label:'Tour à droite',ipa:'[tuʁ a dʁwat]',sub:'pivoter vers la droite',es:'giro a la derecha',side:null,path:'M0 24 L40 0 V54 L0 78 Z',turn:1},
+  turnL:{label:'Tour à gauche',ipa:'[tuʁ a ɡoʃ]',sub:'pivoter vers la gauche',es:'giro a la izquierda',side:null,path:'M0 0 L40 24 V78 L0 54 Z',turn:-1},
+  action:{label:'Trait d’action',ipa:'[tʁɛ daksjɔ̃]',sub:'un mouvement',es:'trazo de acción',side:null,glyph:'action'},
+  path:{label:'Chemin droit',ipa:'[ʃəmɛ̃ dʁwa]',sub:'signe de chemin, hors de la portée',es:'trayectoria recta',side:null,glyph:'path'},
+  phrase:{label:'Liaison de phrasé',ipa:'[ljɛzɔ̃ də fʁaze]',sub:'relie des mouvements',es:'ligadura de fraseo',side:null,glyph:'phrase'},
+  repeat:{label:'Répétition identique',ipa:'[ʁepetisjɔ̃ idɑ̃tik]',sub:'refaire pareil',es:'repetición idéntica',side:null,glyph:'repeat',fixedH:27},
+  repeatSym:{label:'Répétition symétrique',ipa:'[ʁepetisjɔ̃ simetʁik]',sub:'refaire de l’autre côté',es:'repetición simétrica',side:null,glyph:'repeatSym',fixedH:27}
+});
+Object.assign(KEYS,{turnR:'R',turnL:'L',action:'A',path:'U',phrase:'V',repeat:'I',repeatSym:'Y'});
+paletteOrder.push(['Tours',['turnR','turnL']],['Chemin',['path']],['Traits',['action','phrase']],['Répétitions',['repeat','repeatSym']]);
+Object.assign(catTranslations,{'Tours':'Español : giros','Chemin':'Español : trayectoria','Traits':'Español : trazo de acción, ligadura','Répétitions':'Español : repeticiones'});
+signOpts.turn=0.25;
+const TURN_TXT={0.125:'⅛',0.25:'¼',0.5:'½',0.75:'¾',1:'1'};
+const INK27='#002654';
+
+// --- Dessin des nouveaux signes ---
+function drawGlyph(g,kind,w,h){
+  const cx=w/2,cy=h/2,line=(d,sw=2)=>el('path',{d,stroke:INK27,'stroke-width':sw,fill:'none','stroke-linecap':'round'},g);
+  if(kind==='action')line(`M${cx} 2V${h-2}`,2.4);
+  else if(kind==='path')line(`M1 1.5H${w-1}M${cx} 1.5V${h-1.5}M1 ${h-1.5}H${w-1}`,1.8);
+  else if(kind==='phrase')line(`M${w*0.75} 2Q${-w*0.15} ${cy} ${w*0.75} ${h-2}`,1.6);
+  else{
+    const sym=kind==='repeatSym',r=6;
+    (sym?[-1.6,1.6]:[0]).forEach(o=>line(`M${cx-r+o} ${cy+r+o}L${cx+r+o} ${cy-r+o}`,1.5));
+    el('circle',{cx:cx-5.5,cy:cy-5.5,r:1.7,fill:INK27},g);el('circle',{cx:cx+5.5,cy:cy+5.5,r:1.7,fill:INK27},g);
+  }
+  el('rect',{x:-3,y:-2,width:w+6,height:h+4,fill:'transparent'},g);
+}
+// Épingle de quantité de tour : la pointe montre le nouveau front (¼ à droite = pointe à droite).
+function drawTurnPin(g,w,h,dir,amount,level){
+  const cx=w/2,cy=h/2,ang=dir*amount*360,c=level==='low'?'white':INK27;
+  if(level!=='low')el('circle',{cx,cy,r:6.6,fill:'white'},g);
+  const pg=el('g',{transform:`translate(${cx} ${cy}) rotate(${ang})`},g);
+  el('line',{x1:0,y1:0,x2:0,y2:-6,stroke:c,'stroke-width':1.5,'stroke-linecap':'round'},pg);
+  el('circle',{cx:0,cy:1.2,r:2.2,fill:c},pg);
+}
+const _drawSignShape=drawSignShape;
+drawSignShape=function(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
+  const s=signs[key];
+  if(s.glyph){
+    const g=el('g',{transform:`translate(${x} ${y})`,class:'signGroup'},parent);drawGlyph(g,s.glyph,w,h,opts.side||'R');
+    if(playing)el('rect',{x:-6,y:-6,width:w+12,height:h+12,fill:'none',stroke:'#ED2939','stroke-width':3,'stroke-dasharray':'7 4'},g);
+    if(selected){el('rect',{x:-3,y:-3,width:w+6,height:h+6,fill:'none',stroke:'#0055A4','stroke-width':2,'stroke-dasharray':'5 4'},g);
+      if(!s.fixedH)el('rect',{x:w/2-5,y:-12,width:10,height:10,rx:2,fill:'#0055A4',class:'resizeHandle'},g)}
+    return g;
+  }
+  const g=_drawSignShape(parent,key,x,y,w,h,selected,playing,opts);
+  if(s.turn)drawTurnPin(g,w,h,s.turn,opts.turn??signOpts.turn,opts.level||'mid');
+  return g;
+};
+const _evOpts=evOpts;evOpts=ev=>({..._evOpts(ev),turn:ev.turn??0.25});
+mini=function(key){const svg=el('svg',{viewBox:'0 0 48 66',width:32,height:44});drawSignShape(svg,key,9,4,30,58,false,false,{level:signs[key].glyph?'mid':signOpts.level,turn:signOpts.turn});return svg};
+const _playLabel=playLabel;playLabel=function(ev){let t=_playLabel(ev);if(signs[ev.key].turn)t+=' — '+TURN_TXT[ev.turn??0.25]+' de tour';return t};
+const _addEvent=addEvent;
+addEvent=function(key,x,y){
+  _addEvent(key,x,y);
+  const ev=events.find(e=>e.id===selectedId),s=signs[key];if(!ev||ev.key!==key)return;
+  if(s.glyph){ev.level='mid';ev.flex=0;ev.hook='';ev.hold=0;ev.floor=0;if(s.fixedH){ev.h=s.fixedH;ev.bottom=clamp(ev.bottom,layout.top+ev.h,layout.bottom)}}
+  if(s.turn){ev.turn=signOpts.turn;ev.hook='';ev.floor=0}
+  drawAll();
+};
+const _setOpt=setOpt;
+setOpt=function(name,raw){
+  if(name!=='turn')return _setOpt(name,raw);
+  const val=Number(raw);signOpts.turn=val;const sel=events.find(e=>e.id===selectedId);
+  if(sel&&signs[sel.key].turn){snapshot();sel.turn=val;drawAll();status(playLabel(sel)+'.')}else refreshOptButtons();
+  refreshPaletteIcons();
+};
+const _refreshOptButtons=refreshOptButtons;
+refreshOptButtons=function(){
+  _refreshOptButtons();
+  const sel=events.find(e=>e.id===selectedId),t=String(sel&&sel.turn!=null?sel.turn:signOpts.turn);
+  document.querySelectorAll('#turnRow button').forEach(b=>b.classList.toggle('on',b.dataset.val===t));
+};
+// Icône du MP4 (canvas) pour les nouveaux signes.
+const _drawCanvasLabanIcon=drawCanvasLabanIcon;
+drawCanvasLabanIcon=function(ctx,key,x,y,w,h,selected=false){
+  const s=signs[key];if(!s||(!s.turn&&!s.glyph))return _drawCanvasLabanIcon(ctx,key,x,y,w,h,selected);
+  const sc=Math.min(w/40,h/78);ctx.save();ctx.translate(x+(w-40*sc)/2,y+(h-78*sc)/2);ctx.scale(sc,sc);
+  ctx.lineWidth=2.5/sc;ctx.strokeStyle='#0A2E68';ctx.fillStyle='white';ctx.lineCap='round';
+  const G={action:'M20 4V74',path:'M4 2H36M20 2V76M4 76H36',phrase:'M30 4Q2 39 30 74',repeat:'M12 51L28 27',repeatSym:'M9 49L25 25M15 53L31 29'};
+  if(s.turn){const p=new Path2D(s.path);ctx.fill(p);ctx.stroke(p)}else if(G[s.glyph])ctx.stroke(new Path2D(G[s.glyph]));else glyphParts(s.glyph,40,78,'R').forEach(p=>{const q=new Path2D(p.d);if(p.fill){ctx.fillStyle='#0A2E68';ctx.fill(q)}else ctx.stroke(q)});
+  if(s.glyph==='repeat'||s.glyph==='repeatSym'){ctx.fillStyle='#0A2E68';[[13,30],[27,48]].forEach(([a,b])=>{ctx.beginPath();ctx.arc(a,b,3,0,Math.PI*2);ctx.fill()})}
+  ctx.restore();
+  if(selected){ctx.save();ctx.strokeStyle='#0055A4';ctx.lineWidth=4;roundRectPath(ctx,x,y,w,h,12);ctx.stroke();ctx.restore()}
+};
+
+// --- Portée : fond translucide (le quadrillage se voit), double ligne de départ ---
+const _drawStaff=drawStaff;
+drawStaff=function(){
+  _drawStaff();
+  const bg=score.querySelector('rect');if(bg)bg.setAttribute('fill','rgba(255,253,248,.82)');
+  layout.axes.forEach(x=>{const S=layout.colStep;[0,4].forEach(o=>el('line',{x1:x-2*S,y1:layout.bottom+o,x2:x+2*S,y2:layout.bottom+o,stroke:INK27,'stroke-width':1.4},score))});
+};
+
+// --- Zoom (pincer, Ctrl+molette, menu) ---
+let zoom=1;
+function setZoom(z,ax,ay){
+  z=clamp(z,0.45,2.6);if(Math.abs(z-zoom)<0.001)return;
+  const r=scoreWrap.getBoundingClientRect();if(ax==null){ax=r.left+r.width/2;ay=r.top+r.height/2}
+  const P=score.createSVGPoint();P.x=ax;P.y=ay;const sp=P.matrixTransform(score.getScreenCTM().inverse());
+  zoom=z;score.setAttribute('width',layout.right*z);score.setAttribute('height',(layout.bottom+67)*z);
+  const q=sp.matrixTransform(score.getScreenCTM());scoreWrap.scrollLeft+=q.x-ax;scoreWrap.scrollTop+=q.y-ay;updatePop();
+}
+scrollToY=function(y){
+  if(!Number.isFinite(y))return;const P=score.createSVGPoint();P.x=0;P.y=y;const q=P.matrixTransform(score.getScreenCTM());const r=scoreWrap.getBoundingClientRect();
+  scoreWrap.scrollTo({top:Math.max(0,scoreWrap.scrollTop+(q.y-r.top)-r.height*0.55),behavior:'smooth'});
+};
+// PDF et MP4 : toujours à la taille 1, quel que soit le zoom de l’écran.
+const _cleanPartitionSvgMarkup=cleanPartitionSvgMarkup;
+cleanPartitionSvgMarkup=function(){
+  const w=score.getAttribute('width'),h=score.getAttribute('height');score.setAttribute('width',layout.right);score.setAttribute('height',layout.bottom+67);
+  try{return _cleanPartitionSvgMarkup.apply(this,arguments)}finally{score.setAttribute('width',w);score.setAttribute('height',h)}
+};
+scoreWrap.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
+
+// --- Gestes sur la partition ---
+// Toucher/cliquer = poser ; glisser = poser avec la durée tracée ; appui long sur un signe (doigt) = déplacer (rouge) ;
+// deux doigts = défiler et pincer pour zoomer ; hors de la portée, un doigt fait défiler. Souris sur un signe : comme v26.
+const ptrs=new Map();let gest=null,movingId=null;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),midOf=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+function removeGhost(){score.querySelectorAll('.placeGhost').forEach(n=>n.remove())}
+function startDrag(cx,cy,pid,ev,mode){
+  const P=score.createSVGPoint();P.x=cx;P.y=cy;const p=P.matrixTransform(score.getScreenCTM().inverse());
+  drag={mode,id:ev.id,offsetY:p.y-(ev.bottom-ev.h),offsetBottom:p.y-ev.bottom,before:JSON.stringify(events)};
+  cursor={axis:ev.axis,side:eventSide(ev),col:ev.col||0,y:Math.max(layout.top+layout.defaultH,ev.bottom-ev.h)};
+  try{score.setPointerCapture(pid)}catch(_){}drawAll();
+}
+function cancelGesture(){
+  if(!gest)return;
+  if(gest.timer)clearTimeout(gest.timer);
+  if(gest.type==='place')removeGhost();
+  if(drag){events=JSON.parse(drag.before);drag=null}
+  if(curStroke){strokes.pop();curStroke=null}
+  movingId=null;gest=null;drawAll();
+}
+function placeGeometry(e,g){
+  const P=score.createSVGPoint();P.x=e.clientX;P.y=e.clientY;const p=P.matrixTransform(score.getScreenCTM().inverse());
+  const s=signs[activeKey],y0=g.p0.y,y1=clamp(p.y,layout.top,layout.bottom);
+  if(s.special||s.fixedH)return {bottom:y0,h:null};
+  const bottom=snapY(Math.max(y0,y1)),h=clamp(bottom-snapY(Math.min(y0,y1)),QUARTER,layout.measureH*4);
+  return {bottom:clamp(bottom,layout.top+h,layout.bottom),h};
+}
+function drawGhost(e){
+  removeGhost();const {bottom,h}=placeGeometry(e,gest),s=signs[activeKey],x=gest.p0.x,axis=nearestAxis(x);
+  const hh=h??(s.fixedH||(s.special?18:layout.defaultH));
+  const ev={key:activeKey,axis,side:s.side||sideFromX(x,axis),col:s.special?3:colFromX(x,axis),w:s.special==='clap'?CLAP_W:layout.signW,h:hh,bottom};
+  const layer=el('g',{class:'placeGhost',opacity:.5,'pointer-events':'none'},score);
+  drawSignShape(layer,activeKey,xFor(ev),bottom-hh,ev.w,hh,false,false,{level:signOpts.level,side:eventSide(ev),turn:signOpts.turn});
+}
+scoreWrap.addEventListener('pointerdown',e=>{
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2&&e.pointerType!=='mouse'){
+    cancelGesture();const [a,b]=[...ptrs.values()];
+    gest={type:'pinch',d0:dist(a,b),z0:zoom,last:midOf(a,b)};e.stopPropagation();e.preventDefault();return;
+  }
+  if(ptrs.size>2||gest){e.stopPropagation();return}
+  if(drawMode)return; // trait à main levée (code v26)
+  const sg=e.target.closest&&e.target.closest('.signGroup');
+  if(sg&&!sg.closest('.placeGhost')){
+    if(e.pointerType==='mouse')return; // souris : glisser déplace tout de suite (code v26)
+    e.stopPropagation();e.preventDefault();
+    const ev=events.find(v=>v.id===sg.dataset.id);if(!ev)return;
+    const onHandle=e.target.classList.contains('resizeHandle')&&selectedId===ev.id;
+    selectedId=ev.id;
+    if(onHandle){startDrag(e.clientX,e.clientY,e.pointerId,ev,'resize');return}
+    const cx=e.clientX,cy=e.clientY,pid=e.pointerId;
+    try{scoreWrap.setPointerCapture(pid)}catch(_){} // le signe est redessiné : on garde le doigt sur le conteneur
+    gest={type:'press',pid,x:cx,y:cy,sl:scoreWrap.scrollLeft,st:scoreWrap.scrollTop,
+      timer:setTimeout(()=>{if(!gest||gest.type!=='press')return;gest.type='moving';movingId=ev.id;startDrag(cx,cy,pid,ev,'move');try{navigator.userActivation?.hasBeenActive&&navigator.vibrate&&navigator.vibrate(15)}catch(_){}status('Déplacer : '+playLabel(ev))},420)};
+    drawAll();return;
+  }
+  e.stopPropagation();e.preventDefault();
+  const P=score.createSVGPoint();P.x=e.clientX;P.y=e.clientY;const p=P.matrixTransform(score.getScreenCTM().inverse());
+  const inStaff=e.target.closest('#score')&&p.x>=layout.left&&p.x<=layout.staffRight&&p.y>=layout.top&&p.y<=layout.bottom;
+  gest=inStaff&&!playTimer?{type:'place',pid:e.pointerId,x:e.clientX,y:e.clientY,p0:p,moved:false}
+                          :{type:'pan',pid:e.pointerId,x:e.clientX,y:e.clientY,sl:scoreWrap.scrollLeft,st:scoreWrap.scrollTop,moved:false};
+  try{scoreWrap.setPointerCapture(e.pointerId)}catch(_){}
+},true);
+scoreWrap.addEventListener('pointermove',e=>{
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(!gest)return;
+  if(gest.type==='pinch'){
+    e.stopPropagation();const v=[...ptrs.values()];if(v.length<2)return;const m=midOf(v[0],v[1]);
+    scoreWrap.scrollLeft-=m.x-gest.last.x;scoreWrap.scrollTop-=m.y-gest.last.y;gest.last=m;
+    setZoom(gest.z0*dist(v[0],v[1])/gest.d0,m.x,m.y);return;
+  }
+  if(gest.type==='idle'){e.stopPropagation();return}
+  if(e.pointerId!==gest.pid)return;
+  const far=Math.hypot(e.clientX-gest.x,e.clientY-gest.y)>8;
+  if(gest.type==='press'&&far){clearTimeout(gest.timer);gest.type='pan'}
+  if(gest.type==='pan'){e.stopPropagation();if(far)gest.moved=true;scoreWrap.scrollLeft=gest.sl-(e.clientX-gest.x);scoreWrap.scrollTop=gest.st-(e.clientY-gest.y);return}
+  if(gest.type==='place'){e.stopPropagation();if(far)gest.moved=true;if(gest.moved)drawGhost(e);return}
+  // 'moving' : le code v26 (score pointermove) déplace le signe.
+},true);
+function endPointer(e,cancel){
+  ptrs.delete(e.pointerId);
+  if(!gest)return;
+  if(gest.type==='pinch'){e.stopPropagation();if(ptrs.size<2)gest=ptrs.size?{type:'idle'}:null;return}
+  if(gest.type==='idle'){e.stopPropagation();if(!ptrs.size)gest=null;return}
+  if(e.pointerId!==gest.pid)return;
+  const g=gest;gest=null;
+  if(g.type==='place'){
+    e.stopPropagation();removeGhost();if(cancel||playTimer)return;
+    if(!g.moved){addEvent(activeKey,g.p0.x,g.p0.y);return}
+    const {bottom,h}=placeGeometry(e,g);
+    addEvent(activeKey,g.p0.x,bottom);
+    const ev=events.find(v=>v.id===selectedId);
+    if(ev&&h){ev.h=h;ev.bottom=bottom;cursor.y=Math.max(layout.top+layout.defaultH,ev.bottom-ev.h);drawAll()}
+    return;
+  }
+  if(g.type==='pan'){e.stopPropagation();if(!g.moved&&!cancel&&selectedId){selectedId=null;drawAll()}return}
+  if(g.type==='press'){e.stopPropagation();clearTimeout(g.timer);return}
+  if(g.type==='moving'){movingId=null;setTimeout(drawAll,0)} // le code v26 enregistre l’annulation et lâche le signe
+}
+scoreWrap.addEventListener('pointerup',e=>endPointer(e,false),true);
+scoreWrap.addEventListener('pointercancel',e=>endPointer(e,true),true);
+
+// --- Fenêtre du signe sélectionné ---
+const sheet=$id('sheet'),pop=$id('signPop'),popName=$id('popName');
+function selEvent(){return events.find(e=>e.id===selectedId)}
+function updatePop(){
+  const ev=selEvent();
+  if(!ev||playTimer||drag||(gest&&gest.type==='moving')){pop.classList.remove('open');return}
+  const s=signs[ev.key],plain=!s.special&&!s.glyph;
+  popName.innerHTML=`${s.label}<span class="ipa">${s.ipa||''}</span>`;popName.title='Español: '+s.es;
+  pop.querySelectorAll('.optRow').forEach(row=>{
+    const o=row.querySelector('[data-opt]').dataset.opt;
+    row.style.display=o==='turn'?(s.turn?'':'none'):(!plain||(s.turn&&(o==='hook'||o==='floor')))?'none':'';
+  });
+  const fixed=!!(s.special||s.fixedH);$id('popShorter').disabled=fixed;$id('popLonger').disabled=fixed;
+  pop.classList.add('open');
+  const g=score.querySelector(`.signGroup[data-id="${ev.id}"]`);
+  if(window.innerWidth<=900){
+    pop.style.left='';pop.style.top='';
+    // téléphone : la fenêtre se met dans la moitié de l’écran où n’est pas le signe
+    if(g){const r=g.getBoundingClientRect(),S=sheet.getBoundingClientRect();pop.classList.toggle('top',(r.top+r.bottom)/2>S.top+S.height/2)}
+    return;
+  }
+  if(!g)return;
+  const r=g.getBoundingClientRect(),S=sheet.getBoundingClientRect();
+  let left=r.right-S.left+16;if(left+pop.offsetWidth>S.width-8)left=r.left-S.left-16-pop.offsetWidth;
+  pop.style.left=Math.max(8,left)+'px';pop.style.top=clamp(r.top-S.top-8,8,Math.max(8,S.height-pop.offsetHeight-8))+'px';
+}
+function resizeSel(d){
+  const ev=selEvent();if(!ev||signs[ev.key].special||signs[ev.key].fixedH)return;
+  snapshot();ev.h=clamp(ev.h+d,QUARTER,layout.measureH*4);ev.bottom=clamp(ev.bottom,layout.top+ev.h,layout.bottom);drawAll();
+  status(playLabel(ev)+' — durée '+fmtTime(ev.h/layout.measureH)+' mesure');
+}
+$id('popShorter').onclick=()=>resizeSel(-QUARTER);
+$id('popLonger').onclick=()=>resizeSel(QUARTER);
+$id('popDelete').onclick=()=>$id('delBtn').click();
+let popRaf=0;scoreWrap.addEventListener('scroll',()=>{cancelAnimationFrame(popRaf);popRaf=requestAnimationFrame(updatePop)});
+window.addEventListener('resize',()=>updatePop());
+
+// --- Retourner (miroir gauche/droite) ---
+const FLIP={rdForward:'lgForward',lgForward:'rdForward',rdBack:'lgBack',lgBack:'rdBack',rdSide:'lgSide',lgSide:'rdSide',rdDiagF:'lgDiagF',lgDiagF:'rdDiagF',rdDiagB:'lgDiagB',lgDiagB:'rdDiagB',turnR:'turnL',turnL:'turnR'};
+function flipSelected(){
+  const ev=selEvent();if(!ev){status('Sélectionne un signe à retourner.');return}
+  snapshot();const k=FLIP[ev.key];
+  if(k){ev.key=k;if(signs[k].side)ev.side=signs[k].side}else if(!signs[ev.key].side)ev.side=eventSide(ev)==='L'?'R':'L';
+  drawAll();status('Retourné : '+playLabel(ev));
+}
+$id('flipBtn').onclick=flipSelected;
+
+// --- Colonne des signes ---
+const palPop=$id('palettePop'),palFoot=$id('palFoot');
+function setPalette(open){palPop.classList.toggle('open',open);sheet.classList.toggle('palOpen',open);$id('signsBtn').classList.toggle('on',open);setTimeout(updatePop,0)}
+$id('signsBtn').onclick=()=>setPalette(!palPop.classList.contains('open'));
+function updatePalFoot(){
+  const s=signs[activeKey],L=signOpts.level;
+  palFoot.innerHTML=`<div>${s.label} <span class="fk">${KEYS[activeKey]||''}</span></div><span class="ipa">${s.ipa||''}</span><div class="es">${s.es}</div>`+
+    `<div class="lvl" title="Niveau des prochains signes — Español: nivel de los próximos signos">${[['high','Haut'],['mid','Milieu'],['low','Bas']].map(([v,t])=>`<button data-lv="${v}" class="${L===v?'on':''}">${t}</button>`).join('')}</div>`;
+  palFoot.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{signOpts.level=b.dataset.lv;refreshPaletteIcons();updatePalFoot();status('Niveau des prochains signes : '+LEVELS[b.dataset.lv].label+'.')});
+}
+const _setActive=setActive;setActive=function(key){_setActive(key);updatePalFoot()};
+const _paletteTap=paletteTap;paletteTap=function(key){_paletteTap(key);if(window.innerWidth<1100)setPalette(false)};
+
+// --- Menu Outils, aide, nouveau ---
+const toolsMenu=$id('toolsMenu'),helpPop=$id('helpPop');
+function closeMenus(){toolsMenu.classList.remove('open');$id('toolsBtn').classList.remove('on')}
+$id('toolsBtn').onclick=e=>{
+  e.stopPropagation();if(toolsMenu.classList.contains('open')){closeMenus();return}
+  const r=e.currentTarget.getBoundingClientRect();toolsMenu.classList.add('open');$id('toolsBtn').classList.add('on');
+  toolsMenu.style.left=Math.max(6,Math.min(r.left,window.innerWidth-toolsMenu.offsetWidth-6))+'px';toolsMenu.style.top=(r.bottom+6)+'px';
+};
+toolsMenu.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(closeMenus,0)});
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#toolsMenu,#toolsBtn'))closeMenus();
+  if(!e.target.closest('#helpPop,#helpBtn'))helpPop.classList.remove('open');
+});
+$id('gridBtn').classList.add('on');
+$id('gridBtn').onclick=()=>{sheet.classList.toggle('grid');$id('gridBtn').classList.toggle('on',sheet.classList.contains('grid'))};
+$id('zoomInBtn').onclick=()=>setZoom(zoom*1.2);
+$id('zoomOutBtn').onclick=()=>setZoom(zoom/1.2);
+helpPop.innerHTML=`<h3>Touches <span style="color:#58AEDD;font-weight:700">· Español: teclas</span></h3><table>
+<tr><td>5 8 2 4 6</td><td>sur place, avant, arrière, côtés</td></tr>
+<tr><td>7 9 1 3 · 0</td><td>diagonales · toucher sans poids</td></tr>
+<tr><td>R · L</td><td>tour à droite · à gauche</td></tr>
+<tr><td>A · U · V</td><td>trait d’action · chemin droit · liaison</td></tr>
+<tr><td>I · Y</td><td>répétition identique · symétrique</td></tr>
+<tr><td>P · K</td><td>frapper · claquer des doigts</td></tr>
+<tr><td>H M B</td><td>niveau haut, milieu, bas</td></tr>
+<tr><td>X C S O</td><td>flexion, contact, sol, maintien</td></tr>
+<tr><td>F · D</td><td>retourner · dessin à main levée</td></tr>
+<tr><td>Tab · flèches</td><td>personne · curseur ou signe choisi</td></tr>
+<tr><td>Espace</td><td>lecture / pause</td></tr>
+<tr><td>Ctrl+Z / Y / D</td><td>annuler, rétablir, dupliquer</td></tr>
+<tr><td>Suppr · Échap</td><td>supprimer · désélectionner</td></tr>
+</table><h3 style="margin-top:10px">Souris et doigts</h3><table>
+<tr><td>toucher</td><td>poser le signe choisi</td></tr>
+<tr><td>glisser</td><td>poser avec sa durée</td></tr>
+<tr><td>appui long</td><td>déplacer un signe (doigt)</td></tr>
+<tr><td>2 doigts</td><td>défiler · pincer = zoom</td></tr>
+<tr><td>Ctrl+molette</td><td>zoom</td></tr></table>`;
+$id('helpBtn').onclick=()=>helpPop.classList.toggle('open');
+$id('newBtn').onclick=()=>{
+  if(events.length&&!confirm('Nouvelle partition ? La partition actuelle sera effacée (Ctrl+Z pour revenir).'))return;
+  if(playTimer||playPaused)stopPlay();
+  snapshot();events=[];extraPeopleEvents=[];selectedId=null;cursor={axis:0,side:'R',col:0,y:layout.bottom};plan=defaultPlan();buildPlanCtl();drawAll();
+  scoreWrap.scrollTop=scoreWrap.scrollHeight;status('Nouvelle partition.');
+};
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k==='escape'){closeMenus();helpPop.classList.remove('open');return}
+  const map={r:'turnR',l:'turnL',a:'action',u:'path',v:'phrase',i:'repeat',y:'repeatSym'};
+  if(map[k]){e.preventDefault();placeKey(map[k]);return}
+  if(k==='f'){e.preventDefault();flipSelected()}
+});
+
+// --- Plan du lieu : les danseurs font les pas de la partition ---
+// Comme chez Guest (p. 456) : haut du plan = public, bas = fond de la salle ; côté jardin à gauche, cour à droite.
+// Épingles (manuel LabanWriter) : blanche = femme, noire = homme ; la pointe montre le front.
+const planSvg=$id('plan'),planCard=$id('planCard');
+const PCOL=['#0055A4','#ED2939'],STEP_LEN=9;
+function defaultPlan(){return {public:'haut',people:[{x:35,y:38,a:0,pin:'white'},{x:65,y:38,a:0,pin:'black'}]}}
+function normalizePlan(p){const d=defaultPlan();if(!p||!Array.isArray(p.people))return d;
+  // Anciens plans (public en bas) : la salle tourne d’un demi-tour, les danseurs gardent le même sens.
+  const old=p.public!=='haut';
+  return {public:'haut',people:d.people.map((q,i)=>{const s=p.people[i]||{};let x=clamp(Number(s.x)||q.x,2,98),y=clamp(Number(s.y)||q.y,2,98),a=Number.isFinite(Number(s.a))?Number(s.a):q.a;
+    if(old&&p.people[i]){x=100-x;y=100-y;a=(a+180)%360}
+    return {x,y,a,pin:s.pin==='black'?'black':s.pin==='white'?'white':q.pin}})}}
+let plan=defaultPlan(),planAnim=null;
+// [avant, droite] par rapport au front du danseur (libellés v25 des diagonales).
+const DIRV={rdForward:[1,0],lgForward:[1,0],rdBack:[-1,0],lgBack:[-1,0],rdSide:[0,1],lgSide:[0,-1],
+  rdDiagF:[.7071,-.7071],lgDiagF:[.7071,.7071],rdDiagB:[-.7071,-.7071],lgDiagB:[-.7071,.7071]};
+function planMoves(person){
+  return events.filter(ev=>ev.axis===person&&(ev.col||0)===0&&(DIRV[ev.key]||signs[ev.key].turn))
+    .map(ev=>({ev,t0:timeFromY(ev.bottom),t1:timeFromY(ev.bottom-ev.h)})).sort((a,b)=>a.t0-b.t0);
+}
+function stateAt(person,T){
+  const P=plan.people[person];let x=P.x,y=P.y,a=P.a;
+  for(const m of planMoves(person)){
+    if(T<=m.t0)break;const f=clamp((T-m.t0)/Math.max(0.001,m.t1-m.t0),0,1),s=signs[m.ev.key];
+    if(s.turn)a+=s.turn*(m.ev.turn??0.25)*360*f;
+    else{const d=DIRV[m.ev.key],r=a*Math.PI/180;x+=(d[0]*Math.sin(r)+d[1]*Math.cos(r))*STEP_LEN*f;y+=(-d[0]*Math.cos(r)+d[1]*Math.sin(r))*STEP_LEN*f}
+    x=clamp(x,2,98);y=clamp(y,2,98);
+  }
+  return {x,y,a};
+}
+function planTime(){
+  if(planAnim)return planAnim.T;
+  const ev=selEvent();if(ev)return timeFromY(ev.bottom-ev.h);
+  return timeFromY(cursor.y);
+}
+function drawPlan(T=planTime()){
+  if(!planSvg||planCard.hidden)return;
+  clear(planSvg);
+  el('rect',{x:0,y:0,width:100,height:100,rx:3,fill:'#FFFDF8',stroke:INK27,'stroke-width':.8},planSvg);
+  for(let i=1;i<8;i++){el('line',{x1:i*12.5,y1:0,x2:i*12.5,y2:100,stroke:'rgba(0,85,164,.08)','stroke-width':.4},planSvg);el('line',{x1:0,y1:i*12.5,x2:100,y2:i*12.5,stroke:'rgba(0,85,164,.08)','stroke-width':.4},planSvg)}
+  const pub=el('text',{x:50,y:-5,'font-size':5.4,'font-weight':800,'text-anchor':'middle',fill:'#68707C'},planSvg);pub.textContent='public';el('title',{},pub).textContent='Español: público';
+  el('line',{x1:20,y1:-2.5,x2:80,y2:-2.5,stroke:'#68707C','stroke-width':.6,'stroke-dasharray':'1.5 1.5'},planSvg);
+  const tEnd=Math.max(1,...events.map(ev=>timeFromY(ev.bottom-ev.h)));
+  const people=new Set(events.map(ev=>ev.axis));
+  plan.people.forEach((P,i)=>{
+    if(people.size&&!people.has(i))return;
+    const pts=[];for(let t=1;t<=tEnd+0.001;t+=0.05){const s=stateAt(i,t);pts.push(s.x.toFixed(2)+','+s.y.toFixed(2))}
+    if(pts.length>1)el('polyline',{points:pts.join(' '),fill:'none',stroke:PCOL[i],'stroke-width':.7,'stroke-dasharray':'1.6 1.3',opacity:.8},planSvg);
+    el('circle',{cx:P.x,cy:P.y,r:1.3,fill:'none',stroke:PCOL[i],'stroke-width':.5},planSvg);
+    const s=stateAt(i,T),g=el('g',{transform:`translate(${s.x.toFixed(2)} ${s.y.toFixed(2)})`,class:'planPin','data-p':i,style:'cursor:grab'},planSvg);
+    const rg=el('g',{transform:`rotate(${s.a.toFixed(1)})`},g);
+    el('line',{x1:0,y1:-3,x2:0,y2:-8.5,stroke:INK27,'stroke-width':1.2,'stroke-linecap':'round'},rg);
+    el('circle',{r:3.3,fill:P.pin==='black'?INK27:'white',stroke:INK27,'stroke-width':.9},g);
+    const tx=el('text',{y:1.35,'font-size':3.8,'font-weight':900,'text-anchor':'middle',fill:P.pin==='black'?'white':INK27,'pointer-events':'none'},g);tx.textContent=i+1;
+    el('title',{},g).textContent=`Personne ${i+1} — glisser : place de départ ; toucher : tourner le départ de 45° — Español: arrastrar = lugar de inicio`;
+    el('circle',{r:6,fill:'transparent'},g);
+  });
+  const tl=$id('planTime');if(tl)tl.textContent='temps '+fmtTime(T);
+  if(window.LABAN)window.LABAN.plan={temps:T,personnes:plan.people.map((_,i)=>stateAt(i,T)),depart:plan.people};
+}
+function buildPlanCtl(){
+  const c=$id('planCtl');c.innerHTML='';
+  plan.people.forEach((P,i)=>{
+    const d=document.createElement('span');d.className='pp';
+    d.innerHTML=`<b style="color:${PCOL[i]}">P${i+1}</b><button data-a="pin" title="Épingle blanche (femme) / noire (homme) — Español: alfiler blanco (mujer) / negro (hombre)">${P.pin==='black'?'●':'○'}</button><button data-a="l" title="Tourner le départ à gauche — Español: girar el inicio a la izquierda">↺</button><button data-a="r" title="Tourner le départ à droite — Español: girar el inicio a la derecha">↻</button>`;
+    d.querySelector('[data-a=pin]').onclick=()=>{P.pin=P.pin==='black'?'white':'black';buildPlanCtl();drawPlan()};
+    d.querySelector('[data-a=l]').onclick=()=>{P.a=(P.a+315)%360;drawPlan()};
+    d.querySelector('[data-a=r]').onclick=()=>{P.a=(P.a+45)%360;drawPlan()};
+    c.appendChild(d);
+  });
+  const t=document.createElement('span');t.id='planTime';c.appendChild(t);
+}
+let pinDrag=null;
+planSvg.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.planPin');if(!g)return;e.preventDefault();
+  const i=Number(g.dataset.p),P=plan.people[i];pinDrag={i,x:e.clientX,y:e.clientY,ox:P.x,oy:P.y,moved:false};
+  try{planSvg.setPointerCapture(e.pointerId)}catch(_){}
+});
+planSvg.addEventListener('pointermove',e=>{
+  if(!pinDrag)return;const m=planSvg.getScreenCTM(),k=1/m.a;
+  if(Math.hypot(e.clientX-pinDrag.x,e.clientY-pinDrag.y)>4)pinDrag.moved=true;
+  const P=plan.people[pinDrag.i];P.x=clamp(pinDrag.ox+(e.clientX-pinDrag.x)*k,2,98);P.y=clamp(pinDrag.oy+(e.clientY-pinDrag.y)*k,2,98);drawPlan();
+});
+planSvg.addEventListener('pointerup',()=>{if(pinDrag&&!pinDrag.moved){const P=plan.people[pinDrag.i];P.a=(P.a+45)%360;drawPlan()}pinDrag=null});
+planSvg.addEventListener('pointercancel',()=>{pinDrag=null});
+$id('planFold').onclick=()=>{planCard.classList.toggle('closed');$id('planFold').textContent=planCard.classList.contains('closed')?'+':'–'};
+$id('planBtn').onclick=()=>{planCard.hidden=!planCard.hidden;sheet.classList.toggle('planOpen',!planCard.hidden);$id('planBtn').classList.toggle('on',!planCard.hidden);drawPlan()};
+$id('planBtn').classList.add('on');
+// Lecture : les épingles avancent pendant la durée de chaque signe.
+function animatePlan(){
+  if(!planAnim)return;const k=Math.min(1,(performance.now()-planAnim.start)/planAnim.dur);
+  planAnim.T=planAnim.from+(planAnim.to-planAnim.from)*k;drawPlan(planAnim.T);
+  if(k<1)requestAnimationFrame(animatePlan);
+}
+const _runNextStep=runNextStep;
+runNextStep=function(groups){
+  _runNextStep(groups);
+  if(playY===null){planAnim=null;drawPlan();return}
+  const g=groups[playIndex];if(!g)return;
+  planAnim={from:timeFromY(g.bottom),to:Math.max(...g.events.map(ev=>timeFromY(ev.bottom-ev.h))),start:performance.now(),dur:currentInterval()*0.95,T:timeFromY(g.bottom)};
+  requestAnimationFrame(animatePlan);
+};
+const _stopPlay=stopPlay;stopPlay=function(){planAnim=null;_stopPlay()};
+
+// --- JSON v27 : les signes (format v26 inchangé) + le plan du lieu ---
+$id('saveBtn').onclick=()=>{const blob=new Blob([JSON.stringify({format:'portee-laban-v27',events,idSeq,extraPeopleEvents,plan,musique:music},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='partition_laban_fle_trad.json';a.click();URL.revokeObjectURL(a.href)};
+const _loadPartitionData=loadPartitionData;loadPartitionData=function(data){plan=normalizePlan(data&&data.plan);buildPlanCtl();_loadPartitionData(data)};
+
+// --- drawAll : ajoute le signe déplacé (rouge), la fenêtre du signe et le plan ---
+const _drawAll=drawAll;
+drawAll=function(){
+  _drawAll();
+  if(movingId){const g=score.querySelector(`.signGroup[data-id="${movingId}"]`);if(g){const b=g.getBBox();el('rect',{x:b.x-3,y:b.y-3,width:b.width+6,height:b.height+6,fill:'rgba(237,41,57,.08)',stroke:'#ED2939','stroke-width':2.2,rx:3},g)}}
+  updatePop();drawPlan();
+};
+
+// --- Démarrage selon l’écran ---
+buildPlanCtl();
+if(window.innerWidth<1100)setPalette(false);else $id('signsBtn').classList.add('on');
+if(window.innerWidth<=900){planCard.classList.add('closed');$id('planFold').textContent='+'}
+{const w=scoreWrap.clientWidth-16;if(w>0&&w<layout.right)setZoom(Math.max(0.55,w/layout.right))}
+
+
+/* ===== v27b : signes du glossaire d’Ann Hutchinson Guest (Labanotation, p. 450-460) =====
+   Articulations (p. 451) : bras = traits obliques, jambes = traits horizontaux ; 1 épaule/hanche … 5 doigts/orteils ;
+   côté gauche de l’axe = signe gauche, côté droit = signe droit.
+   Zones du corps, chemins circulaires, accents et dynamiques, caret et maintiens,
+   annulation « retour à la normale », étirement 1-2 degrés, ad libitum. */
+const circPath=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`;
+const JOINTS={shoulder:[1,'arm'],elbow:[2,'arm'],wrist:[3,'arm'],hand:[4,'arm'],fingers:[5,'arm'],hip:[1,'leg'],knee:[2,'leg'],ankle:[3,'leg'],foot:[4,'leg'],toes:[5,'leg']};
+function glyphParts(kind,w,h,side){
+  const cx=w/2,cy=h/2,d=side==='L'?-1:1,P=[],S=(p,sw=1.6)=>P.push({d:p,sw}),F=p=>P.push({d:p,fill:1,sw:1});
+  if(JOINTS[kind]){
+    const [n,limb]=JOINTS[kind],x=cx-d*3,top=2,step=4.2,bot=Math.min(h-1,top+n*step+5);S(`M${x} ${top}V${bot}`,1.7);
+    for(let i=0;i<n;i++){const y=top+i*step;S(limb==='arm'?`M${x} ${y}L${x+d*6} ${y+3.5}`:`M${x} ${y}H${x+d*6.5}`,1.5)}
+    return P;
+  }
+  const box=()=>{const s=Math.min(w,h)-2,x=(w-s)/2,y=(h-s)/2;S(`M${x} ${y}h${s}v${s}h${-s}Z`,1.5);return {x,y,s}};
+  switch(kind){
+    case 'head':{const b=box();S(`M${b.x+b.s*0.68} ${b.y+b.s*0.3}A${b.s*0.24} ${b.s*0.24} 0 1 0 ${b.x+b.s*0.68} ${b.y+b.s*0.7}`,1.4);break}
+    case 'chest':{box();S(circPath(cx,cy,4.6),1.4);break}
+    case 'waist':{const b=box(),m=b.s*0.22;S(`M${b.x+m} ${b.y+m}L${b.x+b.s-m} ${b.y+b.s-m}M${b.x+b.s-m} ${b.y+m}L${b.x+m} ${b.y+b.s-m}`,1.4);break}
+    case 'pelvis':{box();F(circPath(cx,cy,4.6));break}
+    case 'torso':{S(`M2 1H${w-2}V${h-1}H2Z`,1.5);S(circPath(cx,h*0.3,4.2),1.4);F(circPath(cx,h*0.7,4.2));break}
+    case 'circL':case 'circR':{const k=kind==='circL'?-1:1;S(`M${cx} 6V${h-6}`,1.8);S(`M${cx+k*6} 1L${cx} 6M${cx} ${h-6}L${cx+k*6} ${h-1}`,1.6);break}
+    case 'accentSlight':S(`M${cx-3.5} 1L${cx+3.5} 1L${cx} ${h-1}Z`,1.4);break;
+    case 'accentStrong':F(`M${cx-3.5} 1L${cx+3.5} 1L${cx} ${h-1}Z`);break;
+    case 'dynStrong':case 'dynGentle':S(`M2.5 ${h-2}Q${cx} ${-h*0.55} ${w-2} ${h-2}`,1.5);
+      (kind==='dynStrong'?F:p=>S(p,1.2))(circPath(3,h-3,2.2));break;
+    case 'dynRelaxed':case 'dynLimp':S(`M2.5 2Q${cx} ${h*1.55} ${w-2} 2`,1.5);
+      (kind==='dynLimp'?F:p=>S(p,1.2))(circPath(3,3,2.2));break;
+    case 'caret':S(`M${cx+d*4} 1L${cx-d*4} ${cy}L${cx+d*4} ${h-1}`,1.6);break;
+    case 'spaceHold':case 'spotHold':S(`M${cx} 1L${cx+5.5} ${cy}L${cx} ${h-1}L${cx-5.5} ${cy}Z`,1.4);if(kind==='spotHold')F(circPath(cx,cy,1.5));break;
+    case 'backNormal':S(circPath(cx,cy,Math.min(5,cy-1)),1.4);F(circPath(cx,cy,1.5));break;
+    case 'stretch1':case 'stretch2':S(`M${cx-4} 1V${h-1}L${cx+4} 1V${h-1}`,1.5);if(kind==='stretch2')F(circPath(cx-1.2,4,1.2));break;
+    case 'adlib':{let p=`M${cx} 1`;for(let y=1;y<h-1;y+=1.5)p+=`L${(cx+3*Math.sin((y-1)/4)).toFixed(2)} ${y.toFixed(2)}`;S(p,1.5);break}
+  }
+  return P;
+}
+const _drawGlyphV27=drawGlyph;
+drawGlyph=function(g,kind,w,h,side){
+  const parts=glyphParts(kind,w,h,side);
+  if(!parts.length)return _drawGlyphV27(g,kind,w,h);
+  parts.forEach(p=>el('path',{d:p.d,fill:p.fill?INK27:'none',stroke:INK27,'stroke-width':p.sw,'stroke-linecap':'round','stroke-linejoin':'round'},g));
+  el('rect',{x:-3,y:-2,width:w+6,height:h+4,fill:'transparent'},g);
+};
+const G27=(label,ipa,es,kind,fixedH,extra={})=>({label,ipa,es,sub:'',side:null,glyph:kind,fixedH,...extra});
+Object.assign(signs,{
+  shoulder:G27('Épaule','[epol]','hombro','shoulder',27,{sided:'f'}),
+  elbow:G27('Coude','[kud]','codo','elbow',27,{sided:'m'}),
+  wrist:G27('Poignet','[pwaɲɛ]','muñeca','wrist',27,{sided:'m'}),
+  hand:G27('Main','[mɛ̃]','mano','hand',27,{sided:'f'}),
+  fingers:G27('Doigts','[dwa]','dedos','fingers',27,{sided:'mp'}),
+  hip:G27('Hanche','[ɑ̃ʃ]','cadera','hip',27,{sided:'f'}),
+  knee:G27('Genou','[ʒənu]','rodilla','knee',27,{sided:'m'}),
+  ankle:G27('Cheville','[ʃəvij]','tobillo','ankle',27,{sided:'f'}),
+  foot:G27('Pied','[pje]','pie','foot',27,{sided:'m'}),
+  toes:G27('Orteils','[ɔʁtɛj]','dedos del pie','toes',27,{sided:'mp'}),
+  head:G27('Tête','[tɛt]','cabeza','head',22),
+  chest:G27('Poitrine','[pwatʁin]','pecho (caja torácica)','chest',22),
+  waist:G27('Taille','[taj]','cintura','waist',22),
+  pelvis:G27('Bassin','[basɛ̃]','pelvis','pelvis',22),
+  torso:G27('Torse entier','[tɔʁs ɑ̃tje]','torso entero','torso',34),
+  circL:G27('Chemin circulaire à gauche','[ʃəmɛ̃ siʁkylɛʁ a ɡoʃ]','trayectoria circular a la izquierda','circL',0),
+  circR:G27('Chemin circulaire à droite','[ʃəmɛ̃ siʁkylɛʁ a dʁwat]','trayectoria circular a la derecha','circR',0),
+  accentSlight:G27('Accent léger','[aksɑ̃ leʒe]','acento ligero','accentSlight',12),
+  accentStrong:G27('Accent fort','[aksɑ̃ fɔʁ]','acento fuerte','accentStrong',12),
+  dynStrong:G27('Énergie forte','[enɛʁʒi fɔʁt]','energía fuerte','dynStrong',12),
+  dynGentle:G27('Énergie douce','[enɛʁʒi dus]','energía suave','dynGentle',12),
+  dynRelaxed:G27('Détendu','[detɑ̃dy]','relajado','dynRelaxed',12),
+  dynLimp:G27('Mou','[mu]','flojo','dynLimp',12),
+  caret:G27('Caret : même place','[kaʁɛ mɛm plas]','signo caret: el mismo lugar','caret',14,{sided:'none'}),
+  spaceHold:G27('Maintien dans l’espace','[mɛ̃tjɛ̃ dɑ̃ lɛspas]','mantener en el espacio','spaceHold',14),
+  spotHold:G27('Maintien sur place','[mɛ̃tjɛ̃ syʁ plas]','mantener el lugar','spotHold',14),
+  backNormal:G27('Retour à la normale','[ʁətuʁ a la nɔʁmal]','volver a lo normal','backNormal',12),
+  stretch1:G27('Étiré','[etiʁe]','estirado','stretch1',14),
+  stretch2:G27('Très étiré','[tʁɛz‿etiʁe]','muy estirado','stretch2',14),
+  adlib:G27('Ad libitum (au choix)','[ad libitɔm]','ad libitum, a elección','adlib',0)
+});
+Object.values(signs).forEach(s=>{if(s.fixedH===0)delete s.fixedH});
+paletteOrder.find(([c])=>c==='Chemin')[1].push('circL','circR');
+paletteOrder.push(['Articulations',['shoulder','elbow','wrist','hand','fingers','hip','knee','ankle','foot','toes']],
+  ['Zones du corps',['head','chest','waist','pelvis','torso']],
+  ['Accents et énergie',['accentSlight','accentStrong','dynStrong','dynGentle','dynRelaxed','dynLimp']],
+  ['Maintiens',['caret','spaceHold','spotHold','backNormal']],
+  ['Étirement',['stretch1','stretch2']],
+  ['Au choix',['adlib']]);
+Object.assign(catTranslations,{'Articulations':'Español : articulaciones','Zones du corps':'Español : zonas del cuerpo','Accents et énergie':'Español : acentos y energía','Maintiens':'Español : retenciones, anulación','Étirement':'Español : estiramiento','Au choix':'Español : ad libitum'});
+function sideWord(ev){const g=signs[ev.key].sided,L=eventSide(ev)==='L';if(!g||g==='none')return '';
+  return ' '+(L?(g.endsWith('p')?'gauches':'gauche'):({m:'droit',f:'droite',mp:'droits',fp:'droites'}[g]))}
+const _playLabelB=playLabel;playLabel=function(ev){const t=_playLabelB(ev),w=sideWord(ev);return w?t.replace(signs[ev.key].label,signs[ev.key].label+w):t};
+mini=function(key){const s=signs[key],svg=el('svg',{viewBox:'0 0 48 66',width:32,height:44});
+  const h=s.fixedH?Math.min(58,s.fixedH*1.7):58,w=s.fixedH&&s.fixedH<20?Math.min(30,h*1.6):30;
+  drawSignShape(svg,key,24-w/2,33-h/2,w,h,false,false,{level:s.glyph?'mid':signOpts.level,turn:signOpts.turn});return svg};
+
+/* ===== Légende : tous les signes de la palette, par famille, avec français, API et espagnol ===== */
+function buildLegend(){
+  const box=document.getElementById('legendBody');box.textContent='';
+  paletteOrder.forEach(([cat,keys])=>{
+    const sec=document.createElement('section');sec.className='lgSec';
+    const h=document.createElement('h3');h.textContent=cat;const es=document.createElement('span');es.className='es';
+    es.textContent=(catTranslations[cat]||'').replace(/^Español\s*:\s*/,'');h.appendChild(es);sec.appendChild(h);
+    const grid=document.createElement('div');grid.className='lgGrid';
+    keys.forEach(k=>{const s=signs[k];if(!s)return;
+      const it=document.createElement('button');it.className='lgItem';it.title='Placer ce signe — Español: colocar este signo';
+      const ic=mini(k);ic.setAttribute('width',46);ic.setAttribute('height',62);it.appendChild(ic);
+      const t=document.createElement('div');t.className='lgTxt';
+      const n=document.createElement('b');n.textContent=s.label;t.appendChild(n);
+      if(s.ipa){const i=document.createElement('span');i.className='ipa';i.textContent=s.ipa;t.appendChild(i)}
+      if(s.es){const e=document.createElement('span');e.className='es';e.textContent=s.es;t.appendChild(e)}
+      if(typeof KEYS!=='undefined'&&KEYS[k]){const kb=document.createElement('span');kb.className='kbd';kb.textContent=KEYS[k];t.appendChild(kb)}
+      it.appendChild(t);
+      it.onclick=()=>{closeLegend();paletteTap(k)};
+      grid.appendChild(it)});
+    sec.appendChild(grid);box.appendChild(sec)});
+}
+function openLegend(){buildLegend();document.getElementById('legendPop').classList.add('open')}
+function closeLegend(){document.getElementById('legendPop').classList.remove('open')}
+document.getElementById('legendBtn').onclick=()=>{document.getElementById('toolsMenu').classList.remove('open');openLegend()};
+document.getElementById('legendClose').onclick=closeLegend;
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(e.key==='Escape'&&document.getElementById('legendPop').classList.contains('open')){closeLegend();e.stopPropagation()}
+  else if((e.key==='g'||e.key==='G')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    const p=document.getElementById('legendPop');p.classList.contains('open')?closeLegend():openLegend();e.preventDefault()}
+},true);
+
+/* Un signe de partie du corps nomme lui-même la partie qui bouge : pas de préfixe de colonne. */
+const BODY_PART_KEYS=new Set(['shoulder','elbow','wrist','hand','fingers','hip','knee','ankle','foot','toes','head','chest','waist','pelvis','torso']);
+const _columnPrefixB=columnPrefix;columnPrefix=function(ev){return BODY_PART_KEYS.has(ev.key)?'':_columnPrefixB(ev)};
+
+/* ===== Musique : fichier audio, tempo, mesure, sections =====
+   Éteinte par défaut : la lecture reste celle de la v25 (un groupe de signes à la fois).
+   Allumée : la lecture suit l’horloge de la musique (ou du tempo sans fichier) ; 1 ligne de temps = 1 temps de musique. */
+const musicAudio=new Audio();musicAudio.preload='auto';
+let music=defaultMusic(),musicRAF=null,musicPausedT=null,musicGroups=null,musicLastBeat=null,musicClock=null,actx=null,tapTimes=[];
+function defaultMusic(){return {on:false,bpm:100,mesure:4,debut:0,clic:false,fichier:'',sections:[]}}
+function normalizeMusic(m){const d=defaultMusic();if(!m||typeof m!=='object')return d;
+  return {on:!!m.on,bpm:clamp(Number(m.bpm)||d.bpm,20,300),mesure:clamp(Math.round(Number(m.mesure)||d.mesure),1,12),debut:Math.max(0,Number(m.debut)||0),
+    clic:!!m.clic,fichier:String(m.fichier||''),sections:Array.isArray(m.sections)?m.sections.map(s=>({nom:String(s.nom||'').slice(0,24),temps:clamp(Number(s.temps)||1,1,layout.measures+1)})).sort((a,b)=>a.temps-b.temps):[]}}
+const hasAudio=()=>!!musicAudio.getAttribute('src');
+const speedNow=()=>parseFloat(speedRange?.value||'1');
+const secOfT=T=>music.debut+(T-1)*60/music.bpm;
+const tOfSec=s=>1+(s-music.debut)*music.bpm/60;
+function musicNowT(){
+  if(hasAudio())return tOfSec(musicAudio.currentTime);
+  if(!musicClock)return musicPausedT??1;
+  return musicClock.T0+(performance.now()-musicClock.t0)/1000*music.bpm/60*speedNow();
+}
+/* Métronome (Web Audio) : temps fort au début de chaque mesure */
+function tick(strong){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
+  o.frequency.value=strong?1568:1046;g.gain.setValueAtTime(strong?.35:.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.08)}catch(_){}}
+function groupStartT(g){return timeFromY(g.bottom)}
+function barBeatText(T){if(!Number.isFinite(T))return '—';if(!music.on)return 'temps '+fmtTime(T);
+  const b=Math.floor(T-1+1e-6),bar=Math.floor(b/music.mesure)+1,beat=((b%music.mesure)+music.mesure)%music.mesure+1;return `mesure ${bar} · temps ${beat}`}
+function moveMusicHead(T){
+  const y=yFromTime(T);
+  score.querySelectorAll('line.playHead').forEach(l=>{l.setAttribute('y1',y);l.setAttribute('y2',y)});
+  score.querySelectorAll('text.playHead').forEach(t=>{t.setAttribute('y',y-6);t.textContent=barBeatText(T)});
+  if(timeCountBox)timeCountBox.innerHTML='<span>Temps :</span> '+barBeatText(T);
+  const r=scoreWrap.getBoundingClientRect(),P=score.createSVGPoint();P.x=0;P.y=y;const q=P.matrixTransform(score.getScreenCTM());
+  if(q.y<r.top+r.height*0.25||q.y>r.top+r.height*0.75)scoreWrap.scrollTop+=q.y-r.top-r.height*0.55;
+}
+function musicLoop(){
+  const T=musicNowT(),groups=musicGroups||[];
+  while(playIndex+1<groups.length&&groupStartT(groups[playIndex+1])<=T+1e-6)runNextStep(groups);
+  planAnim=null;drawPlan(T);playY=yFromTime(T);moveMusicHead(T);
+  const beat=Math.floor(T+1e-6);if(music.clic&&beat!==musicLastBeat&&beat>=1)tick((beat-1)%music.mesure===0);musicLastBeat=beat;
+  const tEnd=Math.max(1,...events.map(ev=>timeFromY(ev.bottom-ev.h)));
+  if(T>tEnd+1||(hasAudio()&&musicAudio.ended)){stopPlay();status('Lecture terminée.');return}
+}
+const _playPartitionM=playPartition;
+playPartition=function(){
+  if(!music.on)return _playPartitionM();
+  musicGroups=orderedTimeGroups();
+  const T0=musicPausedT??1;
+  playIndex=-1;while(playIndex+1<musicGroups.length&&groupStartT(musicGroups[playIndex+1])<T0-1e-6)playIndex++;
+  playPaused=false;musicLastBeat=Number.isInteger(T0)?T0-1:Math.floor(T0);
+  if(hasAudio()){musicAudio.playbackRate=speedNow();musicAudio.currentTime=Math.max(0,secOfT(T0));musicAudio.play().catch(()=>status('Le navigateur bloque le son : touche ▶ encore une fois.'))}
+  else musicClock={t0:performance.now(),T0};
+  playY=yFromTime(T0);drawAll();
+  playTimer=-1;clearInterval(musicRAF);musicRAF=setInterval(musicLoop,30);musicLoop();
+  status(hasAudio()?'Lecture avec la musique.':'Lecture au tempo ('+music.bpm+' temps par minute).');
+};
+const _pausePlayM=pausePlay;
+pausePlay=function(){
+  if(playTimer!==-1)return _pausePlayM();
+  musicPausedT=musicNowT();clearInterval(musicRAF);musicRAF=null;musicAudio.pause();musicClock=null;playTimer=null;playPaused=true;
+  status('Pause — '+barBeatText(musicPausedT)+'.');
+};
+const _stopPlayM=stopPlay;
+stopPlay=function(){
+  clearInterval(musicRAF);musicRAF=null;musicAudio.pause();musicClock=null;musicPausedT=null;musicGroups=null;
+  if(playTimer===-1)playTimer=null;
+  _stopPlayM();
+};
+speedRange?.addEventListener('input',()=>{
+  musicAudio.playbackRate=speedNow();
+  if(musicClock){const T=musicNowT();musicClock={t0:performance.now(),T0:T}}
+  if(music.on&&musicRAF&&playTimer!==-1){clearInterval(playTimer);playTimer=-1}
+});
+/* Barres de mesure et sections sur la portée : seulement quand la musique est allumée */
+const _drawStaffM=drawStaff;
+drawStaff=function(){
+  _drawStaffM();
+  if(!music.on)return;
+  const S=layout.colStep,g=el('g',{class:'musicMarks'},score);
+  for(let t=1;t<=layout.measures+1;t+=music.mesure){
+    const y=yFromTime(t);if(y<layout.top)break;
+    layout.axes.forEach(x=>el('line',{x1:x-2*S,y1:y,x2:x+2*S,y2:y,stroke:INK27,'stroke-width':1.6},g));
+    const n=el('text',{x:layout.left+3,y:y-3,'font-size':8,'font-style':'italic',fill:'#A4232F'},g);n.textContent='m'+(Math.floor((t-1)/music.mesure)+1);
+  }
+  music.sections.forEach(s=>{const y=yFromTime(s.temps);if(y<layout.top||y>layout.bottom)return;
+    el('line',{x1:layout.left,y1:y,x2:layout.staffRight,y2:y,stroke:'#A4232F','stroke-width':1,'stroke-dasharray':'6 3'},g);
+    const w=Math.max(16,(s.nom||'section').length*6.4+8);
+    el('rect',{x:layout.staffRight-w,y:y-13,width:w,height:12,fill:'#A4232F'},g);
+    const tx=el('text',{x:layout.staffRight-w/2,y:y-4,'font-size':8.5,'font-weight':600,fill:'#fff','text-anchor':'middle'},g);tx.textContent=s.nom||'section'});
+};
+/* Panneau Musique */
+const musicPop=$id('musicPop');
+function currentT(){if(playTimer===-1)return musicNowT();if(musicPausedT!=null)return musicPausedT;return planTime()}
+function buildMusicPanel(){
+  $id('mFile').textContent=music.fichier?(hasAudio()?'♪ '+music.fichier:'♪ '+music.fichier+' — à rouvrir'):'aucun fichier';
+  $id('mBpm').value=music.bpm;$id('mMesure').value=music.mesure;$id('mDebut').value=music.debut.toFixed(2);
+  $id('mOn').classList.toggle('on',music.on);$id('mOn').firstChild.textContent=music.on?'Musique allumée ':'Musique éteinte ';
+  $id('mClic').classList.toggle('on',music.clic);
+  $id('musicBtn').classList.toggle('on',music.on);
+  const list=$id('mSections');list.textContent='';
+  music.sections.forEach((s,i)=>{const row=document.createElement('div');row.className='mSec';
+    const inp=document.createElement('input');inp.value=s.nom;inp.maxLength=24;inp.title='Nom de la section — Español: nombre de la sección';inp.oninput=()=>{s.nom=inp.value;drawAll()};
+    const go=document.createElement('button');go.textContent=barBeatText(s.temps);go.title='Aller à cette section — Español: ir a esta sección';
+    go.onclick=()=>{if(playTimer)pausePlay();musicPausedT=s.temps;if(hasAudio())musicAudio.currentTime=secOfT(s.temps);scrollToY(yFromTime(s.temps));status('Section '+(s.nom||'')+' — '+barBeatText(s.temps)+' : ▶ pour lire.')};
+    const del=document.createElement('button');del.textContent='⊘';del.className='danger';del.title='Retirer la section — Español: quitar la sección';
+    del.onclick=()=>{music.sections.splice(i,1);buildMusicPanel();drawAll()};
+    row.append(inp,go,del);list.appendChild(row)});
+}
+function toggleMusicPanel(open=!musicPop.classList.contains('open')){musicPop.classList.toggle('open',open);if(open)buildMusicPanel()}
+function setMusicOn(on){if(playTimer)stopPlay();music.on=on;buildMusicPanel();drawAll();status(on?'Musique allumée : la lecture suit le tempo.':'Musique éteinte : lecture signe par signe.')}
+function tapTempo(){const now=performance.now();tapTimes=tapTimes.filter(t=>now-t<2500);tapTimes.push(now);
+  if(tapTimes.length>=3){const d=(tapTimes[tapTimes.length-1]-tapTimes[0])/(tapTimes.length-1);music.bpm=Math.round(clamp(60000/d,20,300));buildMusicPanel();drawAll();status('Tempo : '+music.bpm+' temps par minute.')}
+  else status('Tape encore sur chaque temps… (tempo)')}
+// On écoute la musique et on touche « Temps 1 ici » sur le premier temps de la danse.
+function setStartHere(){if(!hasAudio()){status('Ouvre d’abord un fichier audio.');return}
+  music.debut=Math.max(0,musicAudio.currentTime);
+  if(playTimer===-1){musicAudio.pause();clearInterval(musicRAF);musicRAF=null;playTimer=null;musicPausedT=1}
+  buildMusicPanel();status('Le temps 1 commence à '+music.debut.toFixed(2)+' s de la musique.')}
+function addSectionHere(){const T=Math.max(1,Math.round(currentT()*4)/4),nom=String.fromCharCode(65+music.sections.length%26);
+  music.sections.push({nom,temps:T});music.sections.sort((a,b)=>a.temps-b.temps);if(!music.on)music.on=true;buildMusicPanel();drawAll();status('Section '+nom+' : '+barBeatText(T)+'.')}
+$id('musicBtn').onclick=e=>{e.stopPropagation();toggleMusicPanel()};
+$id('mClose').onclick=()=>toggleMusicPanel(false);
+$id('mOpen').onclick=()=>$id('mInput').click();
+$id('mInput').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const old=musicAudio.getAttribute('src');if(old)URL.revokeObjectURL(old);
+  musicAudio.src=URL.createObjectURL(f);music.fichier=f.name;if(!music.on)music.on=true;musicPausedT=null;buildMusicPanel();drawAll();status('Musique chargée : '+f.name+'.');e.target.value=''};
+$id('mOn').onclick=()=>setMusicOn(!music.on);
+$id('mClic').onclick=()=>{music.clic=!music.clic;buildMusicPanel()};
+$id('mTap').onclick=tapTempo;
+$id('mStart').onclick=setStartHere;
+$id('mAddSec').onclick=addSectionHere;
+$id('mBpm').onchange=e=>{music.bpm=clamp(Number(e.target.value)||music.bpm,20,300);buildMusicPanel();drawAll()};
+$id('mMesure').onchange=e=>{music.mesure=Number(e.target.value)||4;buildMusicPanel();drawAll()};
+$id('mDebut').onchange=e=>{music.debut=Math.max(0,Number(e.target.value)||0);buildMusicPanel()};
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k==='escape'&&musicPop.classList.contains('open')){toggleMusicPanel(false);return}
+  const act={n:()=>toggleMusicPanel(),j:tapTempo,q:setStartHere,w:addSectionHere}[k];
+  if(act){e.preventDefault();e.stopPropagation();act()}
+},true);
+/* Les boutons ▶ ❚❚ ■ appellent toujours la version actuelle (musique, plan du lieu). */
+$id('playBtn').onclick=()=>playPartition();$id('pauseBtn').onclick=()=>pausePlay();$id('stopBtn').onclick=()=>stopPlay();
+/* JSON : la musique est sauvée avec la partition (le fichier audio lui-même n’est pas copié) */
+const _loadPartitionDataM=loadPartitionData;loadPartitionData=function(data){
+  if(playTimer)stopPlay();music=normalizeMusic(data&&data.musique);const old=musicAudio.getAttribute('src');if(old){URL.revokeObjectURL(old);musicAudio.removeAttribute('src');musicAudio.load()}
+  buildMusicPanel();_loadPartitionDataM(data);
+  if(music.fichier)status('Cette partition va avec la musique « '+music.fichier+' » : ouvre-la dans le panneau Musique (N).')};
+buildMusicPanel();
+/* ===== Lien en direct avec l’éditeur vu du dessus =====
+   À chaque image du plan, la portée envoie la place et le front des danseurs (public en haut, comme l’éditeur). */
+const liveBC=(()=>{try{return new BroadcastChannel('cheondanse-laban')}catch(_){return null}})();
+let liveLast=0,liveTimer=null;
+function sendLive(T){
+  const now=Date.now();if(now-liveLast<40){clearTimeout(liveTimer);liveTimer=setTimeout(()=>sendLive(T),45);return}liveLast=now;
+  const used=new Set(events.map(ev=>ev.axis));
+  const d={kind:'laban-v27',stamp:now,temps:typeof barBeatText==='function'?barBeatText(T):'temps '+fmtTime(T),lecture:!!playTimer,
+    people:plan.people.map((P,i)=>used.size&&!used.has(i)?null:{...stateAt(i,T),pin:P.pin})};
+  try{liveBC&&liveBC.postMessage(d)}catch(_){}
+  try{localStorage.setItem('cheondanse.laban.live',JSON.stringify(d))}catch(_){}
+}
+const _drawPlanLive=drawPlan;drawPlan=function(T=planTime()){_drawPlanLive(T);sendLive(T)};
+function openTopView(){$id('toolsMenu').classList.remove('open');const w=window.open('editeur-choregraphie.html','vueDuDessus');
+  status(w?'Vue du dessus ouverte : Play ici fait bouger L1 et L2 là-bas.':'Le navigateur a bloqué la fenêtre : ouvre editeur-choregraphie.html à côté.');setTimeout(()=>drawPlan(),600)}
+$id('topViewBtn').onclick=openTopView;
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if((e.key==='e'||e.key==='E')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();openTopView()}},true);
+
+/* ===== Entraînement : apprendre à lire les signes =====
+   Reconnaître : un signe → choisir son nom parmi 4.  Retrouver : un nom → choisir le signe parmi 4.
+   Source : toute la palette, une famille, ou les signes de ma partition. Les leurres viennent de la même famille. */
+const trainPop=$id('trainPop');
+const train={mode:'reco',source:'all',fam:'',q:null,done:false,score:0,total:0,serie:0,best:0};
+const famOf=k=>{const f=paletteOrder.find(([,ks])=>ks.includes(k));return f?f[0]:''};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function trainPool(){
+  let keys=paletteOrder.flatMap(([,ks])=>ks).filter(k=>signs[k]);
+  if(train.source==='mine'){const mine=[...new Set(events.map(ev=>ev.key))].filter(k=>signs[k]);keys=mine}
+  if(train.fam)keys=keys.filter(k=>famOf(k)===train.fam);
+  return keys;
+}
+function trainIcon(k,big){const svg=mini(k);if(big){svg.setAttribute('width',96);svg.setAttribute('height',132)}else{svg.setAttribute('width',52);svg.setAttribute('height',72)}return svg}
+function nextQuestion(){
+  const pool=trainPool(),box=$id('trainQ'),ans=$id('trainA'),fb=$id('trainFb');box.textContent='';ans.textContent='';fb.textContent='';fb.className='trainFb';
+  if(!pool.length){box.textContent=train.source==='mine'?'Ta partition est vide : pose quelques signes, ou choisis « Toute la palette ».':'Aucun signe dans cette famille.';train.q=null;updateTrainScore();return}
+  let k=pool[Math.floor(Math.random()*pool.length)];if(train.q&&pool.length>1&&k===train.q.key)k=pool.find(x=>x!==k);
+  const fam=famOf(k),all=paletteOrder.flatMap(([,ks])=>ks).filter(x=>signs[x]&&x!==k&&signs[x].label!==signs[k].label);
+  const same=shuffle(all.filter(x=>famOf(x)===fam)),other=shuffle(all.filter(x=>famOf(x)!==fam));
+  const choices=shuffle([k,...[...same,...other].slice(0,3)]);
+  train.q={key:k,choices};train.done=false;
+  if(train.mode==='reco'){
+    const q=document.createElement('div');q.className='trainSign';q.appendChild(trainIcon(k,true));box.appendChild(q);
+    const p=document.createElement('p');p.textContent='Quel est ce signe ?';p.title='Español: ¿qué signo es?';box.appendChild(p);
+  }else{
+    const p=document.createElement('div');p.className='trainName';p.innerHTML=`<b></b><span class="ipa"></span><span class="es"></span>`;
+    p.querySelector('b').textContent=signs[k].label;p.querySelector('.ipa').textContent=signs[k].ipa||'';p.querySelector('.es').textContent=signs[k].es||'';
+    box.appendChild(p);const t=document.createElement('p');t.textContent='Touche le bon signe.';t.title='Español: toca el signo correcto';box.appendChild(t);
+  }
+  choices.forEach((c,i)=>{const b=document.createElement('button');b.className='trainChoice';b.dataset.k=c;
+    const n=document.createElement('span');n.className='kbd';n.textContent=i+1;b.appendChild(n);
+    if(train.mode==='reco'){const s=document.createElement('span');s.textContent=signs[c].label;b.appendChild(s);b.title='Español: '+signs[c].es}
+    else{b.appendChild(trainIcon(c,false));b.title='Choix '+(i+1)+' — Español: opción '+(i+1)}
+    b.onclick=()=>answer(i);ans.appendChild(b)});
+  updateTrainScore();
+}
+function answer(i){
+  if(!train.q||train.done)return;const pick=train.q.choices[i],ok=pick===train.q.key,s=signs[train.q.key];
+  train.done=true;train.total++;if(ok){train.score++;train.serie++;train.best=Math.max(train.best,train.serie)}else train.serie=0;
+  $id('trainA').querySelectorAll('.trainChoice').forEach(b=>{b.disabled=true;if(b.dataset.k===train.q.key)b.classList.add('good');else if(b.dataset.k===pick)b.classList.add('bad')});
+  const fb=$id('trainFb');fb.className='trainFb '+(ok?'ok':'ko');
+  fb.textContent=(ok?'Bravo ! ':'Non : ')+s.label+' '+(s.ipa||'')+' — '+s.es+'.  Entrée pour continuer.';
+  try{if(navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(ok?15:[30,40,30])}catch(_){}
+  updateTrainScore();
+}
+function updateTrainScore(){$id('trainScore').textContent=`${train.score} / ${train.total}  ·  série ${train.serie}  ·  record ${train.best}`;
+  $id('trainReco').classList.toggle('on',train.mode==='reco');$id('trainFind').classList.toggle('on',train.mode==='find');
+  $id('trainAll').classList.toggle('on',train.source==='all');$id('trainMine').classList.toggle('on',train.source==='mine')}
+function fillFamilies(){const sel=$id('trainFam');sel.textContent='';const o=document.createElement('option');o.value='';o.textContent='Toutes les familles';sel.appendChild(o);
+  paletteOrder.forEach(([c])=>{const x=document.createElement('option');x.value=c;x.textContent=c;sel.appendChild(x)});sel.value=train.fam}
+function openTraining(){$id('toolsMenu').classList.remove('open');if(typeof closeLegend==='function')closeLegend();fillFamilies();trainPop.classList.add('open');nextQuestion()}
+function closeTraining(){trainPop.classList.remove('open')}
+function setTrain(k,v){train[k]=v;nextQuestion()}
+$id('trainBtn').onclick=openTraining;$id('lecteurTrain').onclick=openTraining;$id('trainClose').onclick=closeTraining;
+$id('trainReco').onclick=()=>setTrain('mode','reco');$id('trainFind').onclick=()=>setTrain('mode','find');
+$id('trainAll').onclick=()=>setTrain('source','all');$id('trainMine').onclick=()=>setTrain('source','mine');
+$id('trainFam').onchange=e=>setTrain('fam',e.target.value);
+$id('trainNext').onclick=nextQuestion;
+$id('trainReset').onclick=()=>{train.score=train.total=train.serie=0;nextQuestion()};
+// Touches : Maj+T ouvre ; dans l’entraînement 1-4 = réponses, Entrée/Espace = suivant, R/F = mode, P/M = source, Échap = fermer.
+window.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  const open=trainPop.classList.contains('open');
+  if(!open){if(e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='t'){e.preventDefault();e.stopImmediatePropagation();openTraining()}return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  e.stopImmediatePropagation();
+  const k=e.key.toLowerCase(),n=parseInt(e.key,10);
+  if(n>=1&&n<=4){e.preventDefault();answer(n-1)}
+  else if(k==='enter'||k===' '){e.preventDefault();nextQuestion()}
+  else if(k==='escape')closeTraining();
+  else if(k==='r')setTrain('mode','reco');else if(k==='f')setTrain('mode','find');
+  else if(k==='p')setTrain('source','all');else if(k==='m')setTrain('source','mine');
+},true);
+
+/* ===== Dessin à main levée : reconnaissance de tous les signes de la palette =====
+   v26 reconnaît les contours (directions, tours, mains) par profil ; on le garde tel quel.
+   Ajout : comparaison par nuage de points ($P, Vatavu, Anthony et Wobbrock 2012). Les modèles sont
+   tracés par le programme lui-même (drawGlyph, chemins de la palette) : aucun signe n'est inventé.
+   Si le meilleur modèle est un contour (direction, tour, mains), c'est la reconnaissance v26 qui place le signe. */
+const PC_N=40,PC_REJECT=2.4;
+let PC_TEMPLATES=null;
+function pcSampleSvg(build){
+  const svg=el('svg',{width:1,height:1,style:'position:absolute;left:-9999px;top:0'});document.body.appendChild(svg);
+  const g=el('g',{},svg);build(g);const out=[];
+  g.querySelectorAll('path,line,circle,polyline,polygon').forEach(e=>{
+    let L=0;try{L=e.getTotalLength()}catch(_){}if(!(L>0))return;
+    const k=Math.max(3,Math.ceil(L/1.2)),s=[];
+    for(let i=0;i<=k;i++){const p=e.getPointAtLength(L*i/k);s.push([p.x,p.y])}
+    out.push(s);
+    // partie pleine : on la « colorie » en zigzag, comme on le fait à la main
+    const f=e.getAttribute('fill');
+    if(f&&f!=='none'&&f!=='transparent'&&e.isPointInFill){const b=e.getBBox(),z=[];let flip=0;
+      for(let y=b.y+0.6;y<b.y+b.height;y+=0.9){const row=[];for(let x=b.x;x<=b.x+b.width;x+=0.5)if(e.isPointInFill(new DOMPoint(x,y)))row.push([x,y]);
+        if(row.length){if(flip)row.reverse();flip^=1;z.push(row[0],row[row.length-1])}}
+      if(z.length>2)out.push(z)}
+  });
+  svg.remove();return out;
+}
+function pcNormalize(st){
+  const pts=inkResample(st.filter(s=>s.length),PC_N).map(p=>[p.x,p.y]),b=bboxOf(pts),size=Math.max(b.w,b.h,1e-6);
+  let mx=0,my=0;pts.forEach(([x,y])=>{mx+=x;my+=y});mx/=pts.length;my/=pts.length;
+  return pts.map(([x,y])=>[(x-mx)/size,(y-my)/size]);
+}
+function pcCloud(a,b,start){
+  const n=a.length,used=new Uint8Array(n);let sum=0,i=start,w=n;
+  do{let min=Infinity,idx=0;for(let j=0;j<n;j++)if(!used[j]){const d=(a[i][0]-b[j][0])**2+(a[i][1]-b[j][1])**2;if(d<min){min=d;idx=j}}
+    used[idx]=1;sum+=(w--/n)*Math.sqrt(min);i=(i+1)%n}while(i!==start);
+  return sum;
+}
+function pcMatch(a,b){const n=a.length,step=Math.max(1,Math.floor(Math.sqrt(n)));let m=Infinity;
+  for(let i=0;i<n;i+=step)m=Math.min(m,pcCloud(a,b,i),pcCloud(b,a,i));return m}
+function pcTemplates(){
+  if(PC_TEMPLATES)return PC_TEMPLATES;PC_TEMPLATES=[];
+  const W=layout.signW,add=(key,glyph,st)=>{if(st.length)PC_TEMPLATES.push({key,glyph,pts:pcNormalize(st)})};
+  paletteOrder.flatMap(([,ks])=>ks).forEach(key=>{const s=signs[key];if(!s)return;
+    if(s.glyph){
+      const hs=s.fixedH?[s.fixedH]:[27,54,108];
+      (s.sided?['R','L']:['R']).forEach(side=>hs.forEach(h=>add(key,1,pcSampleSvg(g=>drawGlyph(g,s.glyph,W,h,side)))));
+    }else if(s.path&&!s.touch){
+      const raw=pcSampleSvg(g=>el('path',{d:s.path},g));
+      [27,54,108].forEach(h=>add(key,0,raw.map(t=>t.map(([x,y])=>[x*W/40,y*h/78]))));
+    }
+  });
+  const arc=[];for(let i=0;i<=30;i++){const t=i/30;arc.push([t*100,30-4*30*t*(1-t)])}add('clap',0,[arc]);
+  return PC_TEMPLATES;
+}
+function pcRank(st){
+  const cand=pcNormalize(st),best=new Map();
+  pcTemplates().forEach(t=>{const d=pcMatch(cand,t.pts),o=best.get(t.key);if(!o||d<o.d)best.set(t.key,{key:t.key,d,glyph:t.glyph})});
+  return [...best.values()].sort((a,b)=>a.d-b.d);
+}
+const _recognizeInkV26=recognizeInk;
+recognizeInk=function(){
+  if(!strokes.length)return _recognizeInkV26();
+  const B=bboxOf(strokes.flat());
+  if(Math.hypot(B.w,B.h)<8)return _recognizeInkV26();
+  // Un trait bien à l'intérieur du cadre (cercle, croix…) : c'est une zone du corps, pas une direction
+  // (le point du niveau milieu est trop petit pour compter).
+  const diag=Math.hypot(B.w,B.h),m=0.08*Math.max(B.w,B.h);
+  const inner=strokes.length>1&&strokes.some(s=>{const b=bboxOf(s);return Math.hypot(b.w,b.h)>0.2*diag&&b.x0>B.x0+m&&b.x1<B.x1-m&&b.y0>B.y0+m&&b.y1<B.y1-m});
+  let ranked=pcRank(strokes);if(inner)ranked=ranked.filter(r=>r.glyph);
+  const top=ranked[0];window.lastPc=ranked;
+  if(!top||!top.glyph||top.d>PC_REJECT)return _recognizeInkV26();
+  const s=signs[top.key],cx=(B.x0+B.x1)/2;strokes=[];
+  const h=s.fixedH||clamp(Math.round(B.h/QUARTER)*QUARTER,QUARTER,layout.measureH*4);
+  const bottom=clamp(snapY(B.y1),layout.top+h,layout.bottom);
+  addEvent(top.key,cx,bottom);
+  const ev=events.find(e=>e.id===selectedId);
+  if(ev&&ev.key===top.key){if(!s.fixedH)ev.h=h;ev.bottom=bottom;cursor.y=Math.max(layout.top+layout.defaultH,ev.bottom-ev.h)}
+  finishInk(top,ranked);
+};
+
+/* ===== Option Texte des signes (touche T), mémorisée ===== */
+function setSignText(on){document.body.classList.toggle('sansTexte',!on);const b=document.getElementById('textBtn');b.classList.toggle('on',on);
+  try{localStorage.setItem('portee-laban-texte',on?'1':'0')}catch(_){}}
+setSignText((()=>{try{return localStorage.getItem('portee-laban-texte')!=='0'}catch(_){return true}})());
+document.getElementById('textBtn').onclick=e=>{e.stopPropagation();setSignText(document.body.classList.contains('sansTexte'))};
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if((e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setSignText(document.body.classList.contains('sansTexte'));
+    status(document.body.classList.contains('sansTexte')?'Texte des signes masqué (T pour le remettre).':'Texte des signes affiché.')}},true);
+buildPalette();setActive('place');drawAll();setTimeout(()=>{ if(scoreWrap) scoreWrap.scrollTop=scoreWrap.scrollHeight; positionPartitionScrollGutter(); },60);
+
+/* ===== Étape 8 : mode lecteur (lecture seule) et export du lecteur =====
+   Mode lecteur : ?lecteur=1 dans l’adresse (avec &src=danse.json et &audio=musique.mp3 en option),
+   ou un fichier exporté qui contient la partition (balise « partitionData » dans l’en-tête). */
+const urlQ=new URLSearchParams(location.search);
+const embeddedData=document.getElementById('partitionData');
+const LECTEUR=urlQ.has('lecteur')||!!embeddedData;
+function lecteurStart(){
+  document.body.classList.add('lecteur');
+  document.querySelector('.brand span').textContent='lecteur';$id('sheet').classList.remove('palOpen');document.title='Lecteur Laban — Che, on danse!';
+  setActive('place');selectedId=null;
+  // Rien ne se modifie : pas de pose, pas de déplacement, pas d’épingle à glisser.
+  ['pointerdown','pointermove','pointerup','dblclick','contextmenu'].forEach(t=>window.addEventListener(t,e=>{
+    if(e.target.closest&&e.target.closest('#score,#plan'))e.stopImmediatePropagation()},true));
+  const allowed=new Set([' ','t','g','escape']);
+  window.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+    if(e.ctrlKey||e.metaKey||e.altKey||!allowed.has(e.key.toLowerCase())){e.stopImmediatePropagation();return}},true);
+  paletteTap=function(){};
+  $id('lecteurLegend').onclick=()=>openLegend();
+  const done=()=>{selectedId=null;drawAll();if(scoreWrap)scoreWrap.scrollTop=scoreWrap.scrollHeight;
+    status(music.on&&hasAudio()?'▶ pour lire avec la musique.':'▶ pour lire la partition.')};
+  const loadAudio=src=>{if(!src)return;musicAudio.src=src;if(!music.fichier)music.fichier='musique';if(music.on===false&&music.fichier)music.on=true;buildMusicPanel();drawAll()};
+  if(embeddedData){
+    try{loadPartitionData(JSON.parse(embeddedData.textContent))}catch(err){status('Partition illisible.');return}
+    const a=document.getElementById('musiqueData');if(a)loadAudio(a.textContent.trim());done();
+  }else if(urlQ.get('src')){
+    fetch(urlQ.get('src')).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{loadPartitionData(data);loadAudio(urlQ.get('audio'));done()})
+      .catch(()=>status('Impossible de charger la partition : '+urlQ.get('src')));
+  }else done();
+}
+/* Export : un seul fichier HTML = cette page + la partition (+ la musique si elle est ouverte). */
+const cut2=t=>t.indexOf('</head>');
+async function exportLecteur(){
+  $id('toolsMenu').classList.remove('open');
+  const data={format:'portee-laban-v27',events,idSeq,extraPeopleEvents,plan,musique:music};
+  // Les données d’un ancien export sont seulement dans l’en-tête : on ne nettoie que là.
+  const cut=PAGE_SOURCE.indexOf('</head>');
+  let src=PAGE_SOURCE.slice(0,cut).replace(/<script id="(partitionData|musiqueData)"[^>]*>[\s\S]*?<\/script>\s*/g,'')+PAGE_SOURCE.slice(cut);
+  let extra=`<script id="partitionData" type="application/json">${JSON.stringify(data).replace(/</g,'\\u003c')}<\/script>\n`;
+  const a=musicAudio.getAttribute('src');
+  if(a){try{const blob=await (await fetch(a)).blob();
+    if(blob.size<20e6){const url=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(blob)});
+      extra+=`<script id="musiqueData" type="text/plain">${url}<\/script>\n`}
+    else status('Musique trop lourde (plus de 20 Mo) : le lecteur suivra seulement le tempo.')}catch(_){}}
+  src=src.slice(0,cut2(src))+extra+src.slice(cut2(src));
+  const out=new Blob([src],{type:'text/html'}),l=document.createElement('a');l.href=URL.createObjectURL(out);l.download='lecteur_laban.html';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),4000);
+  status('Lecteur exporté : lecteur_laban.html (ouvrable sans internet, à envoyer ou à mettre sur le site).');
+}
+$id('exportLecteurBtn').onclick=exportLecteur;
+window.addEventListener('keydown',e=>{if(LECTEUR||e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='l'){e.preventDefault();e.stopImmediatePropagation();exportLecteur()}},true);
+if(LECTEUR)setTimeout(lecteurStart,0);
+</script>
+</body>
+</html>

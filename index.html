@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chorégraphie — Che, on danse!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18233A;--red:#A8262F;--gold:#D9B26A;--sky:#9DC3E6;--paper:#fbfaf6;--muted:#6b6f7a}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Work Sans',system-ui,sans-serif;background:#eef0f3;color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:22px 20px 28px}
+.wrap{max-width:760px;margin:0 auto}
+.back{color:var(--sky);font-size:13px;text-decoration:none}
+.back:hover{text-decoration:underline}
+h1{font-family:'Bodoni Moda',serif;font-weight:400;font-size:34px;margin:10px 0 6px}
+h1 em{color:var(--sky)}
+header p{margin:0;opacity:.85;font-size:15px}
+main{padding:24px 20px 40px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+a.card{display:block;background:#fff;border:1px solid #dfe2e8;border-radius:6px;padding:20px;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s}
+a.card:hover,a.card:focus{border-color:var(--red);box-shadow:0 4px 16px rgba(24,35,58,.12);outline:none}
+a.card h2{font-family:'Bodoni Moda',serif;font-weight:400;font-size:24px;margin:0 0 6px}
+a.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+.kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border:1px solid currentColor;border-radius:2px;font-size:11px;opacity:.7;text-align:center;margin-left:6px;vertical-align:middle}
+footer{max-width:760px;margin:0 auto;padding:0 20px 30px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="https://www.cheondanse.com/" title="Español: volver al sitio Che, on danse!">← Che, on danse! <span class="kbd">C</span></a>
+  <h1>Atelier de <em>chorégraphie</em></h1>
+  <p title="Español: escribir y ver las danzas: partitura Laban y plano visto desde arriba.">Écrire et voir les danses : la portée Laban et le plan vu du dessus.</p>
+</div></header>
+<main class="wrap">
+  <div class="cards">
+    <a class="card" href="editeur-choregraphie.html" title="Español: editor cinético — plano visto desde arriba, imágenes clave, secuencias con música">
+      <h2>Éditeur cinétique <span class="kbd">E</span></h2>
+      <p>Le plan vu du dessus : déplacer les pions, mémoriser les positions, tracer les chemins, séquences avec musique.</p>
+    </a>
+    <a class="card" href="portee-laban.html" title="Español: partitura Laban — escribir los signos, dibujarlos a mano, entrenarse">
+      <h2>Portée Laban <span class="kbd">L</span></h2>
+      <p>Écrire les signes, les dessiner à la main, s'entraîner à les lire.</p>
+    </a>
+  </div>
+</main>
+<footer>Tout reste dans votre navigateur. Pour garder ou partager un travail, utilisez « Enregistrer » dans chaque outil.</footer>
+<script>
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), to = { e: 'editeur-choregraphie.html', l: 'portee-laban.html', c: 'https://www.cheondanse.com/' }[k];
+  if (to) { e.preventDefault(); location.href = to; }
+});
+</script>
+</body>
+</html>
