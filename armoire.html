@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armoire — Che, on danse!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18233A;--red:#A8262F;--gold:#D9B26A;--sky:#9DC3E6;--paper:#fbfaf6;--muted:#6b6f7a;--line:#dfe2e8}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Work Sans',system-ui,sans-serif;background:#eef0f3;color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:16px 20px 20px}
+.wrap{max-width:860px;margin:0 auto}
+.back{color:var(--sky);font-size:13px;text-decoration:none}
+h1{font-family:'Bodoni Moda',serif;font-weight:400;font-size:32px;margin:8px 0 4px}
+h1 em{color:var(--sky)}
+header p{margin:0;opacity:.85;font-size:14px}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:6px 12px;font-size:14px}
+.tabs a.on{background:#fff;color:var(--ink);font-weight:600}
+main{padding:16px 20px 40px}
+.kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border:1px solid currentColor;border-radius:2px;font-size:11px;opacity:.7;text-align:center;margin-left:4px;vertical-align:middle}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;padding:6px 10px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.red{color:var(--red)}
+@media (pointer: coarse){ .btn{min-height:38px} }
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+#player{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:16px;overflow:hidden}
+#player[hidden]{display:none}
+#player .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#player h2{font-family:'Bodoni Moda',serif;font-weight:400;font-size:22px;margin:0}
+#player iframe{display:block;width:100%;height:min(1010px,calc(100vw + 330px));border:0}
+details{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:10px}
+summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:15px}
+summary small{color:var(--muted);font-weight:400}
+ul{list-style:none;margin:0;padding:0 8px 8px}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 6px;border-top:1px solid var(--line);border-radius:4px}
+li.sel{background:#fff7e6;outline:2px solid var(--gold)}
+li .nm{flex:1 1 180px;font-size:15px}
+li .nm small{display:block;color:var(--muted);font-size:12px}
+.empty{color:var(--muted);padding:20px;text-align:center;background:#fff;border-radius:6px;border:1px dashed var(--line)}
+.hint{font-size:12px;color:var(--muted);margin-top:16px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="index.html" title="Español: volver a la página del taller de coreografía">← Atelier de chorégraphie <span class="kbd">Maj+C</span></a>
+  <h1 title="Español: armario — las danzas guardadas"><em>Armoire</em> des danses</h1>
+  <p title="Español: aquí se guardan las danzas: mirarlas con el lector, abrirlas en el taller para modificarlas, ordenarlas en cajones, borrarlas.">Toutes les danses rangées : les regarder avec le lecteur, les ouvrir dans l'atelier, les ranger en tiroirs, les effacer.</p>
+  <nav class="tabs">
+    <a href="#" class="on" title="Español: armario">🗄 Armoire</a>
+    <a href="editeur-choregraphie.html" title="Español: taller — fabricar las danzas">🛠 Atelier <span class="kbd">E</span></a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section id="player" hidden aria-label="lecteur">
+    <div class="top"><h2 id="plName"></h2>
+      <div>
+        <button class="btn" id="plEdit" title="Español: abrir esta danza en el taller para modificarla">🛠 Atelier <span class="kbd">A</span></button>
+        <button class="btn" id="plClose" title="Español: cerrar el lector">✕ <span class="kbd">Échap</span></button>
+      </div></div>
+    <iframe id="plFrame" title="lecteur" allow="autoplay"></iframe>
+  </section>
+
+  <div class="bar">
+    <button class="btn" id="bImport" title="Español: importar un archivo de proyecto (.json) en el armario">⬆ Importer un fichier <span class="kbd">I</span></button>
+    <button class="btn" id="bNewAt" title="Español: empezar una danza nueva en el taller">＋ Nouvelle danse <span class="kbd">N</span></button>
+    <input type="file" id="fImport" accept=".json,application/json" hidden>
+  </div>
+  <div id="list"></div>
+  <p class="hint" title="Español: ↑ ↓ elegir una danza · Intro o L leer · A taller · R renombrar · T cajón · D descargar · Supr borrar. Todo queda en este navegador: descargue (D) para guardarlo en otro lugar.">
+    Touches : ↑ ↓ choisir une danse · Entrée ou L lire · A atelier · R renommer · T tiroir · D télécharger · Suppr effacer.
+    Tout reste dans ce navigateur : téléchargez (D) une danse pour la garder ailleurs ou la donner.</p>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  /* ---------- base partagée avec l'atelier ---------- */
+  const DB = () => new Promise((ok, ko) => { const r = indexedDB.open('cheondanse-armoire', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('danses', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const tx = async (mode, fn) => { const db = await DB(); return new Promise((ok, ko) => { const t = db.transaction('danses', mode), st = t.objectStore('danses'); const q = fn(st);
+    t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = () => { db.close(); ko(t.error); }; }); };
+  const all = () => tx('readonly', st => st.getAll());
+  const put = d => tx('readwrite', st => st.put(d));
+  const del = id => tx('readwrite', st => st.delete(id));
+  const newId = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  /* la Gavotte Pourlet est rangée une fois au départ ; si on l'efface, elle ne revient pas */
+  async function seed() {
+    if (localStorage.getItem('cheondanse.armoire.seed1')) return;
+    await put({ id: 'gavotte-pourlet', name: 'Gavotte Pourlet', tiroir: 'Gavottes', date: Date.now(), src: 'modeles/gavotte-pourlet.json', music: true });
+    localStorage.setItem('cheondanse.armoire.seed1', '1');
+  }
+
+  let items = [], sel = null;
+  const fmt = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const hasMusic = d => d.music || !!(d.data && d.data.list && d.data.list.some(s => s.audio));
+  const nSeq = d => d.data && d.data.list ? d.data.list.length : 1;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  async function render() {
+    items = (await all()).sort((a, b) => a.tiroir.localeCompare(b.tiroir, 'fr') || a.name.localeCompare(b.name, 'fr'));
+    const box = $('list'); box.textContent = '';
+    if (!items.length) { box.innerHTML = '<div class="empty">L\'armoire est vide. Dans l\'atelier, « 🗄 Ranger dans l\'armoire » (Maj+G) y range la danse en cours.</div>'; return; }
+    const closed = JSON.parse(localStorage.getItem('cheondanse.armoire.fermes') || '[]');
+    for (const t of [...new Set(items.map(d => d.tiroir))]) {
+      const det = document.createElement('details'); det.open = !closed.includes(t);
+      const list = items.filter(d => d.tiroir === t);
+      det.innerHTML = `<summary title="Español: cajón">🗂 ${esc(t)} <small>(${list.length})</small></summary><ul></ul>`;
+      det.addEventListener('toggle', () => { const f = new Set(JSON.parse(localStorage.getItem('cheondanse.armoire.fermes') || '[]')); det.open ? f.delete(t) : f.add(t); localStorage.setItem('cheondanse.armoire.fermes', JSON.stringify([...f])); });
+      const ul = det.querySelector('ul');
+      for (const d of list) {
+        const li = document.createElement('li'); li.dataset.id = d.id; li.tabIndex = 0; if (d.id === sel) li.className = 'sel';
+        li.innerHTML = `<span class="nm">${esc(d.name)} ${hasMusic(d) ? '♫' : ''}<small>${nSeq(d)} séquence(s) · ${fmt(d.date)}</small></span>
+          <button class="btn dark" data-a="lire" title="Español: leer: mirar y escuchar la danza">▶ Lire</button>
+          <button class="btn" data-a="atelier" title="Español: abrir en el taller para modificarla">🛠 Atelier</button>
+          <button class="btn" data-a="nom" title="Español: renombrar">✎</button>
+          <button class="btn" data-a="tiroir" title="Español: cambiar de cajón">🗂</button>
+          <button class="btn" data-a="dl" title="Español: descargar el archivo de la danza">⬇</button>
+          <button class="btn red" data-a="effacer" title="Español: borrar del armario">✕</button>`;
+        li.addEventListener('click', e => { const b = e.target.closest('button'); select(d.id); if (b) act(b.dataset.a, d); });
+        li.addEventListener('dblclick', e => { if (!e.target.closest('button')) act('lire', d); });
+        ul.appendChild(li);
+      }
+      box.appendChild(det);
+    }
+  }
+  function select(id) { sel = id; document.querySelectorAll('li').forEach(li => li.classList.toggle('sel', li.dataset.id === id)); }
+  async function projectOf(d) { if (d.data) return d.data; const r = await fetch(d.src); return r.json(); }
+
+  async function act(a, d) {
+    if (a === 'lire') {
+      $('plName').textContent = d.name; $('player').hidden = false; $('player').dataset.id = d.id;
+      $('plFrame').src = 'editeur-choregraphie.html?lecteur=' + encodeURIComponent(d.id) + '&v=' + Date.now();
+      $('player').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (a === 'atelier') {
+      if (!confirm(`Ouvrir « ${d.name} » dans l'atelier ?\nLe travail en cours dans l'atelier sera remplacé : rangez-le d'abord s'il n'est pas dans l'armoire.`)) return;
+      localStorage.setItem('cheondanse.armoire.ouvrir', d.id); location.href = 'editeur-choregraphie.html';
+    } else if (a === 'nom') {
+      const n = prompt('Nouveau nom :', d.name); if (!n || !n.trim()) return; d.name = n.trim(); await put(d); render();
+    } else if (a === 'tiroir') {
+      const drawers = [...new Set(items.map(x => x.tiroir))].join(', ');
+      const t = prompt(`Tiroir (existants : ${drawers}) :`, d.tiroir); if (!t || !t.trim()) return; d.tiroir = t.trim(); await put(d); render();
+    } else if (a === 'dl') {
+      const p = await projectOf(d), blob = new Blob([JSON.stringify(p)], { type: 'application/json' }), el = document.createElement('a');
+      el.href = URL.createObjectURL(blob); el.download = (d.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'danse') + '.json'; el.click(); setTimeout(() => URL.revokeObjectURL(el.href), 4000);
+    } else if (a === 'effacer') {
+      if (!confirm(`Effacer « ${d.name} » de l'armoire ?\nCela ne peut pas être annulé (sauf si vous l'avez téléchargée).`)) return;
+      await del(d.id); if ($('player').dataset.id === d.id) closePlayer();
+      if (localStorage.getItem('cheondanse.armoire.cur') === d.id) localStorage.removeItem('cheondanse.armoire.cur');
+      sel = null; render();
+    }
+  }
+  function closePlayer() { $('player').hidden = true; $('plFrame').src = 'about:blank'; delete $('player').dataset.id; }
+  $('plClose').onclick = closePlayer;
+  $('plEdit').onclick = () => { const d = items.find(x => x.id === $('player').dataset.id); if (d) act('atelier', d); };
+
+  /* ---------- importer un fichier de projet ---------- */
+  $('bImport').onclick = () => $('fImport').click();
+  $('fImport').onchange = async () => {
+    const f = $('fImport').files[0]; $('fImport').value = ''; if (!f) return;
+    let p; try { p = JSON.parse(await f.text()); } catch (_) { p = null; }
+    if (p && Array.isArray(p.nodes)) p = { format: 'cheondanse-projet-1', cur: 0, list: [{ name: p.name || 'Figure', rep: 1, fig: p, audio: null }] };
+    if (!p || p.format !== 'cheondanse-projet-1') { alert('Ce fichier n\'est pas une danse de l\'atelier.'); return; }
+    const name = prompt('Nom de la danse :', f.name.replace(/\.json$/i, '')); if (!name) return;
+    const t = prompt('Tiroir :', localStorage.getItem('cheondanse.armoire.tiroir') || 'Mes danses'); if (t == null) return;
+    const d = { id: newId(), name: name.trim(), tiroir: (t || 'Mes danses').trim(), date: Date.now(), data: p };
+    await put(d); sel = d.id; render();
+  };
+  $('bNewAt').onclick = () => {
+    if (!confirm('Commencer une nouvelle danse dans l\'atelier ?\nLe travail en cours dans l\'atelier sera remplacé : rangez-le d\'abord s\'il n\'est pas dans l\'armoire.')) return;
+    localStorage.setItem('cheondanse.armoire.ouvrir', 'nouvelle'); location.href = 'editeur-choregraphie.html';
+  };
+
+  /* ---------- touches ---------- */
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+    const k = e.key, kl = k.toLowerCase(), d = items.find(x => x.id === sel);
+    const go = a => { e.preventDefault(); if (d) act(a, d); };
+    if (k === 'Escape' && !$('player').hidden) { e.preventDefault(); closePlayer(); }
+    else if (k === 'ArrowDown' || k === 'ArrowUp') {
+      e.preventDefault(); const ids = [...document.querySelectorAll('details[open] li')].map(li => li.dataset.id); if (!ids.length) return;
+      const i = ids.indexOf(sel), j = i < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, i + (k === 'ArrowDown' ? 1 : -1)));
+      select(ids[j]); document.querySelector(`li[data-id="${ids[j]}"]`).focus();
+    }
+    else if (k === 'C' && e.shiftKey) { e.preventDefault(); location.href = 'index.html'; }
+    else if (e.shiftKey) return;
+    else if (k === 'Enter' || kl === 'l') go('lire');
+    else if (kl === 'a') { e.preventDefault(); if (!$('player').hidden) $('plEdit').click(); else if (d) act('atelier', d); }
+    else if (kl === 'r') go('nom');
+    else if (kl === 't') go('tiroir');
+    else if (kl === 'd') go('dl');
+    else if (k === 'Delete') go('effacer');
+    else if (kl === 'i') { e.preventDefault(); $('bImport').click(); }
+    else if (kl === 'n') { e.preventDefault(); $('bNewAt').click(); }
+    else if (kl === 'e') { e.preventDefault(); location.href = 'editeur-choregraphie.html'; }
+  });
+
+  seed().then(render).catch(() => { $('list').innerHTML = '<div class="empty">Ce navigateur ne permet pas de garder les danses (mode privé ?).</div>'; });
+})();
+</script>
+</body>
+</html>

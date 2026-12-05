@@ -38,7 +38,7 @@ header p{margin:0;font-size:13px;max-width:560px;opacity:.9}
 .lang button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);padding:6px 10px;border-radius:3px;cursor:pointer;font:600 12px var(--sans)}
 .lang button.on{background:#fff;color:var(--ink)}
 main{max-width:1240px;margin:16px auto 40px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
-@media (max-width:920px){main{grid-template-columns:1fr}}
+@media (max-width:920px){main{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:14px}
 .card h2{font-family:var(--serif);font-weight:400;font-size:24px;margin:0 0 8px}
 .card h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:2px 0 8px;font-weight:600}
@@ -370,6 +370,22 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
 </main>
 <footer data-i18n="footer"></footer>
 
+<script>
+/* LECTEUR (armoire) : l'éditeur ouvert avec ?lecteur=… montre une danse rangée, en lecture seule.
+   Rien n'est écrit dans le travail de l'atelier : ni le projet, ni ses musiques. */
+(function () {
+  const id = new URLSearchParams(location.search).get('lecteur');
+  if (!id) return;
+  window.__lecteur = id;
+  try { indexedDB.deleteDatabase('cheondanse-audio-lecteur'); } catch (_) {}   // la musique du lecteur précédent
+  const NOWRITE = ['cheondanse.projet.v1', 'choreo.figure.v1'], DONE = ['cheondanse.guide.vu', 'cheondanse.depart.v2'];
+  const g = Storage.prototype.getItem, s = Storage.prototype.setItem;
+  Storage.prototype.getItem = function (k) { if (NOWRITE.includes(k)) return null; if (DONE.includes(k)) return '1'; return g.call(this, k); };
+  Storage.prototype.setItem = function (k, v) { if (NOWRITE.includes(k) || DONE.includes(k)) return; return s.call(this, k, v); };
+  const o = indexedDB.open.bind(indexedDB);
+  indexedDB.open = (name, v) => o(name === 'cheondanse-audio' ? 'cheondanse-audio-lecteur' : name, v);
+})();
+</script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -3802,7 +3818,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
   const pions = () => fig.nodes.filter(isPion);
 
   Object.assign(I18N.fr, {
-    ap_rot: 'Rotation autour du centre', ex_gavotte: 'Gavotte Pourlet (figure 4, avec musique)', ex_loading: 'Chargement de la Gavotte Pourlet…', ex_fail: 'Impossible de charger la Gavotte Pourlet (connexion ?).',
+    ap_rot: 'Rotation autour du centre', ex_gavotte: 'Gavotte Pourlet (figure 4, avec musique)', ex_wipe: '✕ Tout effacer (nouveau projet)', ex_wipe_ok: 'Tout effacer : toutes les séquences, les danseurs et les musiques ? (Pensez à Enregistrer le projet avant si vous voulez le garder.)', ex_loading: 'Chargement de la Gavotte Pourlet…', ex_fail: 'Impossible de charger la Gavotte Pourlet (connexion ?).',
     mv_title: 'Mouvements de groupe', mv_qui: 'Qui', mv_all: 'Tous', mv_h: 'Cavaliers', mv_d: 'Dames', mv_keep: 'Garder', mv_pick: 'Choisir', mv_pick_on: 'Touchez les danseurs à ajouter ou enlever, puis ☝ pour finir.', mv_none: 'personne choisi = tous',
     mv_form: 'Formation', mv_ronde: 'Ronde', mv_lignes: 'Deux lignes', mv_carres: 'Carrés de 4', mv_order: 'Ordre', mv_radius: 'Rayon', mv_count: 'Couples',
     mv_cmd: 'Commande', mv_rcw: 'Ronde ↻', mv_rccw: 'Ronde ↺', mv_wide: 'Élargir', mv_tight: 'Resserrer', mv_inout: 'Dedans / dehors',
@@ -3817,7 +3833,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
     mk_tempo_keys: 'Le tempo change : les positions restent sur les mêmes mesures. Continuer ?', mk_none: 'Aucun repère. Écoutez et appuyez sur R au bon moment.'
   });
   Object.assign(I18N.es, {
-    ap_rot: 'Rotación alrededor del centro', ex_gavotte: 'Gavotte Pourlet (figura 4, con música)', ex_loading: 'Cargando la Gavotte Pourlet…', ex_fail: 'No se pudo cargar la Gavotte Pourlet (¿conexión?).',
+    ap_rot: 'Rotación alrededor del centro', ex_gavotte: 'Gavotte Pourlet (figura 4, con música)', ex_wipe: '✕ Borrar todo (proyecto nuevo)', ex_wipe_ok: '¿Borrar todo: secuencias, bailarines y músicas? (Guarde el proyecto antes si quiere conservarlo.)', ex_loading: 'Cargando la Gavotte Pourlet…', ex_fail: 'No se pudo cargar la Gavotte Pourlet (¿conexión?).',
     mv_title: 'Movimientos de grupo', mv_qui: 'Quién', mv_all: 'Todos', mv_h: 'Caballeros', mv_d: 'Damas', mv_keep: 'Guardar', mv_pick: 'Elegir', mv_pick_on: 'Tocá los bailarines para agregar o quitar, luego ☝ para terminar.', mv_none: 'nadie elegido = todos',
     mv_form: 'Formación', mv_ronde: 'Ronda', mv_lignes: 'Dos líneas', mv_carres: 'Cuadrados de 4', mv_order: 'Orden', mv_radius: 'Radio', mv_count: 'Parejas',
     mv_cmd: 'Comando', mv_rcw: 'Ronda ↻', mv_rccw: 'Ronda ↺', mv_wide: 'Abrir', mv_tight: 'Cerrar', mv_inout: 'Adentro / afuera',
@@ -3847,7 +3863,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
 #mvCard .who{font-size:12px;color:var(--muted);margin-left:4px}
 #mvCard .msg{font-size:12px;color:var(--ink)}
 .selring{fill:none;stroke:#D9B26A;stroke-width:.7;stroke-dasharray:1.2 .6;pointer-events:none}
-#markStrip{position:relative;height:22px;margin:4px 0 0}
+#markStrip{position:relative;height:22px;margin:4px 0 0;overflow:hidden}
 #markStrip button{position:absolute;top:0;border:0;border-left:2px solid var(--red);background:rgba(168,38,47,.08);color:var(--red);font:600 10px/1 inherit;padding:3px 5px 3px 3px;cursor:pointer;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 #markStrip button.on{background:var(--red);color:#fff}
 #markBar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
@@ -4329,6 +4345,25 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
   if (exSel) {
     const o = document.createElement('option'); o.value = 'gavotte4'; o.dataset.i18n = 'ex_gavotte'; o.textContent = T('ex_gavotte');
     exSel.insertBefore(o, exSel.querySelector('option[value="vide"]'));
+    const w = document.createElement('option'); w.value = 'effacer'; w.dataset.i18n = 'ex_wipe'; w.textContent = T('ex_wipe'); exSel.appendChild(w);
+    exSel.addEventListener('change', async e => {
+      if (exSel.value !== 'effacer') return;
+      e.stopImmediatePropagation(); exSel.value = '';
+      if (!confirm(T('ex_wipe_ok'))) return;
+      const S = window.Choreo.Seq;
+      S.audio.pause();
+      await new Promise(ok => {                     // vide la réserve des MP3 gardés dans le navigateur
+        try {
+          const r = indexedDB.open('cheondanse-audio', 1);
+          r.onsuccess = () => { const db = r.result, names = [...db.objectStoreNames]; if (!names.length) return ok();
+            const tx = db.transaction(names, 'readwrite'); names.forEach(n => tx.objectStore(n).clear()); tx.oncomplete = tx.onerror = () => { db.close(); ok(); }; };
+          r.onerror = () => ok();
+        } catch (_) { ok(); }
+      });
+      await S.loadData({ format: 'cheondanse-projet-1', cur: 0, list: [{ name: T('ex_vide'), rep: 1, fig: window.Choreo.Exemples.vide() }] }, false);
+      localStorage.removeItem('cheondanse.armoire.cur');
+      QS.clear(); Horloge.seek(0); fillQui(); drawMarks(); msg('');
+    }, true);
     exSel.addEventListener('change', async e => {
       if (exSel.value !== 'gavotte4') return;
       e.stopImmediatePropagation(); exSel.value = '';
@@ -4337,13 +4372,131 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
         const r = await fetch('modeles/gavotte-pourlet.json'); if (!r.ok) throw 0;
         const ok = await window.Choreo.Seq.loadData(await r.json(), true);
         msg(ok ? '' : '');
-        if (ok) { Horloge.seek(0); fillQui(); drawMarks(); }
+        if (ok) { localStorage.removeItem('cheondanse.armoire.cur'); Horloge.seek(0); fillQui(); drawMarks(); }
       } catch (_) { msg(T('ex_fail'), true); }
     }, true);
   }
 
   applyI18n(); fillQui(); drawMarks(); $m('bpmTxt').textContent = fig.bpm + ' BPM · ' + fig.meter;
   window.Choreo.Mouv = { run, QS, pick, setQS, replay, addMark, marks, tap, who, get lastRange() { return lastRange; } };
+})();
+/* =====================================================================
+   ARMOIRE ET ATELIER (étape 17)
+   – Atelier : onglets Armoire / Atelier, « Ranger dans l'armoire » (Maj+G),
+     ouverture d'une danse envoyée par l'armoire.
+   – Lecteur : ?lecteur=ID — la danse rangée, en lecture seule (plan + lecture).
+   L'armoire garde les danses dans IndexedDB « cheondanse-armoire ».
+   ===================================================================== */
+(function () {
+  const $a = id => document.getElementById(id);
+  Object.assign(I18N.fr, { ar_tab: 'Armoire', at_tab: 'Atelier', ar_store: 'Ranger dans l\'armoire', ar_name: 'Nom de la danse dans l\'armoire :',
+    ar_drawer: 'Tiroir (ex. Gavottes, Pastourelle, Quadrilles) :', ar_replace: 'Remplacer « {name} » dans l\'armoire ? (Annuler = ranger une nouvelle danse)',
+    ar_done: 'Rangé dans l\'armoire : {name}', ar_saving: 'Rangement…', ar_none: 'Cette danse n\'est plus dans l\'armoire.' });
+  Object.assign(I18N.es, { ar_tab: 'Armario', at_tab: 'Taller', ar_store: 'Guardar en el armario', ar_name: 'Nombre de la danza en el armario:',
+    ar_drawer: 'Cajón (ej. Gavottes, Pastourelle, Cuadrillas):', ar_replace: '¿Reemplazar « {name} » en el armario? (Cancelar = guardar una danza nueva)',
+    ar_done: 'Guardado en el armario: {name}', ar_saving: 'Guardando…', ar_none: 'Esta danza ya no está en el armario.' });
+
+  /* ---------- base de l'armoire (partagée avec armoire.html) ---------- */
+  const DB = () => new Promise((ok, ko) => { const r = indexedDB.open('cheondanse-armoire', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('danses', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const tx = async (mode, fn) => { const db = await DB(); return new Promise((ok, ko) => { const t = db.transaction('danses', mode), st = t.objectStore('danses'); const q = fn(st);
+    t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = () => { db.close(); ko(t.error); }; }); };
+  const getDanse = id => tx('readonly', st => st.get(id));
+  const putDanse = d => tx('readwrite', st => st.put(d));
+  async function projectOf(d) {            // une danse rangée = un projet complet (ou l'adresse d'un modèle)
+    if (d.data) return d.data;
+    if (d.src) { const r = await fetch(d.src); if (r.ok) return r.json(); }
+    return null;
+  }
+
+  /* ---------- LECTEUR ---------- */
+  if (window.__lecteur) {
+    document.body.classList.add('lecteur');
+    const css = document.createElement('style');
+    css.textContent = `
+body.lecteur header, body.lecteur footer, body.lecteur aside, body.lecteur #helpBox, body.lecteur #tourSpot, body.lecteur #tourHand, body.lecteur #tourTip{display:none!important}
+body.lecteur main{grid-template-columns:minmax(0,1fr);max-width:820px;margin-top:8px;padding:0 8px}
+body.lecteur main > section > .card > :not(.boardwrap):not(#scrub):not(#ticks):not(.transport):not(#markStrip){display:none!important}
+body.lecteur #board{cursor:default}`;
+    document.head.appendChild(css);
+    // lecture seule : on ne peut pas toucher les danseurs ; seules les touches de lecture marchent
+    $a('board').addEventListener('pointerdown', e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    window.addEventListener('keydown', e => {
+      const ok = e.key === ' ' || ['Digit7', 'Digit8', 'Digit9'].includes(e.code);
+      if (!ok) { e.stopImmediatePropagation(); return; }
+    }, true);
+    (async () => {
+      const d = await getDanse(window.__lecteur).catch(() => null), p = d && await projectOf(d).catch(() => null);
+      if (!p) { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:20px">${T('ar_none')}</p>`); return; }
+      await window.Choreo.Seq.loadData(p, false);
+      Horloge.seek(0); Rendu.dirty = true;
+    })();
+    return;
+  }
+
+  /* ---------- ATELIER : onglets ---------- */
+  const css = document.createElement('style');
+  css.textContent = `
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:6px 12px;font-size:14px}
+.tabs a.on{background:#fff;color:var(--ink);font-weight:600}
+.tabs a:hover{border-color:#fff}`;
+  document.head.appendChild(css);
+  const tabs = document.createElement('nav'); tabs.className = 'tabs';
+  tabs.innerHTML = `<a href="armoire.html" title="Español: armario — las danzas guardadas, con lector">🗄 <span data-i18n="ar_tab">Armoire</span> <span class="kbd">Début</span></a>
+    <a href="#" class="on" title="Español: taller — aquí se fabrican las danzas">🛠 <span data-i18n="at_tab">Atelier</span></a>`;
+  document.querySelector('header h1').after(tabs);
+  tabs.querySelector('a.on').onclick = e => e.preventDefault();
+
+  /* ---------- ranger la danse de l'atelier ---------- */
+  const CUR = 'cheondanse.armoire.cur';
+  async function ranger() {
+    const S = window.Choreo.Seq, curId = localStorage.getItem(CUR);
+    let old = curId ? await getDanse(curId).catch(() => null) : null;
+    if (old && !confirm(T('ar_replace', { name: old.name }))) old = null;
+    const name = old ? old.name : prompt(T('ar_name'), fig.name || 'Danse'); if (!name) return;
+    const tiroir = old ? old.tiroir : prompt(T('ar_drawer'), localStorage.getItem('cheondanse.armoire.tiroir') || 'Mes danses'); if (tiroir == null) return;
+    const m = $a('sqMsg'); if (m) m.textContent = T('ar_saving');
+    const d = { id: old ? old.id : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.trim(), tiroir: (tiroir || 'Mes danses').trim(),
+      date: Date.now(), data: await S.buildFile() };
+    await putDanse(d);
+    localStorage.setItem(CUR, d.id); localStorage.setItem('cheondanse.armoire.tiroir', d.tiroir);
+    if (m) m.textContent = T('ar_done', { name: d.name });
+  }
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small dark'; b.id = 'sqArmoire';
+  b.title = 'Español: guardar esta danza (todas las secuencias y músicas) en el armario';
+  b.innerHTML = '🗄 <span data-i18n="ar_store">Ranger dans l\'armoire</span> <span class="kbd">⇧G</span>';
+  const save = $a('sqSave'); if (save) save.before(b); b.onclick = ranger;
+
+  window.addEventListener('keydown', e => {
+    const a = document.activeElement;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+    if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'g') { e.preventDefault(); e.stopImmediatePropagation(); ranger(); }
+  }, true);
+  window.addEventListener('keydown', e => {
+    const a = document.activeElement;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Home') { e.preventDefault(); location.href = 'armoire.html'; }
+  }, true);
+
+  /* ---------- ouvrir une danse envoyée par l'armoire ---------- */
+  const OPEN = 'cheondanse.armoire.ouvrir', want = localStorage.getItem(OPEN);
+  if (want) {
+    localStorage.removeItem(OPEN);
+    (async () => {
+      if (want === 'nouvelle') {                    // « Nouvelle danse » depuis l'armoire
+        await window.Choreo.Seq.loadData({ format: 'cheondanse-projet-1', cur: 0, list: [{ name: T('ex_vide'), rep: 1, fig: window.Choreo.Exemples.vide() }] }, false);
+        localStorage.removeItem(CUR); Horloge.seek(0); Rendu.dirty = true; return;
+      }
+      const d = await getDanse(want).catch(() => null), p = d && await projectOf(d).catch(() => null);
+      if (!p) { alert(T('ar_none')); return; }
+      if (await window.Choreo.Seq.loadData(p, false)) { localStorage.setItem(CUR, d.id); Horloge.seek(0); Rendu.dirty = true; }
+    })();
+  }
+  applyI18n();
+  window.Choreo.Armoire = { ranger, getDanse, putDanse };
 })();
 </script>
 </body>
