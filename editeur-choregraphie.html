@@ -3427,6 +3427,307 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   applyI18n();
   window.Choreo.Tourner = { start, stop, togglePanel, openHelp, nearestPion, turning };
 })();
+
+/* =====================================================================
+   DÉMO ANIMÉE (étape 15) — le logiciel se montre en action.
+   Un projecteur entoure chaque bouton, une bulle explique, une « main »
+   fait les gestes. Exemple de groupe : les cavaliers 1 et 3 se croisent
+   (Opposé), les dames 2 et 4 tournent en sens contraires.
+   Le travail de l'utilisateur est mis de côté puis rendu à la fin :
+   rien n'est enregistré pendant la démo.
+   ===================================================================== */
+(function demoAnimee() {
+  Object.assign(I18N.fr, {
+    dm_btn: 'Démo', dm_watch: 'Voir la démo animée', dm_pause: 'Pause', dm_play: 'Reprendre', dm_next: 'Suivant', dm_quit: 'Quitter',
+    dm_again: 'Revoir', dm_end: 'Terminer', dm_step: 'Étape {i} / {n}'
+  });
+  Object.assign(I18N.es, {
+    dm_btn: 'Demo', dm_watch: 'Ver la demo animada', dm_pause: 'Pausa', dm_play: 'Seguir', dm_next: 'Siguiente', dm_quit: 'Salir',
+    dm_again: 'Ver otra vez', dm_end: 'Terminar', dm_step: 'Paso {i} / {n}'
+  });
+
+  /* textes des étapes : [français, español] */
+  const S = {
+    hello: ['Voici le plan vu du dessus. Le <b>public est en haut</b>. On part de 4 couples immobiles : c’est vous qui créez.',
+            'Este es el plano visto desde arriba. El <b>público está arriba</b>. Se empieza con 4 parejas quietas: usted crea.'],
+    pion:  ['Chaque rond est un danseur : plein = cavalier, vide = dame. Le <b>petit trait</b> est son nez : il montre où il regarde.',
+            'Cada círculo es un bailarín: lleno = caballero, vacío = dama. La <b>rayita</b> es la nariz: muestra hacia dónde mira.'],
+    time:  ['La barre du temps choisit la <b>mesure</b>. On va à la mesure 3.',
+            'La barra del tiempo elige el <b>compás</b>. Vamos al compás 3.'],
+    drag:  ['On <b>glisse</b> le cavalier 1 vers le centre (doigt, stylet ou souris).',
+            'Se <b>desliza</b> al caballero 1 hacia el centro (dedo, lápiz o ratón).'],
+    mem:   ['<b>◆ Mémoriser</b> (Entrée) garde la position. Rien n’est gardé sans ce bouton. Le trajet depuis la mesure 1 se fait tout seul.',
+            '<b>◆ Memorizar</b> (Intro) guarda la posición. Sin este botón no se guarda nada. El trayecto desde el compás 1 se hace solo.'],
+    apply: ['<b>Même mouvement pour d’autres</b> : on coche le cavalier 3…',
+            '<b>El mismo movimiento para otros</b>: se marca al caballero 3…'],
+    opp:   ['… on choisit <b>Opposé</b> (il fait le mouvement en face), puis <b>✓ Appliquer</b> (P). Les deux cavaliers avancent l’un vers l’autre.',
+            '… se elige <b>Opuesto</b> (hace el movimiento enfrente) y luego <b>✓ Aplicar</b> (P). Los dos caballeros avanzan uno hacia el otro.'],
+    back:  ['Mesure 5 : le cavalier 1 revient à sa place, on mémorise, on applique encore. C’est un <b>aller-retour</b> à deux.',
+            'Compás 5: el caballero 1 vuelve a su lugar, se memoriza, se aplica otra vez. Es un <b>ida y vuelta</b> a dos.'],
+    orb:   ['Pendant ce temps, les dames tournent. On choisit la dame 2, puis <b>◎ Faire tourner</b> (O).',
+            'Mientras tanto, las damas giran. Se elige la dama 2 y luego <b>◎ Hacer girar</b> (O).'],
+    shape: ['On règle la <b>forme</b> (cercle, ellipse, carré, rectangle, triangle…) et la <b>taille</b>, puis <b>Tourner</b> (T).',
+            'Se ajusta la <b>forma</b> (círculo, elipse, cuadrado, rectángulo, triángulo…) y el <b>tamaño</b>, luego <b>Girar</b> (T).'],
+    sens:  ['La dame 4 fait pareil, mais dans l’<b>autre sens</b> ↺ (H).',
+            'La dama 4 hace lo mismo, pero en el <b>otro sentido</b> ↺ (H).'],
+    play:  ['<b>▶ Lire</b> (Espace) : on regarde le mouvement de groupe.',
+            '<b>▶ Reproducir</b> (Espacio): se mira el movimiento de grupo.'],
+    draw:  ['<b>✎ Dessiner</b> (D) : tracez un chemin en partant d’un danseur, puis Entrée. Une ligne loin des danseurs peut devenir un <b>mur</b> (N) : le groupe le regarde.',
+            '<b>✎ Dibujar</b> (D): trace un camino desde un bailarín y luego Intro. Una línea lejos de los bailarines puede ser una <b>pared</b> (N): el grupo la mira.'],
+    nez:   ['<b>Nez</b> (N) change le regard du danseur choisi : public, fond, murs… <b>H</b> change le sens de rotation.',
+            '<b>Nariz</b> (N) cambia la mirada del bailarín elegido: público, fondo, paredes… <b>H</b> cambia el sentido de giro.'],
+    seq:   ['<b>Séquences</b> : chaque diagramme a sa musique MP3. <b>Suite</b> (Maj+F) crée la suivante à partir de la dernière position.',
+            '<b>Secuencias</b>: cada diagrama tiene su música MP3. <b>Suite</b> (Mayús+F) crea la siguiente desde la última posición.'],
+    save:  ['<b>Enregistrer le projet</b> (Ctrl+S) met tout dans un seul fichier, musiques comprises.',
+            '<b>Guardar el proyecto</b> (Ctrl+S) pone todo en un solo archivo, músicas incluidas.'],
+    bye:   ['À vous ! Votre propre travail revient maintenant, intact. Le guide (?) reste là si besoin.',
+            '¡Le toca! Su propio trabajo vuelve ahora, intacto. La guía (?) sigue aquí si la necesita.']
+  };
+  const tx = k => S[k][lang === 'es' ? 1 : 0];
+
+  const css = document.createElement('style');
+  css.textContent = `
+#tourBlock{position:fixed;inset:0;z-index:60;background:transparent}
+#tourSpot{position:fixed;z-index:61;border:3px solid #D9B26A;border-radius:8px;box-shadow:0 0 0 9999px rgba(24,35,58,.45);pointer-events:none;transition:all .35s ease}
+#tourHand{position:fixed;z-index:63;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #A8262F;background:rgba(255,255,255,.65);pointer-events:none;transition:left .5s ease,top .5s ease,opacity .3s}
+#tourHand.tap{animation:tourTap .45s ease}
+@keyframes tourTap{50%{transform:scale(.55);background:#A8262F}}
+#tourTip{position:fixed;z-index:64;left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));background:#fff;color:var(--text);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:12px 14px;font-size:14px;line-height:1.45}
+#tourTip .st{font-size:11px;color:var(--muted);margin-bottom:4px}
+#tourTip .bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#tourKey{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;border:0;padding:0}
+.tour-hidden{display:none!important}
+body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:0 auto;display:block;scroll-margin-top:34px}
+#bDemo{margin-left:6px}`;
+  document.head.appendChild(css);
+
+  const block = document.createElement('div'); block.id = 'tourBlock';
+  const spot = document.createElement('div'); spot.id = 'tourSpot';
+  const hand = document.createElement('div'); hand.id = 'tourHand';
+  const tip = document.createElement('div'); tip.id = 'tourTip'; tip.setAttribute('role', 'dialog');
+  tip.innerHTML = `<input id="tourKey" readonly aria-hidden="true" tabindex="-1"><div class="st" id="tourSt"></div><div id="tourTx"></div>
+    <div class="bar">
+      <button type="button" class="btn small" id="tourPause" title="Español: pausa / seguir"></button>
+      <button type="button" class="btn small dark" id="tourNext" title="Español: siguiente"></button>
+      <button type="button" class="btn small" id="tourQuit" title="Español: salir de la demo"></button>
+    </div>`;
+  const parts = [block, spot, hand, tip];
+  parts.forEach(p => { p.classList.add('tour-hidden'); document.body.appendChild(p); });
+  const $t = id => document.getElementById(id);
+
+  /* ---------- moteur : attente, saut, pause, arrêt ---------- */
+  let running = false, paused = false, skip = false, abort = false, ended = false, token = 0;
+  const STOP = new Error('stop');
+  function wait(ms) {
+    return new Promise((res, rej) => {
+      let left = ms, last = performance.now(); const tk = token;
+      (function tick() {
+        const now = performance.now();
+        if (abort || tk !== token) return rej(STOP);
+        if (skip) return res();
+        if (!paused) left -= now - last; last = now;
+        if (left <= 0) return res();
+        setTimeout(tick, 30);
+      })();
+    });
+  }
+  async function anim(ms, fn) {         // fn(k) de 0 à 1 ; « Suivant » = directement la fin
+    let acc = 0, last = performance.now(), k = 0; const tk = token;
+    while (k < 1) {
+      if (abort || tk !== token) throw STOP;
+      if (skip) break;
+      await new Promise(r => setTimeout(r, 16));
+      const now = performance.now(); if (!paused) acc += now - last; last = now;
+      k = Math.min(1, acc / ms); fn(k * k * (3 - 2 * k));
+    }
+    fn(1);
+  }
+
+  /* ---------- projecteur, main ---------- */
+  let target = null;
+  function rectOf(el) {
+    if (!el) return null;
+    if (typeof el === 'function') return el();
+    const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height };
+  }
+  function place() {
+    if (!running) return;
+    const r = rectOf(target);
+    if (r) Object.assign(spot.style, { left: r.x - 6 + 'px', top: r.y - 6 + 'px', width: r.w + 12 + 'px', height: r.h + 12 + 'px', opacity: 1 });
+    else Object.assign(spot.style, { left: '50%', top: '40%', width: '0px', height: '0px' });
+    requestAnimationFrame(place);
+  }
+  async function focus(el, tipKey) {
+    target = el;
+    const real = el && typeof el !== 'function' ? el : (el ? board : null);
+    if (real) real.scrollIntoView({ block: real === board ? 'start' : 'center', behavior: skip ? 'auto' : 'smooth' });
+    if (tipKey) $t('tourTx').innerHTML = tx(tipKey);
+    await wait(500);
+  }
+  const center = el => { const r = rectOf(el); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
+  async function moveHand(p) { hand.style.opacity = 1; hand.style.left = p.x + 'px'; hand.style.top = p.y + 'px'; await wait(550); }
+  async function tap(el, act) {
+    if (!el) return;
+    await moveHand(center(el));
+    hand.classList.remove('tap'); void hand.offsetWidth; hand.classList.add('tap');
+    await wait(300); act ? act() : el.click(); Rendu.dirty = true; await wait(350);
+  }
+  const hideHand = () => { hand.style.opacity = 0; };
+  function screenOf(x, y) {         // plan tourné d'un demi-tour : public en haut
+    const r = board.getBoundingClientRect(); return { x: r.left + (100 - x) / 100 * r.width, y: r.top + (100 - y) / 100 * r.height };
+  }
+  const pionEl = id => () => { const p = Modele.computeAll(fig, Horloge.t()).get(id), s = screenOf(p.x, p.y), w = board.getBoundingClientRect().width * 0.08; return { x: s.x - w / 2, y: s.y - w / 2, w, h: w }; };
+
+  /* ---------- gestes sur le plan ---------- */
+  async function seekTo(m) {
+    const a = Horloge.t();
+    await anim(900, k => { Horloge.seek(a + (m - a) * k); Rendu.dirty = true; });
+  }
+  async function drag(id, x, y) {
+    select(id);
+    const t = Horloge.t(), p0 = Object.assign({}, Modele.computeAll(fig, t).get(id));
+    await moveHand(screenOf(p0.x, p0.y));
+    Modele.DRAFT.t = t;
+    hand.style.transition = 'opacity .3s';
+    await anim(1400, k => {
+      const q = { x: p0.x + (x - p0.x) * k, y: p0.y + (y - p0.y) * k };
+      Modele.DRAFT.map.set(id, q); const s = screenOf(q.x, q.y);
+      hand.style.left = s.x + 'px'; hand.style.top = s.y + 'px'; Rendu.dirty = true;
+    });
+    hand.style.transition = ''; window.Choreo.Cles.status();
+  }
+  const chip = label => [...document.querySelectorAll('#apChips .chip')].find(b => b.textContent.replace('✓ ', '') === label);
+  function setVal(id, v, ev) { const el = $t(id); el.value = v; el.dispatchEvent(new Event(ev || 'change', { bubbles: true })); }
+
+  /* ---------- le scénario ---------- */
+  const steps = [
+    async () => { await focus(board, 'hello'); hideHand(); await wait(3500); },
+    async () => { await focus(pionEl('h1'), 'pion'); await wait(4000); },
+    async () => { await focus($t('ticks'), 'time'); await moveHand(center($t('ticks'))); await seekTo(2); await wait(1200); },
+    async () => { await focus(board, 'drag'); await drag('h1', 47, 58); await wait(1200); },
+    async () => { await focus($t('bMem'), 'mem'); await tap($t('bMem')); await wait(2500); },
+    async () => { await focus($t('applyPanel'), 'apply'); await tap(chip('H3')); await wait(1200); },
+    async () => { await focus($t('applyPanel'), 'opp'); await tap(document.querySelector('#apModes [data-m="opp"]')); await tap($t('apGo')); await focus(board); hideHand(); await wait(1800); },
+    async () => {
+      await focus(board, 'back'); await seekTo(4); await drag('h1', 47, 80);
+      await focus($t('bMem')); await tap($t('bMem')); await focus($t('apGo')); await tap($t('apGo')); await focus(board); hideHand(); await wait(1500);
+    },
+    async () => { await seekTo(0); select('d2'); await focus(pionEl('d2'), 'orb'); await wait(1500); await focus($t('bOrb')); await tap($t('bOrb'), () => window.Choreo.Tourner.togglePanel(true)); await wait(800); },
+    async () => {
+      await focus($t('orbPanel'), 'shape');
+      await tap($t('orShape'), () => setVal('orShape', 'cercle'));
+      await tap($t('orSize'), () => setVal('orSize', 6, 'input'));
+      await tap($t('orGo')); await wait(1500);
+    },
+    async () => {
+      select('d4'); await focus(pionEl('d4'), 'sens'); await wait(1200);
+      await focus($t('orbPanel')); await tap($t('orSens')); await tap($t('orGo')); await wait(1500);
+    },
+    async () => {
+      window.Choreo.Tourner.togglePanel(false); select(null);
+      await focus($t('bPlay'), 'play'); Horloge.seek(0); await tap($t('bPlay'), () => { if (!Horloge.playing) $t('bPlay').click(); });
+      await focus(board); hideHand(); await wait(8600);
+      if (Horloge.playing) { Horloge.pause(); setPlayLabel(); }
+    },
+    async () => { await focus($t('bDraw'), 'draw'); await moveHand(center($t('bDraw'))); await wait(5000); },
+    async () => { select('h1'); await focus($t('gbNez'), 'nez'); await moveHand(center($t('gbNez'))); await wait(4500); },
+    async () => { await focus($t('seqCard'), 'seq'); await moveHand(center($t('sqSuite'))); await wait(4500); },
+    async () => { await focus($t('sqSave'), 'save'); await moveHand(center($t('sqSave'))); await wait(4000); },
+    async () => { hideHand(); await focus(null, 'bye'); await wait(600000); }
+  ];
+
+  /* ---------- mettre de côté / rendre le travail ---------- */
+  let saved = null;
+  const _persist = Hist.persist;
+  Hist.persist = function () { if (running) return; return _persist.apply(this, arguments); };
+  function keep() {
+    saved = { fig: JSON.stringify(fig), last: Hist.last, past: Hist.past.slice(), future: Hist.future.slice(), sel: selId, t: Horloge.t(),
+              orb: !$t('orbPanel').hidden };
+  }
+  function giveBack() {
+    if (Horloge.playing) { Horloge.pause(); setPlayLabel(); }
+    Modele.DRAFT.map.clear(); window.Choreo.Cles.checked.clear(); window.Choreo.Cles.setMode('par');
+    setFigure(JSON.parse(saved.fig));
+    Object.assign(Hist, { last: saved.last, past: saved.past, future: saved.future }); updateUndo();
+    select(saved.sel && byId(saved.sel) ? saved.sel : null);
+    Horloge.seek(Math.min(saved.t, fig.loop - 1e-6));
+    window.Choreo.Tourner.togglePanel(saved.orb);
+    Rendu.staticDirty = true; Rendu.dirty = true;
+  }
+
+  function labels() {
+    $t('tourPause').innerHTML = (paused ? '▶ ' + T('dm_play') : '⏸ ' + T('dm_pause')) + ' <span class="kbd">Espace</span>';
+    $t('tourNext').innerHTML = ended ? '↺ ' + T('dm_again') + ' <span class="kbd">R</span>' : T('dm_next') + ' → <span class="kbd">→</span>';
+    $t('tourQuit').innerHTML = (ended ? '✓ ' + T('dm_end') : '✕ ' + T('dm_quit')) + ' <span class="kbd">Échap</span>';
+    $t('tourPause').hidden = ended;
+  }
+  async function run() {
+    if (running) return;
+    const my = ++token;
+    keep(); window.Choreo.Tourner.openHelp(false);
+    running = true; abort = false; paused = false; ended = false; skip = false;
+    document.body.classList.add('touring'); parts.forEach(p => p.classList.remove('tour-hidden')); hideHand(); requestAnimationFrame(place);
+    if (matchMedia('(pointer: fine)').matches) $t('tourKey').focus();
+    if (Horloge.playing) { Horloge.pause(); setPlayLabel(); }
+    selId = null; setFigure(Exemples.libre()); Horloge.seek(0);
+    window.Choreo.Tourner.togglePanel(false);
+    try {
+      for (let i = 0; i < steps.length; i++) {
+        ended = i === steps.length - 1; skip = false; labels();
+        $t('tourSt').textContent = T('dm_step', { i: i + 1, n: steps.length });
+        await steps[i]();
+      }
+    } catch (e) { if (e !== STOP) console.error(e); }
+    if (my === token) finish();
+  }
+  function finish() {
+    if (!running) return;
+    running = false; abort = true;
+    giveBack();
+    parts.forEach(p => p.classList.add('tour-hidden')); document.body.classList.remove('touring');
+  }
+  function quit() { finish(); }
+  function next() { if (!running) return; if (ended) { finish(); setTimeout(run, 60); } else { skip = true; paused = false; labels(); } }
+  function pause() { if (!running || ended) return; paused = !paused; if (Horloge.playing && paused) { Horloge.pause(); setPlayLabel(); } labels(); }
+
+  $t('tourPause').onclick = pause; $t('tourNext').onclick = next; $t('tourQuit').onclick = quit;
+  block.addEventListener('pointerdown', e => { e.preventDefault(); if (matchMedia('(pointer: fine)').matches) $t('tourKey').focus(); });
+  tip.addEventListener('pointerup', () => { if (running && matchMedia('(pointer: fine)').matches) setTimeout(() => $t('tourKey').focus(), 0); });
+  $t('tourKey').addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'Escape') quit();
+    else if (k === ' ') pause();
+    else if (k === 'ArrowRight' || k === 'Enter') next();
+    else if (k.toLowerCase() === 'r' && ended) next();
+    e.preventDefault(); e.stopPropagation();
+  });
+
+  /* ---------- points d'entrée : bouton Démo, bouton dans le guide, touche V ---------- */
+  const bDemo = document.createElement('button'); bDemo.type = 'button'; bDemo.id = 'bDemo';
+  bDemo.title = 'Español: demo animada — ver el programa en acción';
+  bDemo.innerHTML = '▶ <span data-i18n="dm_btn">Démo</span> <span class="kbd">V</span>';
+  $t('bHelp').after(bDemo); bDemo.onclick = run;
+  const bWatch = document.createElement('button'); bWatch.type = 'button'; bWatch.className = 'btn dark'; bWatch.id = 'helpDemo';
+  bWatch.title = 'Español: ver la demo animada';
+  bWatch.innerHTML = '▶ <span data-i18n="dm_watch">Voir la démo animée</span> <span class="kbd">V</span>';
+  bWatch.style.margin = '6px 0 4px';
+  document.querySelector('#helpBox .top').after(bWatch); bWatch.onclick = run;
+
+  window.addEventListener('keydown', e => {
+    if (running) {                  // la démo garde les touches pour elle (si le focus est ailleurs)
+      if (document.activeElement === $t('tourKey')) return;
+      if (e.key === 'Escape') quit(); else if (e.key === 'ArrowRight') next(); else if (e.key === ' ') pause(); else return;
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    const a = document.activeElement;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'range' && a.type !== 'checkbox') return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (e.key.toLowerCase() === 'v') { e.preventDefault(); e.stopImmediatePropagation(); run(); }
+  }, true);
+
+  applyI18n();
+  window.Choreo.Demo = { run, quit, next, pause, get running() { return running; } };
+})();
 </script>
 </body>
 </html>
