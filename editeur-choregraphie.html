@@ -172,7 +172,7 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
         <label><input type="checkbox" id="tPoints" checked> <span data-i18n="show_points">Repères</span></label>
       </div>
       <div class="drawbar">
-        <button class="btn" id="bDraw">✎ <span data-i18n="draw">Dessiner</span></button>
+        <button class="btn" id="bDraw">✎ <span data-i18n="draw">Dessiner</span> <span class="kbd">D</span></button>
         <label><input type="checkbox" id="tRecognize" checked> <span data-i18n="recognize">Reconnaître cercle, ellipse, ligne</span></label>
         <span id="drawHint" data-i18n="draw_on" hidden>Tracez sur la piste avec la souris, le stylet ou le doigt.</span>
       </div>
@@ -313,6 +313,7 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
             <select data-f="shape">
               <option value="cercle" data-i18n="sh_cercle">Cercle</option><option value="ellipse" data-i18n="sh_ellipse">Ellipse</option>
               <option value="huit" data-i18n="sh_huit">Huit</option><option value="ligne" data-i18n="sh_ligne">Ligne aller-retour</option>
+              <option value="carre" data-i18n="sh_carre">Carré</option><option value="rect" data-i18n="sh_rect">Rectangle</option><option value="triangle" data-i18n="sh_triangle">Triangle</option>
               <option value="trace" data-i18n="sh_trace" id="optTrace">Tracé à main levée</option>
             </select></label>
           <label class="field"><span data-i18n="tilt">Inclinaison (°)</span><input type="number" min="0" max="359" step="5" data-f="tilt"></label>
@@ -392,7 +393,7 @@ const I18N = {
     num:"Couple n°", size:"Taille", parent:"Tourne autour de", parent_none:"— point fixe sur la piste",
     color:"Couleur", cx:"Centre X (0–100)", cy:"Centre Y (0–100)", radius:"Rayon",
     speed:"Vitesse (tours par mesure)", invert:"Inverser le sens", phase:"Point de départ (degrés, 0 = vers le fond)",
-    shape:"Forme", sh_cercle:"Cercle", sh_ellipse:"Ellipse", sh_huit:"Huit", sh_ligne:"Ligne aller-retour",
+    shape:"Forme", sh_cercle:"Cercle", sh_ellipse:"Ellipse", sh_huit:"Huit", sh_ligne:"Ligne aller-retour", sh_carre:"Carré", sh_rect:"Rectangle", sh_triangle:"Triangle",
     tilt:"Inclinaison (°)", ratio:"Aplatissement", facing:"Regard",
     f_centre:"vers le parent", f_exterieur:"vers l'extérieur", f_marche:"vers où il avance", f_fixe:"angle fixe", rot:"Angle (0° = fond)",
     measure:"Mesure", beat:"temps", still:"immobile", turn_in:"1 tour en {n} mesures", cw:"horaire", ccw:"antihoraire",
@@ -432,7 +433,7 @@ const I18N = {
     num:"Pareja n°", size:"Tamaño", parent:"Gira alrededor de", parent_none:"— punto fijo en la pista",
     color:"Color", cx:"Centro X (0–100)", cy:"Centro Y (0–100)", radius:"Radio",
     speed:"Velocidad (vueltas por compás)", invert:"Invertir sentido", phase:"Punto de partida (grados, 0 = hacia el fondo)",
-    shape:"Forma", sh_cercle:"Círculo", sh_ellipse:"Elipse", sh_huit:"Ocho", sh_ligne:"Línea ida y vuelta",
+    shape:"Forma", sh_cercle:"Círculo", sh_ellipse:"Elipse", sh_huit:"Ocho", sh_ligne:"Línea ida y vuelta", sh_carre:"Cuadrado", sh_rect:"Rectángulo", sh_triangle:"Triángulo",
     tilt:"Inclinación (°)", ratio:"Achatamiento", facing:"Mirada",
     f_centre:"hacia el padre", f_exterieur:"hacia afuera", f_marche:"hacia donde avanza", f_fixe:"ángulo fijo", rot:"Ángulo (0° = fondo)",
     measure:"Compás", beat:"tiempo", still:"quieto", turn_in:"1 vuelta en {n} compases", cw:"horario", ccw:"antihorario",
@@ -496,7 +497,7 @@ const Modele = (() => {
     // tracé libre : liste de points [x, y] normalisés (rayon = échelle)
     const okPath = Array.isArray(o.path) && o.path.length >= 2 && o.path.every(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]));
     if (okPath) { o.path = o.path.map(p => [+p[0], +p[1]]); o.closed = !!o.closed && o.path.length >= 3; } else { delete o.path; delete o.closed; }
-    if (!['cercle','ellipse','huit','ligne','trace'].includes(o.shape) || (o.shape === 'trace' && !okPath)) o.shape = 'cercle';
+    if (!['cercle','ellipse','huit','ligne','carre','rect','triangle','trace'].includes(o.shape) || (o.shape === 'trace' && !okPath)) o.shape = 'cercle';
     if (!['H','D','astre','point'].includes(o.kind)) o.kind = 'H';
     if (!['centre','exterieur','marche','fixe','public','fond','mur','groupe'].includes(o.facing)) o.facing = 'centre';
     // images-clés : positions mémorisées {t (mesures), x, y, path? = chemin tracé pour arriver ici}
@@ -586,6 +587,18 @@ const Modele = (() => {
   }
 
   /** Déplacement par rapport au parent pour un angle donné, selon la forme. */
+  /* polygones : départ en haut (0,-1), même sens que le cercle */
+  const SQR = [[0, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]], TRI = [[0, -1], [0.866, 0.5], [-0.866, 0.5]];
+  function polyAt(V, u) {
+    const L = [], m = V.length; let tot = 0;
+    for (let i = 0; i < m; i++) { const a = V[i], b = V[(i + 1) % m], d = Math.hypot(b[0] - a[0], b[1] - a[1]); L.push(d); tot += d; }
+    let s = u * tot;
+    for (let i = 0; i < m; i++) {
+      if (s <= L[i] || i === m - 1) { const a = V[i], b = V[(i + 1) % m], k = L[i] ? Math.min(1, s / L[i]) : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+      s -= L[i];
+    }
+    return V[0];
+  }
   function shapeOffset(n, th) {
     const r = n.radius, q = n.ratio;
     let x, y;
@@ -597,6 +610,10 @@ const Modele = (() => {
       case 'ellipse': x = r * Math.cos(th); y = r * q * Math.sin(th); break;
       case 'huit':    x = r * Math.cos(th); y = r * q * Math.sin(2 * th); break;   // lemniscate de Gerono
       case 'ligne':   x = r * Math.cos(th); y = 0; break;                          // va-et-vient doux
+      case 'carre': case 'rect': case 'triangle': {                              // polygones : vitesse constante sur le contour
+        const p = polyAt(n.shape === 'triangle' ? TRI : n.shape === 'rect' ? SQR.map(v => [v[0], v[1] * q]) : SQR, frac((th + Math.PI / 2) / TAU));
+        x = p[0] * r; y = p[1] * r; break;
+      }
       default:        x = r * Math.cos(th); y = r * Math.sin(th);
     }
     if (!n.tilt) return { x, y };
@@ -1400,7 +1417,7 @@ function fillForm() {
 function updateVisibility(n) {
   const cond = {
     root: !n.parent, pion: n.kind === 'H' || n.kind === 'D', astre: n.kind === 'astre', notpoint: n.kind !== 'point',
-    flat: n.shape === 'ellipse' || n.shape === 'huit', fixe: n.facing === 'fixe'
+    flat: n.shape === 'ellipse' || n.shape === 'huit' || n.shape === 'rect', fixe: n.facing === 'fixe'
   };
   form.querySelectorAll('[data-need]').forEach(el => { el.hidden = !el.dataset.need.split(' ').every(c => cond[c]); });
 }
@@ -2605,6 +2622,8 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   function extendLoop(t) { if (t > fig.loop - 1e-6) fig.loop = Math.ceil(t + 1e-6); }
 
   function memorize() {
+    if (pending && isPion(byId(selId))) { pathFromStroke(); return; }
+    if (pending && pending.rec.type !== 'ligne') { flash(T('k_need_pion'), true); return; }   // un trait en attente = un chemin
     if (Horloge.playing) { Horloge.pause(); setPlayLabel(); }
     const t = Horloge.t(), ts = Math.min(snapT(t), fig.loop);
     const drafts = new Map(DR.map), P = Modele.computeAll(fig, t);
@@ -3117,6 +3136,296 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   applyI18n(); render(); loadAudio(); save();
   window.addEventListener('keydown', e => { const a = document.activeElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'c') { e.preventDefault(); location.href = 'https://www.cheondanse.com/'; } });
   window.Choreo.Seq = { get project() { return P; }, switchTo, duplicate, suite, move, remove, rep, scale, measures, setMusic, noMusic, playAll, saveFile, buildFile, loadData, openFile, render, get hasAudio() { return hasAudio; }, audio, PL };
+})();
+
+/* =====================================================================
+   DÉPART LIBRE, TRACÉ ÉVIDENT, FAIRE TOURNER, GUIDE (étape 14)
+   – Première visite (ou ancienne démo jamais touchée) : la figure libre, pas la quadrille.
+   – Le panneau de tracé apparaît au-dessus du plan ; sans danseur choisi,
+     on prend le danseur le plus proche du début du trait.
+   – Faire tourner (O) : le danseur choisi tourne sur un cercle, une ellipse,
+     un carré, un rectangle, un triangle, un huit ou une ligne.
+   – Guide (? ou F1) : comment tout marche, ouvert tout seul la première fois.
+   ===================================================================== */
+(function tournerGuide() {
+  const isPion = n => n && (n.kind === 'H' || n.kind === 'D');
+  const isWall = n => !!(n && n.wall && typeof n.wall === 'object');
+  const DR = Modele.DRAFT, r2 = v => Math.round(v * 100) / 100;
+
+  Object.assign(I18N.fr, {
+    intro: 'Placez les danseurs, mémorisez les positions, tracez les chemins, faites tourner.',
+    k_path_of: 'Chemin de {name}',
+    or_btn: 'Faire tourner', or_none: 'Choisissez d’abord un danseur (touchez-le).',
+    or_off: '{name} ne tourne pas.', or_on: '{name} tourne.', or_start: 'Tourner', or_stop: 'Arrêter',
+    or_shape: 'Forme', or_size: 'Taille', or_flat: 'Aplatissement', or_turn: 'Forme tournée', or_speed: '1 tour en',
+    or_centre: 'Centre', or_here: 'ici (point fixe)', or_keys: '{name} a des positions mémorisées. Les remplacer par une rotation ?',
+    or_note: 'Un danseur suit soit ses positions mémorisées, soit sa rotation. Pour enchaîner, faites une nouvelle séquence (Suite).',
+    guide_btn: 'Guide'
+  });
+  Object.assign(I18N.es, {
+    intro: 'Coloque a los bailarines, memorice las posiciones, trace los caminos, hágalos girar.',
+    k_path_of: 'Camino de {name}',
+    or_btn: 'Hacer girar', or_none: 'Primero elija un bailarín (tóquelo).',
+    or_off: '{name} no gira.', or_on: '{name} gira.', or_start: 'Girar', or_stop: 'Parar',
+    or_shape: 'Forma', or_size: 'Tamaño', or_flat: 'Aplanamiento', or_turn: 'Forma girada', or_speed: '1 vuelta en',
+    or_centre: 'Centro', or_here: 'aquí (punto fijo)', or_keys: '{name} tiene posiciones memorizadas. ¿Reemplazarlas por un giro?',
+    or_note: 'Un bailarín sigue sus posiciones memorizadas o su giro. Para encadenar, haga una nueva secuencia (Suite).',
+    guide_btn: 'Guía'
+  });
+
+  const css = document.createElement('style');
+  css.textContent = `
+#orbPanel{margin-top:8px;border:1px solid var(--sky);background:#f4f9ff;border-radius:4px;padding:10px 12px}
+#orbPanel .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
+#orbPanel .row[hidden],#orbPanel .note[hidden],#orbPanel label[hidden]{display:none}
+#orbPanel label{font-size:12px;display:inline-flex;gap:6px;align-items:center}
+#orbPanel input[type=range]{width:120px}
+#orbPanel .msg{font-size:13px;font-weight:600}
+#orbPanel .note{font-size:11px;color:var(--muted);margin-top:8px}
+#helpBox{position:fixed;inset:0;background:rgba(24,35,58,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
+#helpBox[hidden]{display:none}
+#helpBox .sheet{background:#fff;color:var(--text);max-width:720px;width:100%;border-radius:6px;padding:18px 20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-size:14px;line-height:1.5}
+#helpBox h2{font-family:'Bodoni Moda',serif;font-weight:400;font-size:26px;margin:0 0 4px}
+#helpBox h3{font-size:15px;margin:18px 0 4px;color:var(--red)}
+#helpBox p,#helpBox ol{margin:4px 0}
+#helpBox ol{padding-left:20px}
+#helpBox table{border-collapse:collapse;font-size:12px;width:100%}
+#helpBox td{border-top:1px solid var(--line);padding:3px 6px;vertical-align:top}
+#helpBox .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#bHelp{margin-left:6px}`;
+  document.head.appendChild(css);
+
+  /* ---------- 1. départ : figure libre au lieu de la démo ---------- */
+  try {
+    if (!localStorage.getItem('cheondanse.depart.v2')) {
+      const S = window.Choreo.Seq && window.Choreo.Seq.project;
+      const demo = JSON.stringify(Modele.normFigure(Exemples.quadrille()).nodes);
+      if (S && S.list.length === 1 && JSON.stringify(fig.nodes) === demo) { selId = null; setFigure(Exemples.libre()); Hist.reset(); }
+      localStorage.setItem('cheondanse.depart.v2', '1');
+    }
+  } catch (_) { /* stockage désactivé : on garde ce qui est là */ }
+
+  /* ---------- 2. tracé : panneau au-dessus du plan, danseur le plus proche ---------- */
+  const dp = $('#drawPanel'); $('.drawbar').after(dp);
+  function nearestPion(q, lim) {
+    const P = Modele.computeAll(fig, Horloge.t()); let best = null, bd = (lim || 15) ** 2;
+    for (const n of fig.nodes) { if (!isPion(n)) continue; const p = P.get(n.id), d = (p.x - q[0]) ** 2 + (p.y - q[1]) ** 2; if (d < bd) { bd = d; best = n; } }
+    return best;
+  }
+  const _sdp = showDrawPanel;
+  showDrawPanel = function () {
+    if (pending && !isPion(byId(selId))) { const n = nearestPion(pending.raw[0], pending.rec.type === 'ligne' ? 6 : 15); if (n) select(n.id); }   // une ligne loin des danseurs reste un mur ou un axe
+    _sdp.apply(this, arguments);
+    pathLabel();
+    dp.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+  function pathLabel() {
+    const n = byId(selId), lbl = document.querySelector('#bApplyPath span[data-i18n="k_path"], #bApplyPath span.kp');
+    if (lbl) { lbl.removeAttribute('data-i18n'); lbl.className = 'kp'; lbl.textContent = isPion(n) ? T('k_path_of', { name: n.label }) : T('k_path'); }
+  }
+
+  /* ---------- 3. faire tourner ---------- */
+  const SHAPES = ['cercle', 'ellipse', 'carre', 'rect', 'triangle', 'huit', 'ligne'];
+  const TURNS = [1, 2, 4, 8, 16];
+  const panel = document.createElement('div'); panel.id = 'orbPanel'; panel.hidden = true;
+  panel.innerHTML = `
+    <div class="msg" id="orMsg"></div>
+    <div class="row">
+      <button type="button" class="btn small dark" id="orGo" title="Español: girar / parar"></button>
+      <button type="button" class="btn small" id="orSens" title="Español: sentido de giro: horario / antihorario"></button>
+      <label title="Español: forma del recorrido"><span data-i18n="or_shape">Forme</span> <select id="orShape">${SHAPES.map(s => `<option value="${s}" data-i18n="sh_${s}"></option>`).join('')}</select></label>
+      <label title="Español: compases por vuelta"><span data-i18n="or_speed">1 tour en</span> <select id="orTurn">${TURNS.map(v => `<option value="${v}">${v}</option>`).join('')}</select> <span data-i18n="k_mes">mesure(s)</span></label>
+    </div>
+    <div class="row">
+      <label title="Español: tamaño (radio)"><span data-i18n="or_size">Taille</span> <input type="range" id="orSize" min="1" max="60" step="0.5"> <b id="orSizeV"></b></label>
+      <label id="orFlatL" title="Español: aplanamiento"><span data-i18n="or_flat">Aplatissement</span> <input type="range" id="orFlat" min="0.2" max="1" step="0.05"></label>
+      <label title="Español: girar la forma"><span data-i18n="or_turn">Forme tournée</span> <input type="range" id="orTilt" min="0" max="355" step="5"> <b id="orTiltV"></b></label>
+      <label title="Español: centro del giro"><span data-i18n="or_centre">Centre</span> <select id="orCentre"></select></label>
+    </div>
+    <div class="note" data-i18n="or_note"></div>`;
+  $('#pionRow').after(panel);
+  const bOrb = document.createElement('button'); bOrb.type = 'button'; bOrb.className = 'btn small'; bOrb.id = 'bOrb';
+  bOrb.title = 'Español: hacer girar al bailarín elegido';
+  bOrb.innerHTML = '◎ <span data-i18n="or_btn">Faire tourner</span> <span class="kbd">O</span>';
+  $('#bDelPion').before(bOrb);
+
+  const cur = () => { const n = byId(selId); return isPion(n) ? n : null; };
+  const turning = n => !!(n && !n.keys && n.radius > 0 && n.speed);
+  let shape = 'cercle', size = 8, flat = 0.6, turns = 4, tilt = 0, wantSens = 1;
+
+  function centreChoices(n) {
+    const bad = Modele.descendants(fig, n.id); bad.add(n.id);
+    return fig.nodes.filter(m => !bad.has(m.id) && !isWall(m));
+  }
+  function place(n, P, t) {          // pose le centre pour que le danseur ne saute pas
+    if (!n.parent) { const o = Modele.shapeOffset(n, Modele.angleAt(n, t)); n.cx = r2(P.x - o.x); n.cy = r2(P.y - o.y); return; }
+    const B = Modele.computeAll(fig, t).get(n.parent), dx = P.x - B.x, dy = P.y - B.y, d = Math.hypot(dx, dy);
+    if (d < 0.5) { n.phase = 0; return; }
+    const a0 = Math.atan2(dy, dx); n.radius = 1; let best = 0, bd = Infinity, len = 1;
+    for (let i = 0; i < 1440; i++) {            // la phase dont la direction passe par le danseur, puis la taille qui l'atteint
+      n.phase = i / 1440; const o = Modele.shapeOffset(n, Modele.angleAt(n, t)), m = Math.hypot(o.x, o.y);
+      if (m < 1e-6) continue;
+      const da = Math.abs(Math.atan2(Math.sin(Math.atan2(o.y, o.x) - a0), Math.cos(Math.atan2(o.y, o.x) - a0)));
+      if (da < bd) { bd = da; best = i / 1440; len = m; }
+    }
+    n.phase = best; n.radius = r2(d / len);
+  }
+  function done() { changed({ tree: true }); fillForm(); Hist.commit(); Rendu.dirty = true; }
+  function start(n, centre) {
+    if (Horloge.playing) { Horloge.pause(); setPlayLabel(); }
+    const t = Horloge.t(), P = Modele.computeAll(fig, t).get(n.id);
+    if (n.keys && !confirm(T('or_keys', { name: n.label }))) return;
+    delete n.keys; DR.map.delete(n.id); delete n.path; delete n.closed;
+    Object.assign(n, { shape, radius: size, ratio: flat, tilt, phase: 0, speed: wantSens / turns, parent: centre || null });
+    place(n, P, t); done();
+  }
+  function stop(n) {
+    const P = Modele.computeAll(fig, Horloge.t()).get(n.id);
+    wantSens = n.speed < 0 ? -1 : 1;
+    Object.assign(n, { parent: null, radius: 0, speed: 0, phase: 0, shape: 'cercle', tilt: 0, cx: r2(P.x), cy: r2(P.y) });
+    done();
+  }
+  function setProp(fn) {        // change une dimension : le centre reste, le danseur suit sa forme
+    const n = cur(); if (!turning(n)) return;
+    fn(n); changed(); fillForm(); Hist.commit(); Rendu.dirty = true;
+  }
+  const chosenCentre = () => $('#orCentre').value || null;
+
+  $('#orGo').onclick = () => { const n = cur(); if (!n) return; turning(n) ? stop(n) : start(n, chosenCentre()); };
+  $('#orSens').onclick = () => {
+    const n = cur(); if (!n) return;
+    if (turning(n)) window.Choreo.Murs.toggleSens(); else { wantSens = -wantSens; fillPanel(); }
+  };
+  $('#orShape').onchange = e => { shape = e.target.value; setProp(n => { n.shape = shape; }); fillPanel(); };
+  $('#orTurn').onchange = e => {
+    turns = +e.target.value;
+    setProp(n => { const t = Horloge.t(), sp = Math.sign(n.speed) / turns; n.phase = (((n.phase + (n.speed - sp) * t) % 1) + 1) % 1; n.speed = sp; });
+  };
+  $('#orSize').oninput = e => { size = +e.target.value; $('#orSizeV').textContent = size; setProp(n => { n.radius = size; }); };
+  $('#orFlat').oninput = e => { flat = +e.target.value; setProp(n => { n.ratio = flat; }); };
+  $('#orTilt').oninput = e => { tilt = +e.target.value; $('#orTiltV').textContent = tilt + '°'; setProp(n => { n.tilt = tilt; }); };
+  $('#orCentre').onchange = () => {
+    const n = cur(); if (!turning(n)) return;
+    const t = Horloge.t(), P = Modele.computeAll(fig, t).get(n.id); n.parent = chosenCentre(); place(n, P, t); done();
+  };
+
+  function fillPanel() {
+    const n = cur();
+    bOrb.classList.toggle('on', !panel.hidden);
+    if (panel.hidden) return;
+    panel.querySelectorAll('.row,.note').forEach(el => { el.hidden = !n; });
+    if (!n) { $('#orMsg').textContent = T('or_none'); return; }
+    const on = turning(n);
+    if (on) { shape = SHAPES.includes(n.shape) ? n.shape : 'cercle'; size = n.radius; flat = n.ratio; tilt = n.tilt || 0; turns = Math.max(1, Math.round(1 / Math.abs(n.speed))); }
+    $('#orMsg').textContent = T(on ? 'or_on' : 'or_off', { name: n.label });
+    $('#orGo').innerHTML = (on ? '■ ' + T('or_stop') : '◎ ' + T('or_start')) + ' <span class="kbd">T</span>';
+    $('#orGo').classList.toggle('dark', !on);
+    const ccw = on ? n.speed < 0 : wantSens < 0;
+    $('#orSens').innerHTML = (ccw ? '↺ ' + T('ccw') : '↻ ' + T('cw')) + ' <span class="kbd">H</span>';
+    $('#orShape').value = shape;
+    if (![...$('#orTurn').options].some(o => +o.value === turns)) { const o = document.createElement('option'); o.value = o.textContent = turns; $('#orTurn').appendChild(o); }
+    $('#orTurn').value = turns;
+    $("#orSize").value = size; $("#orSizeV").textContent = Math.round(size * 10) / 10;
+    $('#orFlat').value = flat; $('#orFlatL').hidden = !['ellipse', 'rect', 'huit'].includes(shape);
+    $('#orTilt').value = tilt; $('#orTiltV').textContent = tilt + '°';
+    const sel = $('#orCentre'); sel.textContent = '';
+    const add = (v, txt) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.appendChild(o); };
+    add('', T('or_here')); centreChoices(n).forEach(m => add(m.id, m.label || m.id));
+    sel.value = on && n.parent ? n.parent : '';
+  }
+  function togglePanel(force) {
+    panel.hidden = force === undefined ? !panel.hidden : !force;
+    fillPanel(); if (!panel.hidden) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  bOrb.onclick = () => togglePanel();
+  const _ff = fillForm;
+  fillForm = function () { _ff.apply(this, arguments); fillPanel(); };
+  const _ai = applyI18n;
+  applyI18n = function () { _ai.apply(this, arguments); fillPanel(); pathLabel(); };
+
+  /* ---------- 4. guide ---------- */
+  const help = document.createElement('div'); help.id = 'helpBox'; help.hidden = true;
+  help.innerHTML = `<div class="sheet" role="dialog" aria-label="Guide">
+  <div class="top"><h2 title="Español: guía — cómo funciona">Guide</h2>
+  <button type="button" class="btn small" id="helpClose" title="Español: cerrar">✕ <span class="kbd">Échap</span></button></div>
+  <p title="Español: el público está arriba. Todo queda en este navegador; para guardarlo de verdad, use Guardar el proyecto (Ctrl+S).">Le <b>public est en haut</b>. Ce que vous faites reste dans ce navigateur ; pour le garder vraiment, utilisez <b>Enregistrer le projet</b> (Ctrl+S).</p>
+
+  <h3 title="Español: 1. Colocar y memorizar">1. Placer et mémoriser</h3>
+  <ol title="Español: ponga el tiempo en un compás, mueva a los bailarines, pulse Memorizar (Intro). Repita en otro compás: el trayecto entre las dos posiciones se hace solo.">
+    <li>Mettez la barre du temps sur une mesure (ex. mesure 1).</li>
+    <li>Glissez les danseurs où vous voulez.</li>
+    <li>Appuyez sur <b>◆ Mémoriser</b> (Entrée). Rien n'est gardé sans ce bouton.</li>
+    <li>Allez à une autre mesure, déplacez, mémorisez encore : le trajet entre les deux se fait tout seul.</li>
+  </ol>
+  <p title="Español: los rombos bajo el plano son las imágenes clave. Añadir: Mayús+H (caballero), Mayús+D (dama).">Les ◆ sous le plan sont les images-clés : touchez-en une pour y aller. <b>✕ Image-clé</b> (Maj+Suppr) l'efface. Ajouter un danseur : Maj+H (cavalier), Maj+D (dame).</p>
+
+  <h3 title="Español: 2. Dibujar un camino">2. Dessiner un chemin</h3>
+  <ol title="Español: pulse Dibujar (D), trace el camino empezando cerca del bailarín, luego Camino de… (C) o Memorizar (Intro).">
+    <li>Appuyez sur <b>✎ Dessiner</b> (D).</li>
+    <li>Tracez le chemin en commençant <b>près du danseur</b> (doigt, stylet ou souris). Le danseur le plus proche est choisi tout seul.</li>
+    <li>Au-dessus du plan : choisissez la durée, puis <b>➜ Chemin de H1</b> (C) — ou simplement ◆ Mémoriser (Entrée).</li>
+  </ol>
+
+  <h3 title="Español: 3. Hacer girar">3. Faire tourner</h3>
+  <p title="Español: elija un bailarín, pulse Hacer girar (O): forma, tamaño, aplanamiento, sentido y compases por vuelta; luego Girar (T). El centro puede ser un punto fijo u otro bailarín. Parar (T): se queda donde está.">Choisissez un danseur, puis <b>◎ Faire tourner</b> (O). Réglez la <b>forme</b> (cercle, ellipse, carré, rectangle, triangle, huit, ligne), la <b>taille</b>, l'<b>aplatissement</b> (ellipse, rectangle), la forme tournée, le <b>sens</b> ↻ / ↺ (H) et « 1 tour en … mesures ». Puis <b>Tourner</b> (T). Le centre peut être un point fixe ou un autre danseur (il tourne autour de lui). <b>Arrêter</b> (T) : il reste où il est.</p>
+  <p title="Español: un bailarín sigue sus posiciones memorizadas o su giro; para encadenar, nueva secuencia (Mayús+F).">Un danseur suit soit ses positions mémorisées, soit sa rotation. Pour enchaîner les deux, faites une nouvelle séquence (Maj+F).</p>
+
+  <h3 title="Español: 4. El mismo movimiento para otros">4. Même mouvement pour d'autres</h3>
+  <p title="Español: después de memorizar, marque los bailarines y elija paralelo, espejo, opuesto, con o sin canon; luego Aplicar (P).">Après une mémorisation, cochez les danseurs et choisissez : parallèle, miroir ↔, miroir ↕, opposé, avec ou sans canon, puis <b>✓ Appliquer</b> (P).</p>
+
+  <h3 title="Español: 5. Mirada y paredes">5. Regard et murs</h3>
+  <p title="Español: el trazo pequeño es la nariz. N cambia la mirada: público, fondo, paredes. Una línea dibujada se vuelve pared (N). H: sentido horario / antihorario.">Le petit trait est le <b>nez</b>. <b>N</b> change le regard : public, fond, murs… Une ligne dessinée devient un <b>mur</b> (N) : le groupe regarde ce mur. <b>H</b> : sens horaire / antihoraire.</p>
+
+  <h3 title="Español: 6. Secuencias y música">6. Séquences et musique</h3>
+  <p title="Español: cada secuencia = un diagrama + su MP3. Suite crea la siguiente desde la última posición. Todo: Mayús+Espacio.">Chaque séquence = un diagramme + sa musique MP3. <b>Suite</b> (Maj+F) crée la suivante à partir de la dernière position. Dupliquer (Maj+V), répéter (Maj+O / Maj+P), ×2 (Maj+L), ÷2 (Maj+R), une mesure de plus ou de moins (Maj+→ / Maj+←), ordre (Maj+↑ / Maj+↓). <b>Tout jouer</b> : Maj+Espace.</p>
+
+  <h3 title="Español: 7. Guardar">7. Enregistrer</h3>
+  <p title="Español: Guardar el proyecto (Ctrl+S) crea un solo archivo con todas las secuencias y músicas. Abrir (Ctrl+O) lo vuelve a cargar en cualquier aparato.">« Enregistrer le projet » (Ctrl+S) crée <b>un seul fichier</b> avec toutes les séquences et les musiques. « Ouvrir » (Ctrl+O) le recharge, sur n'importe quel appareil.</p>
+
+  <h3 title="Español: teclas">Touches</h3>
+  <table title="Español: lista de teclas">
+    <tr><td>Espace</td><td>lecture / pause</td><td>Entrée</td><td>mémoriser</td></tr>
+    <tr><td>D</td><td>dessiner</td><td>C</td><td>chemin du danseur</td></tr>
+    <tr><td>O</td><td>faire tourner</td><td>T</td><td>tourner / arrêter</td></tr>
+    <tr><td>N</td><td>regard (nez)</td><td>H</td><td>sens ↻ / ↺</td></tr>
+    <tr><td>P</td><td>appliquer aux autres</td><td>Suppr</td><td>supprimer</td></tr>
+    <tr><td>Ctrl+Z / Ctrl+Y</td><td>annuler / rétablir</td><td>Échap</td><td>fermer / annuler le trait</td></tr>
+    <tr><td>? ou F1</td><td>ce guide</td><td>Maj+C</td><td>retour au site</td></tr>
+  </table>
+</div>`;
+  document.body.appendChild(help);
+  const bHelp = document.createElement('button'); bHelp.type = 'button'; bHelp.id = 'bHelp';
+  bHelp.title = 'Español: guía — cómo funciona';
+  bHelp.innerHTML = '? <span data-i18n="guide_btn">Guide</span> <span class="kbd">?</span>';
+  document.querySelector('header .lang').appendChild(bHelp);
+  const openHelp = v => { help.hidden = !v; if (v) $('#helpClose').focus(); };
+  bHelp.onclick = () => openHelp(true);
+  $('#helpClose').onclick = () => openHelp(false);
+  help.addEventListener('click', e => { if (e.target === help) openHelp(false); });
+  try { if (!localStorage.getItem('cheondanse.guide.vu')) { openHelp(true); localStorage.setItem('cheondanse.guide.vu', '1'); } } catch (_) {}
+
+  /* ---------- touches ---------- */
+  window.addEventListener('keydown', e => {
+    if (!help.hidden) {
+      if (e.key === 'Escape' || e.key === '?' || e.key === 'F1') { e.preventDefault(); e.stopImmediatePropagation(); openHelp(false); }
+      return;
+    }
+    if (e.key === 'F1') { e.preventDefault(); openHelp(true); return; }
+    const a = document.activeElement;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'range' && a.type !== 'checkbox') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase(); let ok = true;
+    if (e.key === '?') openHelp(true);
+    else if (e.shiftKey) ok = false;
+    else if (k === 'o') togglePanel();
+    else if (k === 't' && !panel.hidden && cur()) $('#orGo').click();
+    else if (k === 'd') $('#bDraw').click();
+    else ok = false;
+    if (ok) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
+  applyI18n();
+  window.Choreo.Tourner = { start, stop, togglePanel, openHelp, nearestPion, turning };
 })();
 </script>
 </body>
