@@ -2953,7 +2953,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   const clone = o => JSON.parse(JSON.stringify(o));
   const STR = {
     fr: { gd_title: 'Guider un danseur', gd_go: 'Guider', gd_stop: 'Arrêter',
-      gd_hint: 'Choisis le moment de départ, touche ● Guider, puis appuie sur un danseur et promène-le : la musique joue tant que tu tiens. Lâche pour garder le trajet. Pris par la pointe du nez (trait rouge), il va où il regarde ; par le début du nez, il va vers son dos ; par le rond, il garde son regard (pas de côté).',
+      gd_hint: 'Choisis le moment de départ, touche ● Guider, puis appuie sur un danseur et promène-le : la musique joue tant que tu tiens. Lâche pour garder le trajet. Trois prises sur chaque danseur : point rouge (pointe du nez) = il va où il regarde ; point doré (début du nez) = il va vers son dos ; point bleu foncé (le corps) = il garde son regard, pour les pas de côté.',
       gd_armed: 'Appuie sur un danseur et promène-le…', gd_rec: '● Enregistrement — {name} — lâche pour garder', gd_saved: 'Trajet de {name} gardé : mesures {a} à {b}',
       gd_short: 'Trop court : rien n’a été changé.', gd_nez: 'par la tête : il regarde où il va', gd_dos: 'par le début du nez : il va vers son dos', gd_corps: 'par le corps : il garde son regard',
       cp_title: 'Copier le trajet de', cp_on: 'sur :', cp_new: '+ nouveau danseur', cp_turn: 'Tourner', cp_mirror: 'Miroir', cp_canon: 'Décalage (mesures)',
@@ -2995,7 +2995,10 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
 .cp-prev{fill:none;stroke-width:.5;stroke-dasharray:1.2 .8;opacity:.9}
 .cp-hdl{fill:var(--red);stroke:#fff;stroke-width:.3;cursor:grab}
 board.guiding,#board.guiding{cursor:crosshair}
-#board.guiding .nez{stroke:var(--red);stroke-width:1.9}`;
+#board.guiding .nez{stroke:var(--red);stroke-width:1.9}
+.gd-pt{cursor:grab;stroke:#fff;stroke-width:.35}
+.gd-pt.tete{fill:#A8262F}.gd-pt.dos{fill:#D9B26A}.gd-pt.corps{fill:#18233A;opacity:.8}
+.gd-pt:hover{stroke:#18233A;stroke-width:.5}`;
   document.head.appendChild(css);
 
   const card = document.createElement('div'); card.id = 'guideCard';
@@ -3028,6 +3031,27 @@ board.guiding,#board.guiding{cursor:crosshair}
 
   const gLive = document.createElementNS(SVGNS, 'g'); gLive.id = 'gGuide';
   $('#gNodes').after(gLive);
+  /* les 3 prises sur chaque danseur quand ● Guider est allumé :
+     rouge = pointe du nez (il va où il regarde) · or = début du nez (il va vers son dos) · bleu = le corps (il garde son regard) */
+  const gPts = document.createElementNS(SVGNS, 'g'); gPts.id = 'gGuidePts'; gLive.after(gPts);
+  const ptsOf = new Map();
+  function drawPts() {
+    if (!armed || rec) { if (gPts.firstChild) { gPts.textContent = ''; ptsOf.clear(); } return; }
+    if (!gPts.isConnected) { const gn = $('#gNodes'); if (!gn) return; gn.after(gPts); }
+    if (ptsOf.size && !gPts.firstChild) ptsOf.clear();
+    for (const [id, o] of ptsOf) if (!byId(id)) { Object.values(o).forEach(el => el.remove()); ptsOf.delete(id); }
+    const t = Horloge.t(), pions = fig.nodes.filter(isPion), insts = pions.map(n => Rendu.instById && Rendu.instById.get(n.id)).filter(Boolean);
+    const Q = Modele.placeAll(fig, insts, t);
+    for (const n of pions) {
+      const q = Q.get(n.id); if (!q) continue;
+      let o = ptsOf.get(n.id);
+      if (!o) { o = {}; for (const m of ['corps', 'dos', 'tete']) o[m] = mk('circle', { class: 'gd-pt ' + m, r: m === 'tete' ? 1.15 : m === 'dos' ? 0.95 : 0.8, 'data-gid': n.id, 'data-gmode': m }, gPts); ptsOf.set(n.id, o); }
+      const a = (q.rot || 0) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
+      const at = (el, d) => { el.setAttribute('cx', (q.x + ux * d).toFixed(2)); el.setAttribute('cy', (q.y + uy * d).toFixed(2)); };
+      at(o.corps, 0); at(o.dos, 3.0); at(o.tete, 5.6);
+    }
+  }
+  const loopPts = () => { drawPts(); requestAnimationFrame(loopPts); }; requestAnimationFrame(loopPts);
 
   let msgT = 0;
   function msg(txt, keep) { const m = $('#gdMsg'); m.textContent = txt || ''; clearTimeout(msgT); if (txt && !keep) msgT = setTimeout(() => { m.textContent = armed ? T('gd_armed') : ''; }, 3500); }
@@ -3035,7 +3059,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   /* ---------------- 1. GUIDER ---------------- */
   let armed = false, rec = null;
   function arm(on) {
-    armed = on; $('#bGuide').classList.toggle('on', on); board.classList.toggle('guiding', on);
+    armed = on; $('#bGuide').classList.toggle('on', on); board.classList.toggle('guiding', on); if (!on) { gPts.textContent = ''; ptsOf.clear(); }
     $('#bGuide').lastElementChild.textContent = T(on ? 'gd_stop' : 'gd_go');
     msg(on ? T('gd_armed') : '', on);
   }
@@ -3046,8 +3070,9 @@ board.guiding,#board.guiding{cursor:crosshair}
 
   document.addEventListener('pointerdown', e => {
     if (!armed || rec || e.button > 0 || !board.contains(e.target)) return;
-    const g = e.target.closest('[data-id]'); if (!g) return;
-    const inst = Rendu.instById && Rendu.instById.get(g.dataset.id), n = inst ? inst.src : byId(g.dataset.id);
+    const gp = e.target.closest('[data-gid]'), g = gp || e.target.closest('[data-id]'); if (!g) return;
+    const gid = gp ? gp.dataset.gid : g.dataset.id;
+    const inst = Rendu.instById && Rendu.instById.get(gid), n = inst ? inst.src : byId(gid);
     if (!isPion(n)) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
     if (selId !== n.id) select(n.id);
@@ -3055,7 +3080,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     const t0 = Horloge.t(), P = Modele.computeAll(fig, t0).get(n.id), start = svgPoint(e);
     // pointe du nez : il va où regarde son nez ; début du nez : il va vers son dos (le nez à l'opposé) ; le rond : il garde son regard
     const dist = Math.hypot(start.x - P.x, start.y - P.y), onNez = e.target.classList && e.target.classList.contains('nez');
-    const nez = dist >= 3.9 ? 'tete' : (dist > 2.3 || onNez) ? 'dos' : 'corps';
+    const nez = gp ? gp.dataset.gmode : dist >= 3.9 ? 'tete' : (dist > 2.3 || onNez) ? 'dos' : 'corps';
     const before = (n.keys || []).filter(k => k.t < t0 - 1e-3).map(k => clone(k));
     const after = (n.keys || []).filter(k => k.t > t0 + 1e-3).map(k => clone(k));
     const P0 = Modele.computeAll(fig, 0).get(n.id);
