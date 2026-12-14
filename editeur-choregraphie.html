@@ -3706,17 +3706,19 @@ board.guiding,#board.guiding{cursor:crosshair}
       const ex0 = X[0] - bx[0], ey0 = Y[0] - by[0], ex1 = X[N] - bx[N], ey1 = Y[N] - by[N];   // départ et arrivée restent à leur place
       X = bx.map((v, k) => v + ex0 + (ex1 - ex0) * k / N); Y = by.map((v, k) => v + ey0 + (ey1 - ey0) * k / N);
     }
-    // le nez suit le nouveau chemin
+    // le regard : on garde celui qu'il avait (pas de côté, en arrière…), seulement adouci — on ne le recalcule pas d'après le chemin
     const rot0 = base[i0].f && base[i0].f.rot != null ? base[i0].f.rot : (n.rot || 0);
-    const rots = base.slice(i0, i1 + 1).map(k => k.f && k.f.rot != null ? k.f.rot : rot0);
-    const fixe = rots.every(r => Math.abs(((r - rot0) % 360 + 540) % 360 - 180) < 15);   // guidé par le corps : le regard ne bouge pas
-    let h = rot0; const H = [];
-    for (let k = 0; k <= N; k++) {
-      if (fixe) { H.push(rot0); continue; }
-      const a = Math.max(0, k - 3), b = Math.min(N, k + 3), dx = X[b] - X[a], dy = Y[b] - Y[a];
-      if (Math.hypot(dx, dy) > 0.3) { const hd = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360, d = ((hd - h) % 360 + 540) % 360 - 180; h = (h + d * 0.5 + 360) % 360; }
-      H.push(h);
-    }
+    const KR = base.slice(i0, i1 + 1).map(k => ({ t: k.t, r: k.f && k.f.rot != null ? k.f.rot : rot0 }));
+    const rotAt = t => { let j = 0; while (j < KR.length - 2 && KR[j + 1].t < t) j++;
+      const a = KR[j], b = KR[Math.min(j + 1, KR.length - 1)], u = b.t > a.t ? Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))) : 0;
+      const d = ((b.r - a.r) % 360 + 540) % 360 - 180; return a.r + d * u; };
+    const R0 = S.map(sm => rotAt(sm.t) * Math.PI / 180), CX = R0.map(Math.sin), CY = R0.map(r => -Math.cos(r));
+    const sgH = Math.min(lvl >= 6 ? 0.5 : SIG[lvl], 0.5) / dt, RH = Math.ceil(sgH * 3);
+    const blurH = A => A.map((_, k) => { let sm = 0, ws = 0; for (let j = -RH; j <= RH; j++) { const q = k + j; if (q < 0 || q > N) continue; const w = Math.exp(-j * j / (2 * sgH * sgH)); sm += A[q] * w; ws += w; } return sm / ws; });
+    const hx = blurH(CX), hy = blurH(CY);
+    const H = hx.map((x, k) => (Math.atan2(x, -hy[k]) * 180 / Math.PI + 360) % 360);
+    { const dang = (a, b) => ((a - b) % 360 + 540) % 360 - 180, e0 = dang(R0[0] * 180 / Math.PI, H[0]), e1 = dang(R0[N] * 180 / Math.PI, H[N]);
+      for (let k = 0; k <= N; k++) H[k] = (H[k] + e0 + (e1 - e0) * k / N + 720) % 360; }      // départ et arrivée : même regard qu'avant
     const samples = X.map((x, k) => ({ t: S[k].t, x, y: Y[k], h: H[k] }));
     const mid = window.Choreo.Guider.simplify(samples).map(s => ({ t: Math.round(s.t * 1000) / 1000, x: r2(s.x), y: r2(s.y), f: { facing: 'fixe', rot: Math.round(s.h) } }));
     const out = base.slice(0, i0).map(clone).concat(mid, base.slice(i1 + 1).map(clone));
