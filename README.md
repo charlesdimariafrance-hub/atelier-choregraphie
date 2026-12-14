@@ -4,6 +4,7 @@ Site séparé de cheondanse.com, relié par un bouton.
 
 - `index.html` : accueil (touches E, L, C)
 - `editeur-choregraphie.html` : éditeur cinétique (plan vu du dessus, images-clés, séquences avec musique)
+  - **● Guider** : on appuie sur un danseur et on le promène pendant que la musique joue ; en lâchant, le trajet est gardé (le nez suit la marche). **Copier le trajet** sur un autre danseur, placé et tourné où on veut. **🎙 Dire les figures** : chaque phrase dite devient un repère au bon moment (Edge ou Chrome).
 - `portee-laban.html` : portée Laban (v27)
 - `armoire.html` : armoire des danses (lecteur pour tous ; tiroirs et sous-tiroirs rangés avec le code d'équipe)
 - `langue.js` : français / anglais / espagnol pour tout le site (touche F2) ; textes dans `atelier-langues.js`, `armoire-langues.js` et en bas de `index.html`
