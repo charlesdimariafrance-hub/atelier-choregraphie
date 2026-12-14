@@ -2953,9 +2953,9 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   const clone = o => JSON.parse(JSON.stringify(o));
   const STR = {
     fr: { gd_title: 'Guider un danseur', gd_go: 'Guider', gd_stop: 'Arrêter',
-      gd_hint: 'Choisis le moment de départ, touche ● Guider, puis appuie sur un danseur et promène-le : la musique joue tant que tu tiens. Lâche pour garder le trajet. Trois prises sur chaque danseur : point rouge (pointe du nez) = il va où il regarde ; point doré (début du nez) = il va vers son dos ; point bleu foncé (le corps) = il garde son regard, pour les pas de côté.',
+      gd_hint: 'Choisis le moment de départ, touche ● Guider, puis appuie sur un danseur et promène-le : la musique joue tant que tu tiens. Lâche pour garder le trajet. Trois prises sur chaque danseur : point rouge (pointe du nez) = il va où il regarde ; point doré (derrière, le dos) = on le tient par le dos, il recule ; point bleu foncé (le corps) = il garde son regard, pour les pas de côté.',
       gd_armed: 'Appuie sur un danseur et promène-le…', gd_rec: '● Enregistrement — {name} — lâche pour garder', gd_saved: 'Trajet de {name} gardé : mesures {a} à {b}',
-      gd_short: 'Trop court : rien n’a été changé.', gd_nez: 'par la tête : il regarde où il va', gd_dos: 'par le début du nez : il va vers son dos', gd_corps: 'par le corps : il garde son regard',
+      gd_short: 'Trop court : rien n’a été changé.', gd_nez: 'par la tête : il regarde où il va', gd_dos: 'par le dos : il recule', gd_corps: 'par le corps : il garde son regard',
       cp_title: 'Copier le trajet de', cp_on: 'sur :', cp_new: '+ nouveau danseur', cp_turn: 'Tourner', cp_mirror: 'Miroir', cp_canon: 'Décalage (mesures)',
       cp_hint: 'Glisse le rond rouge pour placer le départ ; tourne avec le curseur.', cp_go: 'Copier', cp_done: 'Trajet copié sur {name}', cp_pick: 'Choisis le danseur qui reçoit le trajet.',
       vx_go: 'Dire les figures', vx_stop: 'Arrêter la voix', vx_dl: 'Ma voix', vx_hint: 'Parle pendant que la musique joue : « chaîne anglaise, pas de branle double »… chaque phrase devient un repère au moment où tu l’as dite.',
@@ -3048,7 +3048,7 @@ board.guiding,#board.guiding{cursor:crosshair}
       if (!o) { o = {}; for (const m of ['corps', 'dos', 'tete']) o[m] = mk('circle', { class: 'gd-pt ' + m, r: m === 'tete' ? 1.15 : m === 'dos' ? 0.95 : 0.8, 'data-gid': n.id, 'data-gmode': m }, gPts); ptsOf.set(n.id, o); }
       const a = (q.rot || 0) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
       const at = (el, d) => { el.setAttribute('cx', (q.x + ux * d).toFixed(2)); el.setAttribute('cy', (q.y + uy * d).toFixed(2)); };
-      at(o.corps, 0); at(o.dos, 3.0); at(o.tete, 5.6);
+      at(o.corps, 0); at(o.dos, -3.0); at(o.tete, 5.6);
     }
   }
   const loopPts = () => { drawPts(); requestAnimationFrame(loopPts); }; requestAnimationFrame(loopPts);
@@ -3111,7 +3111,8 @@ board.guiding,#board.guiding{cursor:crosshair}
   document.addEventListener('pointermove', e => {
     if (!rec) return;
     e.stopPropagation(); e.stopImmediatePropagation();
-    const p = svgPoint(e); rec.pos = { x: cl(p.x + rec.off.x), y: cl(p.y + rec.off.y) };
+    const p = svgPoint(e); rec.ptr = { x: p.x, y: p.y };
+    if (rec.nez === 'corps') rec.pos = { x: cl(p.x + rec.off.x), y: cl(p.y + rec.off.y) };
   }, true);
 
   function sample() {
@@ -3119,12 +3120,20 @@ board.guiding,#board.guiding{cursor:crosshair}
     if (t < rec.lastT - 1e-6) return false;                  // la boucle est repartie au début : fin
     const L = fig.loop, mm = musicMeas();
     if (t > L - 0.5 && (!mm || L < mm - 1e-3)) fig.loop = mm ? Math.min(Math.ceil(mm), L + 4) : L + 4;   // on allonge tant que la musique continue
-    const last = rec.samples[rec.samples.length - 1], p = rec.pos, d = Math.hypot(p.x - last.x, p.y - last.y);
-    if (rec.nez !== 'corps' && d > 0.35) {                    // le nez suit la marche, ou lui tourne le dos (lissé)
-      const hd = (heading(last, p) + (rec.nez === 'dos' ? 180 : 0)) % 360, diff = ((hd - rec.h) % 360 + 540) % 360 - 180;
-      rec.h = (rec.h + diff * Math.min(1, d / 2.5) + 360) % 360;
+    /* tenu par le nez (ou par le dos) comme par une poignée : on tourne la poignée autour du corps → il tourne sur place ;
+       on tire plus loin → le corps suit, à distance fixe de la poignée */
+    if (rec.nez !== 'corps' && rec.ptr) {
+      const R = rec.nez === 'tete' ? 5.6 : 3.0, c = rec.pos, q = rec.ptr;
+      const vx = q.x - c.x, vy = q.y - c.y, L = Math.hypot(vx, vy);
+      if (L > 1e-3) {
+        const ux = vx / L, uy = vy / L;
+        if (L > R) rec.pos = { x: cl(q.x - ux * R), y: cl(q.y - uy * R) };       // il tire : le corps avance
+        const b = (Math.atan2(ux, -uy) * 180 / Math.PI + 360) % 360;          // direction corps → main
+        rec.h = rec.nez === 'tete' ? b : (b + 180) % 360;                       // par le dos : le nez à l'opposé
+      }
     }
-    if (t - last.t >= 1 / 64 || d > 0.6) rec.samples.push({ t, x: p.x, y: p.y, h: rec.h });
+    const last = rec.samples[rec.samples.length - 1], p = rec.pos, d = Math.hypot(p.x - last.x, p.y - last.y);
+    if (t - last.t >= 1 / 64 || d > 0.6 || Math.abs((((rec.h - last.h) % 360) + 540) % 360 - 180) > 8) rec.samples.push({ t, x: p.x, y: p.y, h: rec.h });
     rec.lastT = t;
     const K = rec.before.concat(rec.samples.map(s => ({ t: s.t, x: s.x, y: s.y, f: { facing: 'fixe', rot: s.h } })));
     K.push({ t: t + 1e-4, x: p.x, y: p.y, f: { facing: 'fixe', rot: rec.h } });
