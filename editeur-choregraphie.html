@@ -2998,7 +2998,11 @@ board.guiding,#board.guiding{cursor:crosshair}
 #board.guiding .nez{stroke:var(--red);stroke-width:1.9}
 .gd-pt{cursor:grab;stroke:#fff;stroke-width:.35}
 .gd-pt.tete{fill:#A8262F}.gd-pt.dos{fill:#D9B26A}.gd-pt.corps{fill:#18233A;opacity:.8}
-.gd-pt:hover{stroke:#18233A;stroke-width:.5}`;
+.gd-pt:hover{stroke:#18233A;stroke-width:.5}
+#gNodes .gd-over{opacity:.55}
+.gd-badge{stroke:#fff;stroke-width:.35;cursor:grab}
+.gd-badge-t{font:700 1.7px var(--sans);fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.gd-badge-l{stroke-width:.25;stroke-dasharray:.6 .4;pointer-events:none}`;
   document.head.appendChild(css);
 
   const card = document.createElement('div'); card.id = 'guideCard';
@@ -3034,10 +3038,11 @@ board.guiding,#board.guiding{cursor:crosshair}
   /* les 3 prises sur chaque danseur quand ● Guider est allumé :
      rouge = pointe du nez (il va où il regarde) · or = début du nez (il va vers son dos) · bleu = le corps (il garde son regard) */
   const gPts = document.createElementNS(SVGNS, 'g'); gPts.id = 'gGuidePts'; gLive.after(gPts);
+  const gBadge = document.createElementNS(SVGNS, 'g'); gBadge.id = 'gGuideBadges'; gPts.after(gBadge);
   const ptsOf = new Map();
   function drawPts() {
     if (window.__lecteur) return;                              // toujours visibles, même pendant le trajet et sans « Guider »
-    if (!gPts.isConnected) { const gn = $('#gNodes'); if (!gn) return; gn.after(gPts); }
+    if (!gPts.isConnected) { const gn = $('#gNodes'); if (!gn) return; gn.after(gPts); gPts.after(gBadge); }
     if (ptsOf.size && !gPts.firstChild) ptsOf.clear();
     for (const [id, o] of ptsOf) if (!byId(id)) { Object.values(o).forEach(el => el.remove()); ptsOf.delete(id); }
     const t = Horloge.t(), pions = fig.nodes.filter(isPion), insts = pions.map(n => Rendu.instById && Rendu.instById.get(n.id)).filter(Boolean);
@@ -3050,6 +3055,25 @@ board.guiding,#board.guiding{cursor:crosshair}
       const at = (el, d) => { el.setAttribute('cx', (q.x + ux * d).toFixed(2)); el.setAttribute('cy', (q.y + uy * d).toFixed(2)); };
       at(o.corps, 0); at(o.dos, -3.0); at(o.tete, 5.6);
     }
+    /* deux danseurs l'un sur l'autre : ils deviennent transparents, et celui du dessous
+       reçoit une pastille à côté, avec son nom, pour le prendre (par le corps) */
+    gBadge.textContent = '';
+    const P = pions.map(n => ({ n, q: Q.get(n.id) })).filter(o => o.q);
+    const over = new Set();
+    P.forEach((a, i) => P.forEach((b, j) => { if (j > i && Math.hypot(a.q.x - b.q.x, a.q.y - b.q.y) < 2.8) { over.add(a.n.id); over.add(b.n.id); } }));
+    document.querySelectorAll('#gNodes [data-id]').forEach(g => g.classList.toggle('gd-over', over.has(g.dataset.id)));
+    const done = new Set();
+    P.forEach(a => {
+      if (!over.has(a.n.id) || done.has(a.n.id)) return;
+      const grp = P.filter(b => Math.hypot(a.q.x - b.q.x, a.q.y - b.q.y) < 2.8); grp.forEach(b => done.add(b.n.id));
+      grp.forEach((b, k) => {
+        const brg = ((a.q.rot || 0) + 90 + k * 180 / Math.max(1, grp.length - 1)) * Math.PI / 180;   // sur les côtés, jamais sur le nez
+        const bx = a.q.x + Math.sin(brg) * 6.5, by = a.q.y - Math.cos(brg) * 6.5;
+        mk('line', { class: 'gd-badge-l', x1: b.q.x, y1: b.q.y, x2: bx, y2: by, stroke: b.n.color }, gBadge);
+        mk('circle', { class: 'gd-badge', cx: bx, cy: by, r: 1.6, fill: b.n.color, 'data-gid': b.n.id, 'data-gmode': 'corps' }, gBadge);
+        const tx = mk('text', { class: 'gd-badge-t', x: bx, y: by, transform: `rotate(180 ${bx.toFixed(2)} ${by.toFixed(2)})` }, gBadge); tx.textContent = b.n.label;
+      });
+    });
   }
   const loopPts = () => { drawPts(); requestAnimationFrame(loopPts); }; requestAnimationFrame(loopPts);
 
