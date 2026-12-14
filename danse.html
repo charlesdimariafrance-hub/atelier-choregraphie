@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Che, on danse !</title>
+<meta name="description" content="Une danse traditionnelle française vue du dessus, en musique — Che, on danse ! (Buenos Aires).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18233A;--red:#A8262F;--gold:#D9B26A;--sky:#9DC3E6;--muted:#6b6f7a;--line:#dfe2e8}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Work Sans',system-ui,sans-serif;background:#eef0f3;color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:16px 20px 18px}
+.wrap{max-width:860px;margin:0 auto}
+.marque{color:var(--sky);font-size:13px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
+h1{font-family:'Bodoni Moda',serif;font-weight:400;font-size:34px;margin:6px 0 2px}
+header p{margin:0;opacity:.85;font-size:14px}
+.lang{float:right;display:flex;gap:4px}
+.lang button{background:none;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:3px;padding:4px 8px;font:600 12px 'Work Sans',sans-serif;cursor:pointer}
+.lang button.on{background:#fff;color:var(--ink)}
+main{padding:14px 12px 30px}
+#lecteur{display:block;width:100%;height:min(1010px,calc(100vw + 330px));border:0;background:#fff;border-radius:6px}
+.partage{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 14px;font-size:13px}
+.partage summary{cursor:pointer;font-weight:600}
+.partage label{display:block;margin-top:10px;color:var(--muted);font-size:12px}
+.partage .row{display:flex;gap:6px;margin-top:4px}
+.partage input,.partage textarea{flex:1;font:12px ui-monospace,monospace;padding:6px;border:1px solid var(--line);border-radius:4px;resize:none}
+.btn{font:inherit;font-size:13px;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:4px;padding:5px 10px;cursor:pointer}
+footer{text-align:center;font-size:12px;color:var(--muted);padding:0 0 24px}
+footer a{color:var(--red)}
+/* intégrée dans un autre site : seulement le titre et le lecteur */
+body.integre header{padding:8px 12px}
+body.integre h1{font-size:22px;margin:2px 0 0}
+body.integre header p,body.integre .partage,body.integre .lang{display:none}
+body.integre main{padding:6px 0 0}
+body.integre footer{padding:4px 0 6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="lang"><button data-l="fr">FR</button><button data-l="es">ES</button><button data-l="en">EN</button></div>
+  <a class="marque" href="https://cheondanse.com" target="_blank" rel="noopener">Che, on danse !</a>
+  <h1 id="nom">…</h1>
+  <p id="sous"></p>
+</div></header>
+<main class="wrap">
+  <iframe id="lecteur" title="lecteur" allow="autoplay"></iframe>
+  <details class="partage" id="partage">
+    <summary id="pTitre"></summary>
+    <label id="pLien"></label>
+    <div class="row"><input id="lien" readonly><button class="btn" data-c="lien"></button></div>
+    <label id="pCode"></label>
+    <div class="row"><textarea id="code" rows="3" readonly></textarea><button class="btn" data-c="code"></button></div>
+  </details>
+</main>
+<footer><a href="https://cheondanse.com" target="_blank" rel="noopener">cheondanse.com</a> · Buenos Aires</footer>
+<script src="nuage.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+  const id = (q.get('d') || '').replace(/^c:/, ''), integre = q.has('integre');
+  if (integre) document.body.classList.add('integre');
+  const TXT = {
+    fr: { sous: 'Danse traditionnelle française, vue du dessus, en musique. Touchez ▶ Lire.', none: 'Cette danse n’est pas (ou plus) visible.', p: 'Partager cette danse', lien: 'Lien direct', code: 'Pour la mettre dans un autre site (code à coller)', copier: 'Copier', copie: 'Copié ✓' },
+    es: { sous: 'Danza tradicional francesa, vista desde arriba, con música. Toca ▶ Leer.', none: 'Esta danza no está (o ya no está) visible.', p: 'Compartir esta danza', lien: 'Enlace directo', code: 'Para ponerla en otro sitio (código para pegar)', copier: 'Copiar', copie: 'Copiado ✓' },
+    en: { sous: 'Traditional French dance, seen from above, with music. Press ▶ Play.', none: 'This dance is not (or no longer) visible.', p: 'Share this dance', lien: 'Direct link', code: 'To put it on another website (code to paste)', copier: 'Copy', copie: 'Copied ✓' }
+  };
+  let lang = q.get('lang') || localStorage.getItem('choreo.lang') || 'fr'; if (!TXT[lang]) lang = 'fr';
+  const base = location.origin + location.pathname;
+  function texts() {
+    const T = TXT[lang]; document.documentElement.lang = lang;
+    $('sous').textContent = T.sous; $('pTitre').textContent = T.p; $('pLien').textContent = T.lien; $('pCode').textContent = T.code;
+    document.querySelectorAll('[data-c]').forEach(b => b.textContent = T.copier);
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  }
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('choreo.lang', lang); texts(); load(); });
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+    const el = $(b.dataset.c); el.select(); navigator.clipboard ? navigator.clipboard.writeText(el.value) : document.execCommand('copy');
+    b.textContent = TXT[lang].copie; setTimeout(() => b.textContent = TXT[lang].copier, 1800);
+  });
+  let info = null;
+  async function load() {
+    if (!id) { $('nom').textContent = TXT[lang].none; return; }
+    if (!info) { try { const r = await window.Nuage.liste(); info = (r.danzas || []).find(d => d.id === id && d.publica) || null; } catch (_) { info = null; } }
+    if (!info) { $('nom').textContent = TXT[lang].none; $('lecteur').hidden = true; $('partage').hidden = true; return; }
+    $('nom').textContent = info.nombre; document.title = info.nombre + ' — Che, on danse !';
+    const lab = /^portee-laban/.test(info.tipo || '');
+    localStorage.setItem('choreo.lang', lang);
+    $('lecteur').src = (lab ? 'portee-laban.html?lecteur=1&armoire=c:' : 'editeur-choregraphie.html?lecteur=c:') + encodeURIComponent(id);
+    const lien = base + '?d=' + id;
+    $('lien').value = lien;
+    $('code').value = `<iframe src="${lien}&integre=1" title="${info.nombre.replace(/"/g, '&quot;')} — Che, on danse !" style="width:100%;max-width:820px;height:1000px;border:0" allow="autoplay" loading="lazy"></iframe>`;
+  }
+  texts(); load();
+})();
+</script>
+</body>
+</html>

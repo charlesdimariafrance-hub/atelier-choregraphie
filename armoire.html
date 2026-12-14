@@ -163,6 +163,7 @@ dialog .row{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
     const lab = isLaban(d.tipo);
     li.innerHTML = `<span class="nm">${ico(lab)} <bdi translate="no">${esc(d.nombre)}</bdi> ${d.musica ? '♫' : ''}<small>${lab ? t('partition Laban') : t('{n} séquence(s)', { n: d.secuencias })} · ${fmt(d.modificado)}</small></span>` +
       B('lire', '▶ Lire', 'leer: mirar y escuchar', 'dark') +
+      (d.publica ? B('page', '🔗 Page', 'página propia de la danza, para compartir o poner en otro sitio') : '') +
       (C.equipe ? B('atelier', '🛠 Atelier', 'abrir en el taller') + B('nom', '✎', 'renombrar') + B('ranger', '🗂', 'ordenar en un cajón') +
         B('haut', '↑', 'subir') + B('bas', '↓', 'bajar') : '') +
       B('dl', '⬇', 'descargar el archivo') + (C.equipe ? B('effacer', '✕', 'borrar', 'red') : '');
@@ -226,6 +227,8 @@ dialog .row{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
       $('plName').textContent = name; $('player').hidden = false; $('player').dataset.s = s;
       $('plFrame').src = (lab ? 'portee-laban.html?lecteur=1&armoire=' : 'editeur-choregraphie.html?lecteur=') + encodeURIComponent(cloud ? s : id) + '&v=' + Date.now();
       $('player').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (a === 'page') {
+      window.open('danse.html?d=' + encodeURIComponent(id), '_blank', 'noopener');
     } else if (a === 'atelier') {
       if (!confirm(t('Ouvrir « {name} » dans l’atelier ?', { name }) + '\n' + t('Le travail en cours dans l’atelier sera remplacé : gardez-le d’abord s’il le faut.'))) return;
       localStorage.setItem(lab ? 'cheondanse.armoire.ouvrir.laban' : 'cheondanse.armoire.ouvrir', cloud ? s : id); location.href = lab ? 'portee-laban.html' : 'editeur-choregraphie.html';

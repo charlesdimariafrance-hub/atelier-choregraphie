@@ -78,3 +78,5 @@ Langue.bulles({
 });
 Langue.mots({ 'partition Laban': ['Laban score', 'partitura Laban'] });
 Langue.bulles({ 'partitura Laban': ['partition Laban', 'Laban score'], 'plano visto desde arriba': ['plan vu du dessus', 'plan seen from above'] });
+Langue.mots({ '🔗 Page': ['🔗 Page', '🔗 Página'] });
+Langue.bulles({ 'página propia de la danza, para compartir o poner en otro sitio': ['page à part de la danse, pour la partager ou la mettre dans un autre site', 'the dance’s own page, to share or put on another website'] });
