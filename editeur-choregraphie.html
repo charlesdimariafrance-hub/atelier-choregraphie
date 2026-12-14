@@ -3535,6 +3535,144 @@ board.guiding,#board.guiding{cursor:crosshair}`;
 })();
 
 /* =====================================================================
+   GUIDER (suite) — musique en glisser-déposer, lissage du trajet guidé.
+   ===================================================================== */
+(function guiderSuite() {
+  const isPion = n => !!n && (n.kind === 'H' || n.kind === 'D');
+  const r2 = v => Math.round(v * 100) / 100, clone = o => JSON.parse(JSON.stringify(o));
+  const STR = {
+    fr: { mu_drop: '♫ Glisse ton MP3 ici (ou clique)', mu_cur: '♫ Musique : {name}', mu_page: 'Lâche le MP3 : il devient la musique de la figure', mu_bad: 'Ce fichier n’est pas une musique.',
+      ls_title: 'Lisser le trajet de', ls_0: 'Original', ls_1: 'Léger', ls_2: 'Moyen', ls_3: 'Fort', ls_4: 'Très fort', ls_5: 'Extrême', ls_6: 'Ligne droite',
+      ls_hint: 'Le danseur garde son rythme ; seul le dessin du chemin change. On peut revenir à « Original ».' },
+    es: { mu_drop: '♫ Arrastra tu MP3 acá (o haz clic)', mu_cur: '♫ Música: {name}', mu_page: 'Suelta el MP3: será la música de la figura', mu_bad: 'Este archivo no es música.',
+      ls_title: 'Suavizar el recorrido de', ls_0: 'Original', ls_1: 'Leve', ls_2: 'Medio', ls_3: 'Fuerte', ls_4: 'Muy fuerte', ls_5: 'Extremo', ls_6: 'Línea recta',
+      ls_hint: 'El bailarín conserva su ritmo; solo cambia el dibujo del camino. Se puede volver a «Original».' },
+    en: { mu_drop: '♫ Drop your MP3 here (or click)', mu_cur: '♫ Music: {name}', mu_page: 'Drop the MP3: it becomes the music of the figure', mu_bad: 'This file is not music.',
+      ls_title: 'Smooth the path of', ls_0: 'Original', ls_1: 'Light', ls_2: 'Medium', ls_3: 'Strong', ls_4: 'Very strong', ls_5: 'Extreme', ls_6: 'Straight line',
+      ls_hint: 'The dancer keeps the rhythm; only the drawing of the path changes. You can go back to “Original”.' }
+  };
+  for (const l in STR) Object.assign(I18N[l] || (I18N[l] = {}), STR[l]);
+  const css = document.createElement('style');
+  css.textContent = `
+#muDrop{display:block;width:100%;margin-top:8px;border:2px dashed var(--ink);border-radius:6px;padding:12px;background:#fbfaf6;font:600 13px var(--sans);color:var(--ink);cursor:pointer;text-align:center}
+#muDrop.has{border-style:solid;border-color:#1f8a5f;color:#1f8a5f}
+#muDrop.over,#muPage.on{border-color:var(--red);color:var(--red);background:#fdecee}
+#muPage{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;font:700 22px var(--sans);color:var(--red);background:rgba(253,236,238,.85);border:6px dashed var(--red);pointer-events:none}
+#muPage.on{display:flex}
+#lissBox{margin-top:8px;border-top:1px solid var(--grid);padding-top:6px}
+#lissBox .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+#lsLvl{width:220px;accent-color:var(--red)}
+#lsTxt{font-weight:700;color:var(--red);min-width:90px}`;
+  document.head.appendChild(css);
+
+  /* ---------------- MUSIQUE : glisser-déposer ---------------- */
+  const card = $('#guideCard');
+  const drop = document.createElement('button'); drop.type = 'button'; drop.id = 'muDrop';
+  card.querySelector('.row').before(drop);
+  const page = document.createElement('div'); page.id = 'muPage'; document.body.appendChild(page);
+  const Seq = () => window.Choreo.Seq;
+  function musicName() { const S = Seq(); if (!S) return ''; const P = S.project, s = P && P.list && P.list[P.cur]; return s && s.audio ? s.audio.name : ''; }
+  function showMusic() { const nm = musicName(); drop.textContent = nm ? T('mu_cur', { name: nm }) : T('mu_drop'); drop.classList.toggle('has', !!nm); }
+  const isAudio = f => f && (/^audio\//.test(f.type) || /\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name));
+  async function useFile(f) {
+    if (!isAudio(f)) { alert(T('mu_bad')); return; }
+    await Seq().setMusic(f); setTimeout(showMusic, 300);
+  }
+  drop.onclick = () => $('#sqFile').click();
+  $('#sqFile').addEventListener('change', () => setTimeout(showMusic, 500));
+  const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  let depth = 0;
+  window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; page.textContent = T('mu_page'); page.classList.add('on'); });
+  window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; if (--depth <= 0) { depth = 0; page.classList.remove('on'); } });
+  window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop', e => {
+    if (!hasFiles(e)) return;
+    depth = 0; page.classList.remove('on');
+    const f = [...e.dataTransfer.files].find(isAudio);
+    if (!f) return;                       // pas une musique : on laisse faire les autres (projet .json…)
+    e.preventDefault(); e.stopPropagation(); useFile(f);
+  }, true);
+  setTimeout(showMusic, 800);
+
+  /* ---------------- LISSAGE ---------------- */
+  const box = document.createElement('div'); box.id = 'lissBox'; box.hidden = true;
+  box.innerHTML = `<div><b data-i18n="ls_title">Lisser le trajet de</b> <b id="lsName"></b></div>
+    <div class="row"><input type="range" id="lsLvl" min="0" max="6" step="1" value="0" title="Español: suavizar"><span id="lsTxt"></span></div>
+    <p class="hint" data-i18n="ls_hint"></p>`;
+  $('#copyBox').before(box);
+  const SIG = [0, 0.125, 0.25, 0.5, 1, 2];                  // en mesures
+  const mem = new Map();                                  // id -> { base (trajet d'origine), out (dernier résultat), lvl }
+  const keysJSON = n => JSON.stringify(n.keys || null);
+
+  function entry(n) {
+    let m = mem.get(n.id);
+    if (!m || keysJSON(n) !== m.out) { m = { base: clone(n.keys), out: keysJSON(n), lvl: 0 }; mem.set(n.id, m); }
+    return m;
+  }
+  function smoothKeys(n, base, lvl) {
+    if (!lvl) return clone(base);
+    // partie où il bouge vraiment : avant et après, on ne touche à rien
+    const moved = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) > 0.05;
+    let i0 = 0, i1 = base.length - 1;
+    while (i0 < i1 && !moved(base[i0], base[i0 + 1])) i0++;
+    while (i1 > i0 && !moved(base[i1], base[i1 - 1])) i1--;
+    if (i1 - i0 < 2) return clone(base);
+    const ta = base[i0].t, tb = base[i1].t, dt = 1 / 32, N = Math.max(3, Math.round((tb - ta) / dt));
+    const saved = n.keys; n.keys = base;
+    const S = []; for (let k = 0; k <= N; k++) { const t = ta + (tb - ta) * k / N, p = Modele.computeAll(fig, t).get(n.id); S.push({ t, x: p.x, y: p.y }); }
+    n.keys = saved;
+    let X = S.map(s => s.x), Y = S.map(s => s.y);
+    if (lvl >= 6) {                                        // ligne droite : même rythme, chemin droit
+      const cum = [0]; for (let k = 1; k <= N; k++) cum.push(cum[k - 1] + Math.hypot(X[k] - X[k - 1], Y[k] - Y[k - 1]));
+      const L = cum[N] || 1, x0 = X[0], y0 = Y[0], x1 = X[N], y1 = Y[N];
+      X = cum.map(c => x0 + (x1 - x0) * c / L); Y = cum.map(c => y0 + (y1 - y0) * c / L);
+    } else {
+      const sg = SIG[lvl] / dt, R = Math.ceil(sg * 3), w = []; for (let j = -R; j <= R; j++) w.push(Math.exp(-j * j / (2 * sg * sg)));
+      const blur = A => A.map((_, k) => { let s = 0, ws = 0; for (let j = -R; j <= R; j++) { const q = k + j; if (q < 0 || q > N) continue; s += A[q] * w[j + R]; ws += w[j + R]; } return s / ws; });
+      const bx = blur(X), by = blur(Y);
+      const ex0 = X[0] - bx[0], ey0 = Y[0] - by[0], ex1 = X[N] - bx[N], ey1 = Y[N] - by[N];   // départ et arrivée restent à leur place
+      X = bx.map((v, k) => v + ex0 + (ex1 - ex0) * k / N); Y = by.map((v, k) => v + ey0 + (ey1 - ey0) * k / N);
+    }
+    // le nez suit le nouveau chemin
+    const rot0 = base[i0].f && base[i0].f.rot != null ? base[i0].f.rot : (n.rot || 0);
+    let h = rot0; const H = [];
+    for (let k = 0; k <= N; k++) {
+      const a = Math.max(0, k - 3), b = Math.min(N, k + 3), dx = X[b] - X[a], dy = Y[b] - Y[a];
+      if (Math.hypot(dx, dy) > 0.3) { const hd = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360, d = ((hd - h) % 360 + 540) % 360 - 180; h = (h + d * 0.5 + 360) % 360; }
+      H.push(h);
+    }
+    const samples = X.map((x, k) => ({ t: S[k].t, x, y: Y[k], h: H[k] }));
+    const mid = window.Choreo.Guider.simplify(samples).map(s => ({ t: Math.round(s.t * 1000) / 1000, x: r2(s.x), y: r2(s.y), f: { facing: 'fixe', rot: Math.round(s.h) } }));
+    const out = base.slice(0, i0).map(clone).concat(mid, base.slice(i1 + 1).map(clone));
+    if (base[i0].f && base[i0].f.facing !== 'fixe') out[i0].f = clone(base[i0].f);  // garde le regard d'avant s'il en avait un autre
+    return out;
+  }
+  function label(l) { $('#lsTxt').textContent = T('ls_' + l); }
+  function fill() {
+    const n = byId(selId), ok = isPion(n) && n.keys && n.keys.length > 3 && !(window.Choreo.Guider.rec);
+    box.hidden = !ok; if (!ok) return;
+    const m = entry(n);
+    $('#lsName').textContent = n.label; $('#lsLvl').value = m.lvl; label(m.lvl);
+  }
+  function apply(commit) {
+    const n = byId(selId); if (!isPion(n) || !n.keys) return;
+    const m = entry(n), l = +$('#lsLvl').value; label(l);
+    n.keys = smoothKeys(n, m.base, l); m.lvl = l; m.out = keysJSON(n);
+    if (commit) { const id = n.id, keep = m; setFigure(clone(fig)); select(id); keep.out = keysJSON(byId(id)); mem.set(id, keep); Hist.commit(); }
+    else { Rendu.dirty = true; Rendu.scheduleTrails(); }
+  }
+  $('#lsLvl').oninput = () => apply(false);
+  $('#lsLvl').onchange = () => apply(true);
+
+  const _ff = fillForm;
+  fillForm = function () { _ff.apply(this, arguments); fill(); showMusic(); };
+  applyI18n(); fill();
+  window.Choreo.Lisser = { smoothKeys, apply, fill, mem, showMusic, useFile };
+})();
+
+
+
+/* =====================================================================
    DÉPART LIBRE, TRACÉ ÉVIDENT, FAIRE TOURNER, GUIDE (étape 14)
    – Première visite (ou ancienne démo jamais touchée) : la figure libre, pas la quadrille.
    – Le panneau de tracé apparaît au-dessus du plan ; sans danseur choisi,
