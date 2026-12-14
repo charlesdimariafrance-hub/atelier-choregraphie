@@ -3057,13 +3057,22 @@ board.guiding,#board.guiding{cursor:crosshair}
   function msg(txt, keep) { const m = $('#gdMsg'); m.textContent = txt || ''; clearTimeout(msgT); if (txt && !keep) msgT = setTimeout(() => { m.textContent = armed ? T('gd_armed') : ''; }, 3500); }
 
   /* ---------------- 1. GUIDER ---------------- */
-  let armed = false, rec = null;
+  let armed = false, rec = null, lastRec = null;
+  const _undo = Hist.undo;
+  Hist.undo = function () {
+    const L = lastRec, hit = L && Hist.past.length === L.depth;
+    _undo.apply(this, arguments);
+    lastRec = null;
+    if (hit) { Horloge.seek(Math.max(0, Math.min(L.t0, fig.loop - 1e-4))); Rendu.dirty = true; if (!armed) arm(true); }
+  };
   function arm(on) {
     armed = on; $('#bGuide').classList.toggle('on', on); board.classList.toggle('guiding', on); if (!on) { gPts.textContent = ''; ptsOf.clear(); }
     $('#bGuide').lastElementChild.textContent = T(on ? 'gd_stop' : 'gd_go');
     msg(on ? T('gd_armed') : '', on);
   }
-  $('#bGuide').onclick = () => { if (rec) return; arm(!armed); };
+  $('#bGuide').onclick = () => { if (rec) return; arm(!armed); try { localStorage.setItem('choreo.guider', armed ? '1' : '0'); } catch (_) {} };
+  // allumé d'office : les 3 points sont toujours là (on l'éteint avec le bouton pour retoucher à la main)
+  requestAnimationFrame(() => { let on = true; try { on = localStorage.getItem('choreo.guider') !== '0'; } catch (_) {} if (on && !window.__lecteur) arm(true); });
 
   const musicMeas = () => { const a = window.Choreo.Seq && window.Choreo.Seq.hasAudio && window.Choreo.Seq.audio; return a && a.duration ? Temps.secToMeas(a.duration, fig) : 0; };
   const heading = (a, b) => (Math.atan2(b.x - a.x, -(b.y - a.y)) * 180 / Math.PI + 360) % 360;
@@ -3148,7 +3157,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     const S = r.samples, t1 = S[S.length - 1].t;
     if (t1 - r.t0 < 1 / 8 && S.length < 4) {                  // simple clic : on remet tout comme avant
       if (r.saved) r.n.keys = r.saved; else delete r.n.keys;
-      fig.loop = r.savedLoop; Rendu.dirty = true; msg(T('gd_short')); arm(false); return;
+      fig.loop = r.savedLoop; Horloge.seek(r.t0); Rendu.dirty = true; arm(true); msg(T('gd_short')); return;
     }
     const kept = simplify(S).map(s => ({ t: Math.round(s.t * 1000) / 1000, x: r2(s.x), y: r2(s.y), f: { facing: 'fixe', rot: Math.round(s.h) } }));
     const rest = r.after.filter(k => k.t > t1 + 1e-3);
@@ -3156,8 +3165,9 @@ board.guiding,#board.guiding{cursor:crosshair}
     if (fig.loop < Math.ceil(t1 - 1e-6)) fig.loop = Math.ceil(t1 - 1e-6);
     const id = r.n.id;
     setFigure(clone(fig)); select(id); Hist.commit();
+    lastRec = { t0: r.t0, depth: Hist.past.length };          // Ctrl+Z juste après : on revient aussi au moment du départ
     Horloge.seek(Math.min(t1, fig.loop - 1e-4)); Rendu.dirty = true;
-    arm(false);
+    arm(true);                                                 // Guider reste allumé pour le danseur suivant
     msg(T('gd_saved', { name: r.n.label, a: fmtNum(Math.floor(r.t0) + 1), b: fmtNum(Math.ceil(t1)) }));
   }
   const endRec = e => { if (!rec) return; e.stopPropagation(); e.stopImmediatePropagation(); finish(); };
