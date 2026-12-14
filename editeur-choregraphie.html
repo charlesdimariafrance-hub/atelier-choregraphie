@@ -2953,9 +2953,9 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   const clone = o => JSON.parse(JSON.stringify(o));
   const STR = {
     fr: { gd_title: 'Guider un danseur', gd_go: 'Guider', gd_stop: 'Arrêter',
-      gd_hint: 'Choisis le moment de départ, touche ● Guider, puis appuie sur un danseur et promène-le : la musique joue tant que tu tiens. Lâche pour garder le trajet. Les danseurs déjà guidés bougent en même temps.',
+      gd_hint: 'Choisis le moment de départ, touche ● Guider, puis appuie sur un danseur et promène-le : la musique joue tant que tu tiens. Lâche pour garder le trajet. Pris par la pointe du nez (trait rouge), il va où il regarde ; par le début du nez, il va vers son dos ; par le rond, il garde son regard (pas de côté).',
       gd_armed: 'Appuie sur un danseur et promène-le…', gd_rec: '● Enregistrement — {name} — lâche pour garder', gd_saved: 'Trajet de {name} gardé : mesures {a} à {b}',
-      gd_short: 'Trop court : rien n’a été changé.',
+      gd_short: 'Trop court : rien n’a été changé.', gd_nez: 'par la tête : il regarde où il va', gd_dos: 'par le début du nez : il va vers son dos', gd_corps: 'par le corps : il garde son regard',
       cp_title: 'Copier le trajet de', cp_on: 'sur :', cp_new: '+ nouveau danseur', cp_turn: 'Tourner', cp_mirror: 'Miroir', cp_canon: 'Décalage (mesures)',
       cp_hint: 'Glisse le rond rouge pour placer le départ ; tourne avec le curseur.', cp_go: 'Copier', cp_done: 'Trajet copié sur {name}', cp_pick: 'Choisis le danseur qui reçoit le trajet.',
       vx_go: 'Dire les figures', vx_stop: 'Arrêter la voix', vx_dl: 'Ma voix', vx_hint: 'Parle pendant que la musique joue : « chaîne anglaise, pas de branle double »… chaque phrase devient un repère au moment où tu l’as dite.',
@@ -2963,7 +2963,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
     es: { gd_title: 'Guiar a un bailarín', gd_go: 'Guiar', gd_stop: 'Parar',
       gd_hint: 'Elige el momento de inicio, toca ● Guiar, luego mantén apretado un bailarín y llévalo: la música suena mientras lo sostienes. Suelta para guardar el recorrido.',
       gd_armed: 'Aprieta un bailarín y llévalo…', gd_rec: '● Grabando — {name} — suelta para guardar', gd_saved: 'Recorrido de {name} guardado: compases {a} a {b}',
-      gd_short: 'Demasiado corto: no se cambió nada.',
+      gd_short: 'Demasiado corto: no se cambió nada.', gd_nez: 'por la cabeza: mira hacia donde va', gd_dos: 'por el inicio de la nariz: va hacia su espalda', gd_corps: 'por el cuerpo: mantiene la mirada',
       cp_title: 'Copiar el recorrido de', cp_on: 'en:', cp_new: '+ nuevo bailarín', cp_turn: 'Girar', cp_mirror: 'Espejo', cp_canon: 'Desfase (compases)',
       cp_hint: 'Arrastra el círculo rojo para ubicar el inicio; gira con el cursor.', cp_go: 'Copiar', cp_done: 'Recorrido copiado en {name}', cp_pick: 'Elige el bailarín que recibe el recorrido.',
       vx_go: 'Decir las figuras', vx_stop: 'Parar la voz', vx_dl: 'Mi voz', vx_hint: 'Habla mientras suena la música: cada frase se vuelve una marca en el momento en que la dijiste.',
@@ -2971,7 +2971,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
     en: { gd_title: 'Lead a dancer', gd_go: 'Lead', gd_stop: 'Stop',
       gd_hint: 'Pick the start time, press ● Lead, then hold a dancer and walk it around: the music plays while you hold. Release to keep the path.',
       gd_armed: 'Hold a dancer and walk it…', gd_rec: '● Recording — {name} — release to keep', gd_saved: 'Path of {name} kept: bars {a} to {b}',
-      gd_short: 'Too short: nothing changed.',
+      gd_short: 'Too short: nothing changed.', gd_nez: 'by the head: it looks where it goes', gd_dos: 'by the start of the nose: it goes backwards', gd_corps: 'by the body: it keeps its gaze',
       cp_title: 'Copy the path of', cp_on: 'to:', cp_new: '+ new dancer', cp_turn: 'Turn', cp_mirror: 'Mirror', cp_canon: 'Delay (bars)',
       cp_hint: 'Drag the red dot to place the start; turn with the slider.', cp_go: 'Copy', cp_done: 'Path copied to {name}', cp_pick: 'Choose the dancer who gets the path.',
       vx_go: 'Say the figures', vx_stop: 'Stop voice', vx_dl: 'My voice', vx_hint: 'Speak while the music plays: each sentence becomes a marker at the moment you said it.',
@@ -2994,7 +2994,8 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
 .gd-live{fill:none;stroke:var(--red);stroke-width:.55;stroke-linecap:round;stroke-linejoin:round}
 .cp-prev{fill:none;stroke-width:.5;stroke-dasharray:1.2 .8;opacity:.9}
 .cp-hdl{fill:var(--red);stroke:#fff;stroke-width:.3;cursor:grab}
-board.guiding,#board.guiding{cursor:crosshair}`;
+board.guiding,#board.guiding{cursor:crosshair}
+#board.guiding .nez{stroke:var(--red);stroke-width:1.9}`;
   document.head.appendChild(css);
 
   const card = document.createElement('div'); card.id = 'guideCard';
@@ -3052,6 +3053,9 @@ board.guiding,#board.guiding{cursor:crosshair}`;
     if (selId !== n.id) select(n.id);
     Modele.DRAFT.map.clear();
     const t0 = Horloge.t(), P = Modele.computeAll(fig, t0).get(n.id), start = svgPoint(e);
+    // pointe du nez : il va où regarde son nez ; début du nez : il va vers son dos (le nez à l'opposé) ; le rond : il garde son regard
+    const dist = Math.hypot(start.x - P.x, start.y - P.y), onNez = e.target.classList && e.target.classList.contains('nez');
+    const nez = dist >= 3.9 ? 'tete' : (dist > 2.3 || onNez) ? 'dos' : 'corps';
     const before = (n.keys || []).filter(k => k.t < t0 - 1e-3).map(k => clone(k));
     const after = (n.keys || []).filter(k => k.t > t0 + 1e-3).map(k => clone(k));
     const P0 = Modele.computeAll(fig, 0).get(n.id);
@@ -3060,12 +3064,12 @@ board.guiding,#board.guiding{cursor:crosshair}`;
     if (before.length && !before.some(k => k.f)) before[0].f = f0;              // avant : il garde son regard d'avant
     const I0 = Rendu.instById.get(n.id), Q0 = I0 && Modele.placeAll(fig, [I0], t0).get(n.id), rot0 = Q0 && Number.isFinite(Q0.rot) ? Q0.rot : (n.rot || 0);
     rec = { n, t0, off: { x: P.x - start.x, y: P.y - start.y }, before, after, saved: clone(n.keys || null), savedLoop: fig.loop,
-            pos: { x: P.x, y: P.y }, samples: [{ t: t0, x: P.x, y: P.y, h: rot0 }], lastT: t0, h: rot0, pid: e.pointerId, line: null };
+            nez, pos: { x: P.x, y: P.y }, samples: [{ t: t0, x: P.x, y: P.y, h: rot0 }], lastT: t0, h: rot0, pid: e.pointerId, line: null };
     rec.line = mk('polyline', { class: 'gd-live' }, gLive);
     try { board.setPointerCapture(e.pointerId); } catch (_) {}
     n.keys = before.concat([{ t: t0, x: r2(P.x), y: r2(P.y), f: { facing: 'fixe', rot: Math.round(rot0) } }]);
     if (!Horloge.playing) { Horloge.play(); setPlayLabel(); }
-    msg(T('gd_rec', { name: n.label }), true);
+    msg(T('gd_rec', { name: n.label }) + ' · ' + T({ tete: 'gd_nez', dos: 'gd_dos', corps: 'gd_corps' }[nez]), true);
     requestAnimationFrame(tick);
   }, true);
 
@@ -3081,8 +3085,8 @@ board.guiding,#board.guiding{cursor:crosshair}`;
     const L = fig.loop, mm = musicMeas();
     if (t > L - 0.5 && (!mm || L < mm - 1e-3)) fig.loop = mm ? Math.min(Math.ceil(mm), L + 4) : L + 4;   // on allonge tant que la musique continue
     const last = rec.samples[rec.samples.length - 1], p = rec.pos, d = Math.hypot(p.x - last.x, p.y - last.y);
-    if (d > 0.35) {                                           // le nez suit la marche (lissé)
-      const hd = heading(last, p), diff = ((hd - rec.h) % 360 + 540) % 360 - 180;
+    if (rec.nez !== 'corps' && d > 0.35) {                    // le nez suit la marche, ou lui tourne le dos (lissé)
+      const hd = (heading(last, p) + (rec.nez === 'dos' ? 180 : 0)) % 360, diff = ((hd - rec.h) % 360 + 540) % 360 - 180;
       rec.h = (rec.h + diff * Math.min(1, d / 2.5) + 360) % 360;
     }
     if (t - last.t >= 1 / 64 || d > 0.6) rec.samples.push({ t, x: p.x, y: p.y, h: rec.h });
@@ -3635,8 +3639,11 @@ board.guiding,#board.guiding{cursor:crosshair}`;
     }
     // le nez suit le nouveau chemin
     const rot0 = base[i0].f && base[i0].f.rot != null ? base[i0].f.rot : (n.rot || 0);
+    const rots = base.slice(i0, i1 + 1).map(k => k.f && k.f.rot != null ? k.f.rot : rot0);
+    const fixe = rots.every(r => Math.abs(((r - rot0) % 360 + 540) % 360 - 180) < 15);   // guidé par le corps : le regard ne bouge pas
     let h = rot0; const H = [];
     for (let k = 0; k <= N; k++) {
+      if (fixe) { H.push(rot0); continue; }
       const a = Math.max(0, k - 3), b = Math.min(N, k + 3), dx = X[b] - X[a], dy = Y[b] - Y[a];
       if (Math.hypot(dx, dy) > 0.3) { const hd = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360, d = ((hd - h) % 360 + 540) % 360 - 180; h = (h + d * 0.5 + 360) % 360; }
       H.push(h);
