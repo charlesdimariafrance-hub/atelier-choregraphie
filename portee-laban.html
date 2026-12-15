@@ -286,8 +286,8 @@ body.lecteur #score,body.lecteur .signGroup{cursor:default!important}
         <button data-opt="hook" data-val="" title="Español: sin gancho">—</button><button data-opt="hook" data-val="heel" title="Español: talón">talon</button><button data-opt="hook" data-val="ball" title="Español: media punta">½ pte</button><button data-opt="hook" data-val="whole" title="Español: pie entero">entier</button></div>
       <div class="optRow" title="Español: distancia del suelo — × cerca, ※ muy cerca"><span class="optName" title="S">Sol</span>
         <button data-opt="floor" data-val="0" title="Español: sin indicación">—</button><button data-opt="floor" data-val="1" title="près du sol — Español: cerca del suelo">×</button><button data-opt="floor" data-val="2" title="très près du sol — Español: muy cerca del suelo">※</button></div>
-      <div class="optRow" title="Español: desviación — un poco más alto / un poco más bajo"><span class="optName" title="V">Déviation</span>
-        <button data-opt="dev" data-val="" title="Español: sin desviación">—</button><button data-opt="dev" data-val="up" title="un peu plus haut — Español: un poco más alto">▲ haut</button><button data-opt="dev" data-val="down" title="un peu plus bas — Español: un poco más bajo">▼ bas</button></div>
+      <div class="optRow" title="Español: dirección intermedia — 1/3 o 1/2 hacia abajo / hacia arriba"><span class="optName" title="V">Entre-deux</span>
+        <button data-opt="dev" data-val="" title="Español: nada">—</button><button data-opt="dev" data-val="b3" title="1/3 vers le bas — Español: 1/3 hacia abajo">⅓ ▼</button><button data-opt="dev" data-val="b2" title="moitié vers le bas — Español: mitad hacia abajo">½ ▼</button><button data-opt="dev" data-val="h3" title="1/3 vers le haut — Español: 1/3 hacia arriba">⅓ ▲</button><button data-opt="dev" data-val="h2" title="moitié vers le haut — Español: mitad hacia arriba">½ ▲</button></div>
       <div class="optRow" title="Español: mantener (círculo de retención)"><span class="optName" title="O">Maintien</span>
         <button data-opt="hold" data-val="0" title="Español: sin retención">—</button><button data-opt="hold" data-val="1" title="garder — Español: mantener">○</button></div>
       <div class="optRow" id="turnRow" title="Español: cantidad de giro — la aguja indica el nuevo frente"><span class="optName">Tour</span>
@@ -469,11 +469,15 @@ function drawSignShape(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
     el('path',{d:`M${fx-r} ${fy-r}L${fx+r} ${fy+r}M${fx+r} ${fy-r}L${fx-r} ${fy+r}`,stroke:INK,'stroke-width':1.3},g);
     if(opts.floor>1){el('circle',{cx:fx,cy:fy-r-1.6,r:.9,fill:INK},g);el('circle',{cx:fx,cy:fy+r+1.6,r:.9,fill:INK},g);el('circle',{cx:fx-r-1.6,cy:fy,r:.9,fill:INK},g);el('circle',{cx:fx+r+1.6,cy:fy,r:.9,fill:INK},g)}
   }
-  // Déviation (pin) : un peu plus haut ▲ ou un peu plus bas ▼ que le niveau écrit, côté axe, en haut du signe.
-  if(opts.dev==='up'||opts.dev==='down'){
-    const px=opts.side==='L'?w+5:-5, py=9, u=opts.dev==='up'?-1:1;
-    el('path',{d:`M${px} ${py+u*3.2}L${px-2.4} ${py-u*1.6}L${px+2.4} ${py-u*1.6}Z`,fill:INK},g);
-    el('path',{d:`M${px} ${py-u*1.6}V${py-u*4.2}`,stroke:INK,'stroke-width':1.1},g);
+  // Direction intermédiaire : épingle de relation dans le signe (noire = vers le bas, blanche = vers le haut),
+  // orientée vers la direction principale ; ⅓ = épingle seule, ½ = épingle + petit « ½ ».
+  if(opts.dev){
+    const up=opts.dev[0]==='h', half=opts.dev[1]==='2', ANG={rdForward:0,lgForward:0,rdBack:180,lgBack:180,rdSide:90,lgSide:270,rdDiagF:315,lgDiagF:45,rdDiagB:225,lgDiagB:135};
+    const a=ANG[opts.key], hx=w/2, hy=Math.min(h-9,h*0.66), L=7, ink=opts.level==='low'?'white':INK, bg=opts.level==='low'?INK:'white';
+    if(a==null){el('path',{d:`M${hx-L/1.4} ${hy}H${hx+L/1.4}`,stroke:ink,'stroke-width':1.2},g)}
+    else{const r=a*Math.PI/180;el('path',{d:`M${hx} ${hy}L${hx+Math.sin(r)*L} ${hy-Math.cos(r)*L}`,stroke:ink,'stroke-width':1.2,'stroke-linecap':'round'},g)}
+    el('circle',{cx:hx,cy:hy,r:1.9,fill:up?bg:ink,stroke:ink,'stroke-width':1},g);
+    if(half){const t=el('text',{x:3,y:h-3,'font-size':7,'font-weight':700,fill:ink},g);t.textContent='½'}
   }
   // Maintien (signe de rétention ○) juste au-dessus du symbole : la position est gardée ensuite.
   if(opts.hold){el('circle',{cx:w/2,cy:-6,r:3.6,fill:'white',stroke:INK,'stroke-width':1.6},g)}
@@ -489,7 +493,7 @@ function drawSignShape(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
 function mini(key){const svg=el('svg',{viewBox:'0 0 48 66',width:32,height:44});drawSignShape(svg,key,9,4,30,58,false,false,{level:signOpts.level});return svg;}
 // Les icônes de la palette montrent le niveau choisi (hachuré / point / noir).
 function refreshPaletteIcons(){document.querySelectorAll('.signBtn').forEach(b=>{const ic=b.querySelector('.icon');if(ic){ic.textContent='';ic.appendChild(mini(b.dataset.key))}})}
-function evOpts(ev){return {level:ev.level||'mid',flex:ev.flex||0,hook:ev.hook||'',hold:ev.hold||0,floor:ev.floor||0,dev:ev.dev||'',side:eventSide(ev)}}
+function evOpts(ev){return {level:ev.level||'mid',flex:ev.flex||0,hook:ev.hook||'',hold:ev.hold||0,floor:ev.floor||0,dev:ev.dev||'',key:ev.key,side:eventSide(ev)}}
 function refreshOptButtons(){
   const sel=events.find(e=>e.id===selectedId);
   const cur=sel?{level:sel.level||'mid',flex:sel.flex||0,hook:sel.hook||'',hold:sel.hold||0,floor:sel.floor||0,dev:sel.dev||''}:signOpts;
@@ -594,7 +598,7 @@ function playLabel(ev){
   const cr=crossingOf(ev); if(cr)extra.push(cr);
   if(ev.hook)extra.push(HOOKS[ev.hook].label);
   if(ev.floor)extra.push(ev.floor>1?'très près du sol':'près du sol');
-  if(ev.dev)extra.push(ev.dev==='up'?'un peu plus haut':'un peu plus bas');
+  if(ev.dev)extra.push(({b3:'⅓ vers le bas',b2:'moitié vers le bas',h3:'⅓ vers le haut',h2:'moitié vers le haut',up:'⅓ vers le haut',down:'⅓ vers le bas'})[ev.dev]||'');
   if(ev.hold)extra.push('garder');
   return (jumpBefore(ev)?'saut → ':'')+columnPrefix(ev)+(signs[ev.key].label||ev.key)+(extra.length?' ('+extra.join(', ')+')':'');
 }
@@ -995,7 +999,7 @@ speedRange?.addEventListener('input',()=>{updateSpeedLabel(); if(playTimer){clea
 // Les fichiers v25 se chargent tels quels (col = appui, niveau = milieu). Les personnes 3–4 sont signalées et conservées à part.
 document.getElementById('saveBtn').onclick=()=>{const blob=new Blob([JSON.stringify({format:'portee-laban-v26',events,idSeq,extraPeopleEvents},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='partition_laban_fle_trad.json';a.click();URL.revokeObjectURL(a.href)};
 function normalizeEvent(ev){
-  return {...ev,col:clamp(Math.round(Number(ev.col)||0),0,COLUMNS.length-1),level:LEVELS[ev.level]?ev.level:'mid',flex:clamp(Math.round(Number(ev.flex)||0),0,3),hook:HOOKS[ev.hook]?ev.hook:'',hold:ev.hold?1:0,floor:clamp(Math.round(Number(ev.floor)||0),0,2),dev:(ev.dev==='up'||ev.dev==='down')?ev.dev:'',w:ev.w||layout.signW,h:ev.h||layout.defaultH};
+  return {...ev,col:clamp(Math.round(Number(ev.col)||0),0,COLUMNS.length-1),level:LEVELS[ev.level]?ev.level:'mid',flex:clamp(Math.round(Number(ev.flex)||0),0,3),hook:HOOKS[ev.hook]?ev.hook:'',hold:ev.hold?1:0,floor:clamp(Math.round(Number(ev.floor)||0),0,2),dev:({up:'h3',down:'b3'})[ev.dev]||(['b3','b2','h3','h2'].includes(ev.dev)?ev.dev:''),w:ev.w||layout.signW,h:ev.h||layout.defaultH};
 }
 function loadPartitionData(data){
   snapshot();
@@ -1125,7 +1129,7 @@ document.addEventListener('keydown',e=>{
     p:()=>placeKey('clap'),k:()=>placeKey('snap'),
     h:()=>setOpt('level','high'),m:()=>setOpt('level','mid'),b:()=>setOpt('level','low'),
     x:()=>cycleOpt('flex',['0','1','2','3']),c:()=>cycleOpt('hook',['','heel','ball','whole']),
-    s:()=>cycleOpt('floor',['0','1','2']),v:()=>cycleOpt('dev',['','up','down']),o:()=>cycleOpt('hold',['0','1']),
+    s:()=>cycleOpt('floor',['0','1','2']),v:()=>cycleOpt('dev',['','b3','b2','h3','h2']),o:()=>cycleOpt('hold',['0','1']),
     d:()=>toggleDraw(),
     ' ':()=>playTimer?pausePlay():playPartition(),
     delete:()=>document.getElementById('delBtn').click(),backspace:()=>document.getElementById('delBtn').click(),
