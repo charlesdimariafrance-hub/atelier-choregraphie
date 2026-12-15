@@ -2793,6 +2793,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       K.forEach((k, j) => {
         const W = window.__passage; if (W && (k.t < W[0] - 1e-6 || k.t > W[1] + 1e-6)) return;
         if (prev && j < K.length - 1 && k.t - prev.t < 1 - 1e-6) return;
+        if (K.length > 60 && j && j < K.length - 1) return;      // trajet relevé ou guidé : le chemin suffit, pas de points
         const p = at(k.t);
         mk('circle', { class: 'kdot' + (j ? '' : ' first'), cx: p.x, cy: p.y, r: 0.75, stroke: i.color }, gKeys);
         const a = prev; prev = k;
@@ -2957,7 +2958,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       gd_armed: 'Appuie sur un danseur et promène-le…', gd_rec: '● Enregistrement — {name} — lâche pour garder', gd_saved: 'Trajet de {name} gardé : mesures {a} à {b}',
       gd_short: 'Trop court : rien n’a été changé.', gd_nez: 'par la tête : il regarde où il va', gd_dos: 'par le dos : il recule', gd_corps: 'par le corps : il garde son regard',
       cp_title: 'Copier le trajet de', cp_on: 'sur :', cp_new: '+ nouveau danseur', cp_turn: 'Tourner', cp_mirror: 'Miroir', cp_canon: 'Décalage (mesures)',
-      cp_hint: 'Glisse le rond rouge pour placer le départ ; tourne avec le curseur.', cp_go: 'Copier', cp_done: 'Trajet copié sur {name}', cp_pick: 'Choisis le danseur qui reçoit le trajet.',
+      cp_hint: 'Glisse le rond rouge pour placer le départ ; tourne avec le curseur.', cp_go: 'Copier', cp_sym: 'Symétrie centrale à partir d’ici', cp_symdone: '{name} fait la symétrie centrale de {src} à partir de la mesure {m}', cp_done: 'Trajet copié sur {name}', cp_pick: 'Choisis le danseur qui reçoit le trajet.',
       vx_go: 'Dire les figures', vx_stop: 'Arrêter la voix', vx_dl: 'Ma voix', vx_hint: 'Parle pendant que la musique joue : « chaîne anglaise, pas de branle double »… chaque phrase devient un repère au moment où tu l’as dite.',
       vx_no: 'Ce navigateur ne sait pas écrire la voix : utilise Edge ou Chrome.', vx_on: '🎙 J’écoute…', vx_mic: 'Micro refusé.' },
     es: { gd_title: 'Guiar a un bailarín', gd_go: 'Guiar', gd_stop: 'Parar',
@@ -2965,7 +2966,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       gd_armed: 'Aprieta un bailarín y llévalo…', gd_rec: '● Grabando — {name} — suelta para guardar', gd_saved: 'Recorrido de {name} guardado: compases {a} a {b}',
       gd_short: 'Demasiado corto: no se cambió nada.', gd_nez: 'por la cabeza: mira hacia donde va', gd_dos: 'por el inicio de la nariz: va hacia su espalda', gd_corps: 'por el cuerpo: mantiene la mirada',
       cp_title: 'Copiar el recorrido de', cp_on: 'en:', cp_new: '+ nuevo bailarín', cp_turn: 'Girar', cp_mirror: 'Espejo', cp_canon: 'Desfase (compases)',
-      cp_hint: 'Arrastra el círculo rojo para ubicar el inicio; gira con el cursor.', cp_go: 'Copiar', cp_done: 'Recorrido copiado en {name}', cp_pick: 'Elige el bailarín que recibe el recorrido.',
+      cp_hint: 'Arrastra el círculo rojo para ubicar el inicio; gira con el cursor.', cp_go: 'Copiar', cp_sym: 'Simetría central desde aquí', cp_symdone: '{name} hace la simetría central de {src} desde el compás {m}', cp_done: 'Recorrido copiado en {name}', cp_pick: 'Elige el bailarín que recibe el recorrido.',
       vx_go: 'Decir las figuras', vx_stop: 'Parar la voz', vx_dl: 'Mi voz', vx_hint: 'Habla mientras suena la música: cada frase se vuelve una marca en el momento en que la dijiste.',
       vx_no: 'Este navegador no puede escribir la voz: usa Edge o Chrome.', vx_on: '🎙 Escucho…', vx_mic: 'Micrófono rechazado.' },
     en: { gd_title: 'Lead a dancer', gd_go: 'Lead', gd_stop: 'Stop',
@@ -2973,7 +2974,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       gd_armed: 'Hold a dancer and walk it…', gd_rec: '● Recording — {name} — release to keep', gd_saved: 'Path of {name} kept: bars {a} to {b}',
       gd_short: 'Too short: nothing changed.', gd_nez: 'by the head: it looks where it goes', gd_dos: 'by the start of the nose: it goes backwards', gd_corps: 'by the body: it keeps its gaze',
       cp_title: 'Copy the path of', cp_on: 'to:', cp_new: '+ new dancer', cp_turn: 'Turn', cp_mirror: 'Mirror', cp_canon: 'Delay (bars)',
-      cp_hint: 'Drag the red dot to place the start; turn with the slider.', cp_go: 'Copy', cp_done: 'Path copied to {name}', cp_pick: 'Choose the dancer who gets the path.',
+      cp_hint: 'Drag the red dot to place the start; turn with the slider.', cp_go: 'Copy', cp_sym: 'Central symmetry from here', cp_symdone: '{name} mirrors {src} (central symmetry) from bar {m}', cp_done: 'Path copied to {name}', cp_pick: 'Choose the dancer who gets the path.',
       vx_go: 'Say the figures', vx_stop: 'Stop voice', vx_dl: 'My voice', vx_hint: 'Speak while the music plays: each sentence becomes a marker at the moment you said it.',
       vx_no: 'This browser cannot write speech: use Edge or Chrome.', vx_on: '🎙 Listening…', vx_mic: 'Microphone refused.' }
   };
@@ -3028,6 +3029,7 @@ board.guiding,#board.guiding{cursor:crosshair}
          <label style="display:inline-flex;gap:6px;align-items:center"><span data-i18n="cp_canon">Décalage (mesures)</span>
            <select id="cpCanon"><option>0</option><option>0.5</option><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
          <button type="button" class="btn dark" id="cpGo">✓ <span data-i18n="cp_go">Copier</span></button>
+         <button type="button" class="btn dark" id="cpSym" title="Español: simetría central desde aquí">◐ <span data-i18n="cp_sym">Symétrie centrale à partir d’ici</span></button>
        </div>
        <p class="hint" data-i18n="cp_hint"></p>
      </div>`;
@@ -3082,6 +3084,19 @@ board.guiding,#board.guiding{cursor:crosshair}
 
   /* ---------------- 1. GUIDER ---------------- */
   let armed = false, rec = null, lastRec = null;
+  /* Un danseur qui bouge par orbite ou par tracé (ex. fait ailleurs) : on relève tout son mouvement
+     (place + regard, 1/16 de mesure) et on le garde en images-clés → on peut le guider à partir de n'importe quel moment */
+  function ensureKeys(n) {
+    if (!isPion(n) || (n.keys && n.keys.length) || (!n.parent && !n.radius && !n.speed)) return false;
+    const inst = Rendu.instById && Rendu.instById.get(n.id); if (!inst) return false;
+    const L = fig.loop, S = [];
+    for (let k = 0; k <= Math.round(L * 16); k++) { const t = Math.min(L, k / 16), q = Modele.placeAll(fig, [inst], t).get(n.id); S.push({ t, x: q.x, y: q.y, h: ((q.rot % 360) + 360) % 360 }); }
+    const keep = simplify(S, 0.05, 2);
+    n.keys = keep.map(s => ({ t: Math.round(s.t * 1000) / 1000, x: r2(s.x), y: r2(s.y), f: { facing: 'fixe', rot: Math.round(s.h) } }));
+    n.parent = null; n.shape = 'cercle'; n.radius = 0; n.speed = 0; n.facing = 'fixe'; n.rot = Math.round(S[0].h);
+    delete n.path; delete n.closed;
+    return true;
+  }
   const _undo = Hist.undo;
   Hist.undo = function () {
     const L = lastRec, hit = L && Hist.past.length === L.depth;
@@ -3111,6 +3126,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
     if (selId !== n.id) select(n.id);
     Modele.DRAFT.map.clear();
+    ensureKeys(n);                                              // danseur fait d'une autre façon (orbite, tracé) : on le passe en images-clés, sans rien changer à son mouvement
     const t0 = Horloge.t(), P = Modele.computeAll(fig, t0).get(n.id), start = svgPoint(e);
     // pointe du nez : il va où regarde son nez ; début du nez : il va vers son dos (le nez à l'opposé) ; le rond : il garde son regard
     const dist = Math.hypot(start.x - P.x, start.y - P.y), onNez = e.target.classList && e.target.classList.contains('nez');
@@ -3170,13 +3186,13 @@ board.guiding,#board.guiding{cursor:crosshair}
 
   /* garde les images utiles : une image tous les 1/16 de mesure au plus, et on enlève
      celles qu'on retrouve à 0,25 près (place) et 10° près (nez) en reliant les voisines */
-  function simplify(S) {
+  function simplify(S, tp = 0.25, th = 10) {
     const g = []; for (const s of S) { if (!g.length || s.t - g[g.length - 1].t >= 1 / 16 - 1e-6) g.push(s); }
     if (g[g.length - 1] !== S[S.length - 1]) g.push(S[S.length - 1]);
     const keep = new Array(g.length).fill(false); keep[0] = keep[g.length - 1] = true;
     const err = (a, b, s) => { const u = (s.t - a.t) / ((b.t - a.t) || 1), x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u;
       const dh = Math.abs((((b.h - a.h) % 360 + 540) % 360 - 180) * u + a.h - s.h) % 360;
-      return Math.max(Math.hypot(s.x - x, s.y - y) / 0.25, Math.min(dh, 360 - dh) / 10); };
+      return Math.max(Math.hypot(s.x - x, s.y - y) / tp, Math.min(dh, 360 - dh) / th); };
     (function rdp(i, j) { let m = -1, w = 1; for (let k = i + 1; k < j; k++) { const e = err(g[i], g[j], g[k]); if (e > w) { w = e; m = k; } }
       if (m > 0) { keep[m] = true; rdp(i, m); rdp(m, j); } })(0, g.length - 1);
     return g.filter((_, i) => keep[i]);
@@ -3274,6 +3290,22 @@ board.guiding,#board.guiding{cursor:crosshair}
   $('#cpL').onclick = () => turnBy(-90); $('#cpR').onclick = () => turnBy(90);
   $('#cpMir').onclick = () => { cpMir = !cpMir; $('#cpMir').classList.toggle('on', cpMir); drawCopy(); };
   $('#cpCanon').onchange = () => { cpAnchor = null; drawCopy(); };
+  /* Symétrie centrale (autour du centre de la piste) à partir du moment affiché : avant, le danseur garde son mouvement */
+  $('#cpSym').onclick = () => {
+    const src = byId(selId), d = cpTarget && byId(cpTarget); if (!isPion(src) || !d) { msg(T('cp_pick')); return; }
+    const t0 = Horloge.t(); ensureKeys(src); ensureKeys(d);
+    const at = (n, t) => { const i = Rendu.instById.get(n.id), q = Modele.placeAll(fig, [i], t).get(n.id); return { x: q.x, y: q.y, rot: q.rot }; };
+    const m0 = at(src, t0), mir = (x, y) => [r2(100 - x), r2(100 - y)];
+    const K = [{ t: t0, x: m0.x, y: m0.y, f: { facing: 'fixe', rot: m0.rot } }].concat(src.keys.filter(k => k.t > t0 + 1e-4));
+    const nk = K.map(k => { const [x, y] = mir(k.x, k.y), o = { t: Math.round(k.t * 1000) / 1000, x, y };
+      if (k.path) o.path = k.path.map(q => mir(q[0], q[1]));
+      const r = k.f && k.f.rot != null ? k.f.rot : null;
+      o.f = { facing: 'fixe', rot: Math.round((((r != null ? r : m0.rot) + 180) % 360 + 360) % 360) };
+      return o; });
+    d.keys = d.keys.filter(k => k.t < t0 - 1e-4).concat(nk);
+    const keep = src.id; setFigure(clone(fig)); select(keep); Hist.commit(); drawCopy();
+    msg(T('cp_symdone', { name: d.label, src: src.label, m: fmtNum(Math.floor(t0) + 1) }));
+  };
   $('#cpGo').onclick = () => {
     const X = transform(); if (!X) { msg(T('cp_pick')); return; }
     const d = byId(cpTarget), src = byId(selId);
