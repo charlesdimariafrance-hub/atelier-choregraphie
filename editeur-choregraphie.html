@@ -557,7 +557,7 @@ const Modele = (() => {
     const seen = new Set();                       // ids uniques
     fig.nodes.forEach(n => { while (seen.has(n.id)) n.id = newId(); seen.add(n.id); });
     fig.nodes.forEach(n => { if (n.parent && (!seen.has(n.parent) || n.parent === n.id)) n.parent = null; });
-    fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => { const o = { t: Math.max(0, +m.t), name: String(m.name || '') }; if (Number.isFinite(+m.vs)) o.vs = +m.vs; if (Number.isFinite(+m.ve)) o.ve = +m.ve; return o; }).sort((a, b) => a.t - b.t);
+    fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => { const o = { t: Math.max(0, +m.t), name: String(m.name || '') }; if (Number.isFinite(+m.vs)) o.vs = +m.vs; if (Number.isFinite(+m.ve)) o.ve = +m.ve; if (m.vr) o.vr = 1; return o; }).sort((a, b) => a.t - b.t);
     fig.parts = (Array.isArray(f.parts) ? f.parts : []).filter(p => p && Number.isFinite(+p.t)).map(p => ({ t: Math.max(0, +p.t), k: p.k === 'c' ? 'c' : 'i', n: Math.max(1, +p.n | 0) })).sort((a, b) => a.t - b.t);
     fig.groups = (Array.isArray(f.groups) ? f.groups : []).filter(g => g && Array.isArray(g.ids)).map(g => ({ name: String(g.name || ''), ids: g.ids.map(String).filter(id => seen.has(id)) }));
     return fig;
@@ -3410,6 +3410,13 @@ board.guiding,#board.guiding{cursor:crosshair}
     el.style.cssText = 'text-align:center;font:600 15px var(--sans,system-ui);color:var(--ink,#18233A);min-height:22px;margin:2px 0 0;transition:opacity .3s';
     bw.appendChild(el);
     let last = null, sig = '', list = null;
+    let prom = null;
+    if (window.__lecteur) {                                   // les mots défilent comme un prompteur : celui en cours en couleur, les suivants à la queue leu leu
+      prom = document.createElement('div'); prom.id = 'prompteur';
+      prom.style.cssText = 'position:relative;overflow:hidden;white-space:nowrap;height:30px;margin:2px 0;font:600 16px var(--sans,system-ui);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)';
+      prom.innerHTML = '<div style="position:absolute;left:0;top:4px;display:flex;gap:22px;will-change:transform"></div>';
+      el.after(prom); el.style.display = 'none';
+    }
     if (window.__lecteur) {                                   // page de lecture : la liste des indications s'ouvre sur le côté (bouton ☰ Figures)
       const st = document.createElement('style');
       st.textContent = `#figList{position:fixed;top:0;right:0;bottom:0;width:min(300px,86vw);background:#fff;box-shadow:-4px 0 18px rgba(0,0,0,.18);z-index:60;overflow:auto;padding:14px 12px;transform:translateX(105%);transition:transform .25s}
@@ -3424,6 +3431,16 @@ board.guiding,#board.guiding{cursor:crosshair}
     const loop = () => { const t = Horloge.t(), all = (fig.marks || []).filter(m => m.name), M = all.filter(m => m.t <= t + 1e-6);
       const PP = (fig.parts || []).filter(p => p.t >= 0 && p.t <= t + 1e-6), pc = PP.length ? PP[PP.length - 1] : null;
       const m = M.length ? M[M.length - 1] : null, txt = (pc ? partName(pc) + (m ? ' · ' : '') : '') + (m ? corrige(m.name) : '');
+      if (prom) {
+        const row = prom.firstChild, g2 = JSON.stringify(all.map(x => [x.t, x.name]));
+        if (row.dataset.sig !== g2) { row.dataset.sig = g2; row.innerHTML = ''; all.forEach(x => { const sp = document.createElement('span'); sp.textContent = corrige(x.name); row.appendChild(sp); }); }
+        const sp = row.children, k = m ? all.indexOf(m) : -1, nx = all[k + 1];
+        let pos = 0;
+        if (k >= 0 && sp[k]) { const f = nx ? Math.max(0, Math.min(1, (t - m.t) / ((nx.t - m.t) || 1))) : 0;
+          const a = sp[k].offsetLeft, b = nx && sp[k + 1] ? sp[k + 1].offsetLeft : a; pos = a + (b - a) * f * f; }
+        row.style.transform = `translateX(${(prom.clientWidth * 0.3 - pos).toFixed(1)}px)`;
+        for (let i = 0; i < sp.length; i++) { const on = i === k; sp[i].style.color = on ? 'var(--red,#A8262F)' : i < k ? '#bbb' : 'var(--ink,#18233A)'; sp[i].style.fontSize = on ? '18px' : '15px'; }
+      }
       if (txt !== last) { last = txt; el.textContent = txt;
         if (list) list.querySelectorAll('button.it').forEach(x => x.classList.toggle('on', m && x.dataset.t === String(m.t))); }
       if (list) {
@@ -3588,7 +3605,31 @@ board.guiding,#board.guiding{cursor:crosshair}
         Hist.commit();
       }
     }
+    if (hasVoix && !window.__lecteur) affinerVoix(v);
     document.dispatchEvent(new Event('voix-change'));
+  }
+  /* On écoute la voix elle-même pour couper juste avant le premier son de chaque indication (plus de « révence »)
+     et juste après la fin des mots. Une seule fois par indication (vr = 1). */
+  async function affinerVoix(v) {
+    const M = (fig.marks || []).filter(m => m.name && Number.isFinite(m.vs) && !m.vr); if (!M.length) return;
+    let buf; try { const b = await getAudio(v.key); const ac = new (window.AudioContext || window.webkitAudioContext)(); buf = await ac.decodeAudioData(await b.arrayBuffer()); ac.close(); } catch (_) { return; }
+    const d = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.round(sr * 0.01), N = Math.floor(d.length / hop), E = new Float32Array(N);
+    for (let i = 0; i < N; i++) { let a = 0; for (let j = i * hop, e = j + hop; j < e; j++) a += d[j] * d[j]; E[i] = Math.sqrt(a / hop); }
+    const sorted = Array.from(E).sort((a, b) => a - b), floor = sorted[Math.floor(N * 0.2)] || 0, peak = sorted[Math.floor(N * 0.98)] || 1;
+    const thr = floor + (peak - floor) * 0.12, loud = i => i >= 0 && i < N && E[i] > thr;
+    const all = (fig.marks || []).filter(m => Number.isFinite(m.vs)).sort((a, b) => a.vs - b.vs);
+    for (const m of M) {
+      const i0 = Math.round(m.vs * 100);
+      let k = Math.min(N - 1, i0 + 60); while (k > i0 - 150 && !loud(k)) k--;            // un son près du moment dit
+      if (!loud(k)) { m.vr = 1; continue; }
+      let q = 0; while (k > 0 && q < 20) { k--; q = loud(k) ? 0 : q + 1; }               // on remonte jusqu'à 0,2 s de silence avant le premier son
+      const on = Math.max(0, (k + q - 8) / 100);
+      const nxt = all.find(x => x.vs > m.vs + 0.05), lim = nxt ? Math.round(nxt.vs * 100) + 60 : N;
+      let e = Math.round(on * 100) + 10; q = 0; while (e < Math.min(N, lim + 200) && q < 40) { e++; q = loud(e) ? 0 : q + 1; }   // la fin : 0,4 s de silence
+      const vs = Math.min(on, m.vs), ve0 = (e - q + 25) / 100, cap = nxt ? nxt.vs : Infinity;
+      m.vs = Math.round(vs * 100) / 100; m.ve = Math.round(Math.min(cap, Math.max(ve0, vs + 1.4)) * 100) / 100; m.vr = 1;
+    }
+    Hist.commit();
   }
   async function setVoix(blob, t0) {
     const key = uid(); await putAudio(key, blob);
