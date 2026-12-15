@@ -79,12 +79,25 @@ body.integre footer{padding:4px 0 6px}
     const el = $(b.dataset.c); el.select(); navigator.clipboard ? navigator.clipboard.writeText(el.value) : document.execCommand('copy');
     b.textContent = TXT[lang].copie; setTimeout(() => b.textContent = TXT[lang].copier, 1800);
   });
+  /* le titre suit la langue : on traduit les mots courants des noms de danses */
+  const MOTS = [
+    [/pavane fran[cç]aise|pavane[- _]?fr\b/i, { fr: 'Pavane française', en: 'French Pavane', es: 'Pavana francesa' }],
+    [/\bpavane\b/i, { fr: 'Pavane', en: 'Pavane', es: 'Pavana' }],
+    [/deux couples en sym[ée]trie centrale/i, { fr: 'Deux couples en symétrie centrale', en: 'Two couples in central symmetry', es: 'Dos parejas en simetría central' }],
+    [/deux couples/i, { fr: 'Deux couples', en: 'Two couples', es: 'Dos parejas' }],
+    [/belle qui tiens? ma vie/i, { fr: 'Belle qui tiens ma vie', en: 'Belle qui tiens ma vie', es: 'Belle qui tiens ma vie' }]
+  ];
+  function traduit(nom) {
+    let s = String(nom || '');
+    for (const [re, t] of MOTS) s = s.replace(re, t[lang] || t.fr);
+    return s.replace(/\s*[-–—]\s*/g, ' — ').replace(/ — $/, '').trim();
+  }
   let info = null;
   async function load() {
     if (!id) { $('nom').textContent = TXT[lang].none; return; }
     if (!info) { try { const r = await window.Nuage.liste(); info = (r.danzas || []).find(d => d.id === id && d.publica) || null; } catch (_) { info = null; } }
     if (!info) { $('nom').textContent = TXT[lang].none; $('lecteur').hidden = true; $('partage').hidden = true; return; }
-    $('nom').textContent = info.nombre; document.title = info.nombre;
+    const titre = traduit(info.nombre); $('nom').textContent = titre; document.title = titre;
     const lab = /^portee-laban/.test(info.tipo || '');
     localStorage.setItem('choreo.lang', lang);
     $('lecteur').src = (lab ? 'portee-laban.html?lecteur=1&armoire=c:' : 'editeur-choregraphie.html?lecteur=c:') + encodeURIComponent(id);

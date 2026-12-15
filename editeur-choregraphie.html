@@ -3353,10 +3353,24 @@ board.guiding,#board.guiding{cursor:crosshair}
     const el = document.createElement('div'); el.id = 'figNow';
     el.style.cssText = 'text-align:center;font:600 15px var(--sans,system-ui);color:var(--ink,#18233A);min-height:22px;margin:2px 0 0;transition:opacity .3s';
     bw.appendChild(el);
-    let last = null;
-    const loop = () => { const t = Horloge.t(), M = (fig.marks || []).filter(m => m.name && m.t <= t + 1e-6);
+    let last = null, sig = '', list = null;
+    if (window.__lecteur) {                                   // page de lecture : toute la liste des indications, celle en cours en couleur
+      list = document.createElement('div'); list.id = 'figList';
+      list.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;margin:6px 0 4px;font:13px var(--sans,system-ui)';
+      bw.appendChild(list);
+    }
+    const loop = () => { const t = Horloge.t(), all = (fig.marks || []).filter(m => m.name), M = all.filter(m => m.t <= t + 1e-6);
       const m = M.length ? M[M.length - 1] : null, txt = m ? m.name : '';
       if (txt !== last) { last = txt; el.textContent = txt; }
+      if (list) {
+        const g = JSON.stringify(all.map(x => [x.t, x.name]));
+        if (g !== sig) { sig = g; list.textContent = '';
+          all.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x.name; b.dataset.t = x.t;
+            b.style.cssText = 'border:1px solid var(--grid,#ddd);background:#fff;border-radius:12px;padding:2px 9px;cursor:pointer;font:inherit;color:var(--ink,#18233A)';
+            b.onclick = () => { Horloge.seek(x.t); Rendu.dirty = true; }; list.appendChild(b); }); }
+        const cur = m ? String(m.t) : null;
+        list.querySelectorAll('button').forEach(b => { const on = b.dataset.t === cur; b.style.background = on ? 'var(--ink,#18233A)' : '#fff'; b.style.color = on ? '#fff' : 'var(--ink,#18233A)'; });
+      }
       requestAnimationFrame(loop); };
     loop();
   });
