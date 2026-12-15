@@ -3408,6 +3408,19 @@ board.guiding,#board.guiding{cursor:crosshair}
       const ts = P.map(p => p.t); P.forEach((p, i) => { p.t = i ? ts[i - 1] : 0; }); fig.parts = P; Hist.commit(); Rendu.dirty = true;
       msg('Parties décalées : ' + P.map(p => partName(p) + ' ' + Temps.clock(Temps.measToSec(p.t, fig))).join(' · ')); };
     row.appendChild(sh);
+    /* ⇄ main droite / main gauche : on intervertit les mots (et les morceaux de voix qui vont avec), deux par deux */
+    const mg = document.createElement('button'); mg.type = 'button'; mg.className = 'btn small';
+    mg.textContent = '⇄ Main droite ↔ main gauche'; mg.title = 'Intervertit « main droite » et « main gauche » dans les indications, avec la voix · Español: invertir mano derecha / izquierda';
+    mg.onclick = () => { const M = (fig.marks || []).filter(m => /main (droite|gauche)/i.test(m.name)); let n = 0;
+      for (let i = 0; i < M.length - 1; i++) { const a = M[i], b = M[i + 1];
+        if (/main droite/i.test(a.name) && /main gauche/i.test(b.name)) {
+          const sw = x => x.replace(/main (droite|gauche)/ig, (w, c) => (w[0] === 'M' ? 'M' : 'm') + 'ain ' + (c.toLowerCase() === 'droite' ? 'gauche' : 'droite'));
+          a.name = sw(a.name); b.name = sw(b.name);
+          [a.vs, b.vs] = [b.vs, a.vs]; [a.ve, b.ve] = [b.ve, a.ve];
+          if (a.vs === undefined) delete a.vs; if (b.vs === undefined) delete b.vs; if (a.ve === undefined) delete a.ve; if (b.ve === undefined) delete b.ve;
+          n++; i++; } }
+      Hist.commit(); setFigure(clone(fig)); msg(n + ' paire(s) main droite / main gauche interverties'); };
+    row.appendChild(mg);
   });
   /* le nom de la figure en cours, en petit, sous le plan (repères dits ou écrits) */
   requestAnimationFrame(() => {
