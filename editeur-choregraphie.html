@@ -3622,13 +3622,44 @@ board.guiding,#board.guiding{cursor:crosshair}
   const audio = new Audio(); audio.preload = 'auto';
   let audioUrl = '', hasAudio = false;
   const voix = new Audio(); voix.preload = 'auto'; let voixUrl = '', hasVoix = false;   // la voix du professeur (dire les figures)
+  let voiceDb = 0, voiceFade = 0, voiceContext, voiceGain;
+  function prepareVoiceGain() {
+    if (!voiceDb || voiceGain) return;
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    const ctx = voiceContext || (voiceContext = new Context());
+    if (ctx.state !== 'running') {
+      if (navigator.userActivation?.hasBeenActive) ctx.resume().then(prepareVoiceGain).catch(() => {});
+      return;
+    }
+    const source = ctx.createMediaElementSource(voix);
+    voiceGain = ctx.createGain();
+    source.connect(voiceGain).connect(ctx.destination);
+    adjustVoiceGain();
+  }
+  function adjustVoiceGain() {
+    if (voiceGain) voiceGain.gain.setTargetAtTime(10 ** (voiceDb / 20), voiceContext.currentTime, 0.015);
+  }
+  window.addEventListener('message', event => {
+    if (!window.__lecteur || parent === window || event.source !== parent ||
+        event.data?.che !== 'voice-gain' || !Number.isFinite(event.data.db)) return;
+    const db = Math.min(9, Math.max(-30, event.data.db));
+    if (db === voiceDb) return;
+    voiceDb = db;
+    prepareVoiceGain();
+    adjustVoiceGain();
+  });
+  if (window.__lecteur) {
+    document.addEventListener('pointerdown', prepareVoiceGain, {capture: true});
+    voix.addEventListener('playing', prepareVoiceGain);
+  }
   async function loadAudio() {
     audio.pause(); if (audioUrl) URL.revokeObjectURL(audioUrl); audioUrl = ''; hasAudio = false; audio.removeAttribute('src');
     const a = cur().audio; if (!a) return;
     try { const b = await getAudio(a.key); if (b) { audioUrl = URL.createObjectURL(b); audio.src = audioUrl; hasAudio = true; } } catch (_) {}
   }
   async function loadVoix() {
-    voix.pause(); if (voixUrl) URL.revokeObjectURL(voixUrl); voixUrl = ''; hasVoix = false; voix.removeAttribute('src');
+    voiceFade = 0; voix.pause(); if (voixUrl) URL.revokeObjectURL(voixUrl); voixUrl = ''; hasVoix = false; voix.removeAttribute('src');
     const v = cur().voix; if (v) { try { const b = await getAudio(v.key); if (b) { voixUrl = URL.createObjectURL(b); voix.src = voixUrl; hasVoix = true; } } catch (_) {} }
     if (hasVoix && !window.__lecteur) {                     // voix d'avant : on découpe un morceau par indication (une seule fois)
       const M = (fig.marks || []).filter(m => m.name), v0 = v.t0 || 0;
@@ -3716,10 +3747,12 @@ board.guiding,#board.guiding{cursor:crosshair}
       if (voix.muted !== !!window.__voixOff) voix.muted = !!window.__voixOff;
       if (Horloge.playing && want >= 0 && want < end) {
         if (voix.playbackRate !== Horloge.rate) voix.playbackRate = Horloge.rate;
-        if (voix.paused) { voix.volume = 0; voix.currentTime = want; voix.play().catch(() => {}); }
-        else if (!voix.seeking && Math.abs(voix.currentTime - want) > 0.6) { voix.volume = 0; voix.currentTime = want; }
+        if (voix.paused) { voiceFade = 0; voix.volume = 0; voix.currentTime = want; voix.play().catch(() => {}); }
+        else if (!voix.seeking && Math.abs(voix.currentTime - want) > 0.6) { voiceFade = 0; voix.volume = 0; voix.currentTime = want; }
         /* petit fondu au début et à la fin de chaque morceau de voix : pas de « clac » en coupant */
-        const fin = (end - want) / 0.08, v = Math.max(0, Math.min(1, voix.volume + 0.25, fin));
+        const fin = (end - want) / 0.08;
+        voiceFade = Math.max(0, Math.min(1, voiceFade + 0.25, fin));
+        const v = voiceFade * (voiceGain ? 1 : Math.min(1, 10 ** (voiceDb / 20)));
         if (Math.abs(voix.volume - v) > 0.01) voix.volume = v;
       } else if (!voix.paused) voix.pause();
     }
