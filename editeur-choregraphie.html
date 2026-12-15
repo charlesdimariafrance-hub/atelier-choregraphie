@@ -3451,14 +3451,16 @@ board.guiding,#board.guiding{cursor:crosshair}
       const PP = (fig.parts || []).filter(p => p.t >= 0 && p.t <= t + 1e-6), pc = PP.length ? PP[PP.length - 1] : null;
       const m = M.length ? M[M.length - 1] : null, txt = (pc ? partName(pc) + (m ? ' · ' : '') : '') + (m ? corrige(m.name) : '');
       if (prom) {
-        const row = prom.firstChild, g2 = JSON.stringify(all.map(x => [x.t, x.name]));
-        if (row.dataset.sig !== g2) { row.dataset.sig = g2; row.innerHTML = ''; all.forEach(x => { const sp = document.createElement('span'); sp.textContent = corrige(x.name); row.appendChild(sp); }); }
-        const sp = row.children, k = m ? all.indexOf(m) : -1, nx = all[k + 1];
+        const PA = (fig.parts || []).filter(p => p.t >= 0), seq = all.map(x => ({ t: x.t, m: x })).concat(PA.map(p => ({ t: p.t - 1e-4, p }))).sort((a, b) => a.t - b.t);
+        const row = prom.firstChild, g2 = JSON.stringify(seq.map(x => [x.t, x.m ? x.m.name : x.p.k + x.p.n]));
+        if (row.dataset.sig !== g2) { row.dataset.sig = g2; row.innerHTML = ''; seq.forEach(x => { const sp = document.createElement('span'); sp.textContent = x.m ? corrige(x.m.name) : '❖ ' + partName(x.p); if (x.p) sp.dataset.part = 1; row.appendChild(sp); }); }
+        const cur = seq.filter(x => x.t <= t + 1e-6), cx = cur.length ? cur[cur.length - 1] : null;
+        const sp = row.children, k = cx ? seq.indexOf(cx) : -1, nx = seq[k + 1];
         let pos = 0;
-        if (k >= 0 && sp[k]) { const f = nx ? Math.max(0, Math.min(1, (t - m.t) / ((nx.t - m.t) || 1))) : 0;
+        if (k >= 0 && sp[k]) { const f = nx ? Math.max(0, Math.min(1, (t - cx.t) / ((nx.t - cx.t) || 1))) : 0;
           const a = sp[k].offsetLeft, b = nx && sp[k + 1] ? sp[k + 1].offsetLeft : a; pos = a + (b - a) * f * f; }
         row.style.transform = `translateX(${(prom.clientWidth * 0.3 - pos).toFixed(1)}px)`;
-        for (let i = 0; i < sp.length; i++) { const on = i === k; sp[i].style.color = on ? 'var(--red,#A8262F)' : i < k ? '#bbb' : 'var(--ink,#18233A)'; sp[i].style.fontSize = on ? '18px' : '15px'; }
+        for (let i = 0; i < sp.length; i++) { const on = i === k; sp[i].style.color = sp[i].dataset.part ? (i <= k ? '#c9a0a3' : 'var(--red,#A8262F)') : on ? 'var(--red,#A8262F)' : i < k ? '#bbb' : 'var(--ink,#18233A)'; sp[i].style.fontStyle = sp[i].dataset.part ? 'italic' : ''; sp[i].style.fontSize = on ? '18px' : '15px'; }
       }
       if (txt !== last) { last = txt; el.textContent = txt;
         if (list) list.querySelectorAll('button.it').forEach(x => x.classList.toggle('on', m && x.dataset.t === String(m.t))); }
@@ -5309,12 +5311,17 @@ body.lecteur main{margin-top:2px}body.lecteur .boardlbl{margin:1px 0;font-size:9
       if (!ok) { e.stopImmediatePropagation(); return; }
     }, true);
     (async () => {
-      const info = document.createElement('p'); info.style.cssText = 'padding:6px 12px;margin:0;font-size:13px'; document.body.prepend(info);
-      const r = await load(window.__lecteur, (a, b) => info.textContent = T('nu_load', { a, b })).catch(() => null);
-      if (!r) { info.textContent = T('ar_none'); return; }
-      info.remove();
+      const bw = document.querySelector('.boardwrap'); if (bw && getComputedStyle(bw).position === 'static') bw.style.position = 'relative';
+      const info = document.createElement('div');
+      info.style.cssText = 'position:absolute;inset:0;z-index:30;background:#FBF8F1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font:600 16px var(--sans,system-ui);color:var(--ink,#18233A)';
+      info.innerHTML = '<div class="t"></div><div style="width:60%;height:8px;border-radius:4px;background:#e6e0d4;overflow:hidden"><div class="b" style="height:100%;width:3%;background:var(--red,#A8262F);transition:width .3s"></div></div>';
+      (bw || document.body).appendChild(info);
+      const lt = info.querySelector('.t'), lb = info.querySelector('.b'); lt.textContent = T('nu_load', { a: 0, b: '…' });
+      const bl = document.querySelectorAll('.transport button'); bl.forEach(b => b.disabled = true);
+      const r = await load(window.__lecteur, (a, b) => { lt.textContent = T('nu_load', { a, b }); lb.style.width = Math.max(3, 100 * a / b) + '%'; }).catch(() => null);
+      if (!r) { lt.textContent = T('ar_none'); return; }
       await window.Choreo.Seq.loadData(r.p, false);
-      Horloge.seek(0); Rendu.dirty = true;
+      Horloge.seek(0); Rendu.dirty = true; bl.forEach(b => b.disabled = false); info.remove();
     })();
     return;
   }

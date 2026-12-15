@@ -107,7 +107,7 @@
     for (const m of d.musicas) {
       const parts = new Array(m.partes); let next = 0;         // plusieurs morceaux à la fois : beaucoup plus rapide
       const one = async () => { while (next < m.partes) { const k = next++; parts[k] = await rpc('armoire_musica', { p_id: id, p_seq: m.seq, p_parte: k, p_codigo: c }); if (onprog) onprog(++fait, total); } };
-      await Promise.all(Array.from({ length: Math.min(6, m.partes) }, one));
+      await Promise.all(Array.from({ length: Math.min(12, m.partes) }, one));
       const s = parts.join('');
       const a = { name: m.nombre, type: m.tipo, data: s };
       if (Array.isArray(p.list)) {
