@@ -3776,6 +3776,13 @@ board.guiding,#board.guiding{cursor:crosshair}
 
   const _ff = fillForm;
   fillForm = function () { _ff.apply(this, arguments); fill(); showMusic(); };
+  /* la barre du temps et ▶ Lire juste sous le plan, et toujours visibles en bas de l'écran quand on descend */
+  requestAnimationFrame(() => {
+    const bw = document.querySelector('.boardwrap'), tr = document.querySelector('.transport');
+    if (bw && tr) { const box = document.createElement('div'); box.id = 'stickyTransport';
+      box.style.cssText = 'position:sticky;bottom:0;z-index:20;background:var(--paper,#fbfaf6);padding:6px 0 4px;border-top:1px solid var(--grid,#e6e1d6)';
+      bw.after(box); box.append($('#scrub'), $('#ticks'), tr); }
+  });
   applyI18n(); fill();
   window.Choreo.Lisser = { smoothKeys, apply, fill, mem, showMusic, useFile };
 })();
