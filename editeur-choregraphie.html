@@ -5196,10 +5196,15 @@ body.lecteur main{grid-template-columns:minmax(0,1fr);max-width:820px;margin-top
 body.lecteur main > section > .card > :not(.boardwrap):not(#scrub):not(#ticks):not(.transport):not(#stickyTransport){display:none!important}
 body.lecteur #markStrip{display:none!important}
 body.lecteur #figNow{font-size:17px;min-height:26px}
-body.lecteur #board{cursor:default}`;
+body.lecteur #board{cursor:default;max-height:calc(100vh - 175px);width:auto;max-width:100%;display:block;margin:0 auto}
+body.lecteur main{margin-top:2px}body.lecteur .boardlbl{margin:1px 0;font-size:9px}`;
     document.head.appendChild(css);
     // lecture seule : on ne peut pas toucher les danseurs ; seules les touches de lecture marchent
     $a('board').addEventListener('pointerdown', e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    // à la fin de la danse : on s'arrête et on revient au début (pas de boucle) ; Pause = pause, Lire = on continue
+    { let lastT = 0; const watch = () => { const t = Horloge.t();
+        if (Horloge.playing && t < lastT - 1e-3) { Horloge.pause(); Horloge.seek(0); setPlayLabel(); Rendu.dirty = true; }
+        lastT = Horloge.playing ? t : Horloge.t(); requestAnimationFrame(watch); }; requestAnimationFrame(watch); }
     window.addEventListener('keydown', e => {
       const ok = e.key === ' ' || ['Digit7', 'Digit8', 'Digit9'].includes(e.code);
       if (!ok) { e.stopImmediatePropagation(); return; }
