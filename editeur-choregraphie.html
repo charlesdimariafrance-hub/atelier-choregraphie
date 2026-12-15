@@ -558,6 +558,7 @@ const Modele = (() => {
     fig.nodes.forEach(n => { while (seen.has(n.id)) n.id = newId(); seen.add(n.id); });
     fig.nodes.forEach(n => { if (n.parent && (!seen.has(n.parent) || n.parent === n.id)) n.parent = null; });
     fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => { const o = { t: Math.max(0, +m.t), name: String(m.name || '') }; if (Number.isFinite(+m.vs)) o.vs = +m.vs; if (Number.isFinite(+m.ve)) o.ve = +m.ve; return o; }).sort((a, b) => a.t - b.t);
+    fig.parts = (Array.isArray(f.parts) ? f.parts : []).filter(p => p && Number.isFinite(+p.t)).map(p => ({ t: Math.max(0, +p.t), k: p.k === 'c' ? 'c' : 'i', n: Math.max(1, +p.n | 0) })).sort((a, b) => a.t - b.t);
     fig.groups = (Array.isArray(f.groups) ? f.groups : []).filter(g => g && Array.isArray(g.ids)).map(g => ({ name: String(g.name || ''), ids: g.ids.map(String).filter(id => seen.has(id)) }));
     return fig;
   }
@@ -3223,7 +3224,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   const endRec = e => { if (!rec) return; e.stopPropagation(); e.stopImmediatePropagation(); finish(); };
   document.addEventListener('pointerup', endRec, true);
   document.addEventListener('pointercancel', endRec, true);
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && (rec || armed)) { e.preventDefault(); e.stopImmediatePropagation(); if (rec) finish(); else arm(false); } }, true);
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && (rec || armed) && !(typeof cal !== 'undefined' && cal)) { e.preventDefault(); e.stopImmediatePropagation(); if (rec) finish(); else arm(false); } }, true);
 
   /* ---------------- 2. COPIER LE TRAJET, PLACER, ORIENTER ---------------- */
   let cpTarget = null, cpAnchor = null, cpMir = false, cpFor = null, hdlDrag = null;
@@ -3347,6 +3348,40 @@ board.guiding,#board.guiding{cursor:crosshair}
     const show = () => { v.hidden = !(window.Choreo.Seq && window.Choreo.Seq.hasVoix); };
     document.addEventListener('voix-change', show); show();
   });
+  const PARTN = { fr: ['Partie instrumentale', 'Partie chantée'], es: ['Parte instrumental', 'Parte cantada'], en: ['Instrumental part', 'Sung part'] };
+  const partName = p => (PARTN[lang] || PARTN.fr)[p.k === 'c' ? 1 : 0] + ' ' + p.n;
+  /* CALER AU CLAVIER : la musique joue ; G = la prochaine indication tombe maintenant, P = la prochaine partie (instrumentale / chantée) */
+  let cal = null;
+  function calStart() {
+    const t = Horloge.t(), M = (fig.marks || []).filter(m => m.name);
+    if (!fig.parts || !fig.parts.length) fig.parts = [1, 2, 3].flatMap(n => [{ t: 0, k: 'i', n }, { t: 0, k: 'c', n }]).map((p, i) => ({ ...p, t: -1 - i }));
+    cal = { M, P: fig.parts, mi: M.findIndex(m => m.t >= t - 1e-6), pi: fig.parts.findIndex(p => p.t >= t - 1e-6 || p.t < 0) };
+    if (cal.mi < 0) cal.mi = M.length; if (cal.pi < 0) cal.pi = cal.P.length;
+    $('#bCal').classList.add('on'); calMsg();
+    if (!Horloge.playing) { Horloge.play(); setPlayLabel(); }
+  }
+  function calStop() { if (!cal) return; cal = null; $('#bCal').classList.remove('on'); fig.parts = (fig.parts || []).filter(p => p.t >= 0);
+    fig.marks.sort((a, b) => a.t - b.t); fig.parts.sort((a, b) => a.t - b.t); Hist.commit(); msg(''); }
+  function calMsg() {
+    const m = cal.M[cal.mi], p = cal.P[cal.pi];
+    msg('G → ' + (m ? m.name : '—') + '   ·   P → ' + (p ? partName(p) : '—') + '   ·   Échap = fini', true);
+  }
+  window.addEventListener('keydown', e => {
+    if (!cal || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'g' || k === 'p') { e.preventDefault(); e.stopImmediatePropagation();
+      const t = Math.round(Horloge.t() * 1000) / 1000;
+      if (k === 'g' && cal.M[cal.mi]) { cal.M[cal.mi].t = t; cal.mi++; }
+      if (k === 'p' && cal.P[cal.pi]) { cal.P[cal.pi].t = t; cal.pi++; }
+      calMsg(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); calStop(); }
+  }, true);
+  requestAnimationFrame(() => {
+    const row = document.querySelector('#guideCard .row'); if (!row || window.__lecteur) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.id = 'bCal';
+    b.textContent = '⌨ Caler au clavier (G · P)'; b.title = 'G : la prochaine indication tombe maintenant · P : la prochaine partie (instrumentale, chantée) · Español: G = próxima indicación, P = próxima parte';
+    b.onclick = () => cal ? calStop() : calStart(); row.appendChild(b);
+  });
   /* le nom de la figure en cours, en petit, sous le plan (repères dits ou écrits) */
   requestAnimationFrame(() => {
     const bw = document.querySelector('.boardwrap'); if (!bw) return;
@@ -3366,14 +3401,18 @@ board.guiding,#board.guiding{cursor:crosshair}
       b.onclick = () => list.classList.toggle('open'); if (tr) tr.appendChild(b);
     }
     const loop = () => { const t = Horloge.t(), all = (fig.marks || []).filter(m => m.name), M = all.filter(m => m.t <= t + 1e-6);
-      const m = M.length ? M[M.length - 1] : null, txt = m ? corrige(m.name) : '';
+      const PP = (fig.parts || []).filter(p => p.t >= 0 && p.t <= t + 1e-6), pc = PP.length ? PP[PP.length - 1] : null;
+      const m = M.length ? M[M.length - 1] : null, txt = (pc ? partName(pc) + (m ? ' · ' : '') : '') + (m ? corrige(m.name) : '');
       if (txt !== last) { last = txt; el.textContent = txt;
         if (list) list.querySelectorAll('button.it').forEach(x => x.classList.toggle('on', m && x.dataset.t === String(m.t))); }
       if (list) {
-        const g = JSON.stringify(all.map(x => [x.t, x.name]));
+        const g = JSON.stringify(all.map(x => [x.t, x.name]).concat((fig.parts || []).map(p => [p.t, p.k, p.n])));
         if (g !== sig) { sig = g; list.innerHTML = '<button type="button" class="x" aria-label="fermer">×</button><h4>Figures</h4>';
           list.querySelector('.x').onclick = () => list.classList.remove('open');
-          all.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.textContent = corrige(x.name); b.dataset.t = x.t;
+          const items = all.map(x => ({ t: x.t, m: x })).concat((fig.parts || []).filter(p => p.t >= 0).map(p => ({ t: p.t - 1e-4, p }))).sort((a, b) => a.t - b.t);
+          items.forEach(o => { if (o.p) { const h = document.createElement('h4'); h.textContent = partName(o.p); h.style.cssText = 'margin:12px 0 4px;color:var(--red,#A8262F);cursor:pointer';
+              h.onclick = () => { Horloge.seek(o.p.t); Rendu.dirty = true; }; list.appendChild(h); return; }
+            const x = o.m, b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.textContent = corrige(x.name); b.dataset.t = x.t;
             b.onclick = () => { Horloge.seek(x.t); Rendu.dirty = true; }; list.appendChild(b); });
           last = null; }
       }
