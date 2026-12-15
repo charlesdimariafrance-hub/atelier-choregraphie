@@ -2374,6 +2374,30 @@ if(LECTEUR)setTimeout(lecteurStart,0);
     else if (e.shiftKey && e.key.toLowerCase() === 'g') { e.preventDefault(); e.stopImmediatePropagation(); garder(); }
   }, true);
 
+  /* brouillon automatique : rien n’est perdu quand on recharge la page (la musique MP3 est à remettre) */
+  const KB = 'cheondanse.laban.brouillon';
+  let bTimer = null;
+  const brouillon = () => { clearTimeout(bTimer); bTimer = setTimeout(() => {
+    try { const m = Object.assign({}, music); localStorage.setItem(KB, JSON.stringify({ format: 'portee-laban-v27', events, idSeq, extraPeopleEvents, plan, musique: m, stamp: Date.now() })); } catch (_) {}
+  }, 500); };
+  if (!LECTEUR) {
+    const _dA = drawAll; drawAll = function () { _dA.apply(this, arguments); brouillon(); };
+    window.addEventListener('pagehide', () => { clearTimeout(bTimer); try { localStorage.setItem(KB, JSON.stringify({ format: 'portee-laban-v27', events, idSeq, extraPeopleEvents, plan, musique: Object.assign({}, music), stamp: Date.now() })); } catch (_) {} });
+    let b = null; try { b = JSON.parse(localStorage.getItem(KB) || 'null'); } catch (_) {}
+    if (b && !localStorage.getItem(KO) && ((b.events && b.events.length) || (b.extraPeopleEvents && b.extraPeopleEvents.length))) {
+      setTimeout(() => {
+        try {
+          loadPartitionData(b); undoStack = [];
+          if (b.plan && plan) Object.assign(plan, b.plan);
+          if (b.musique && music) { const f = music.fichier; Object.assign(music, b.musique); if (!musicAudio.src) { music.fichier = f || ''; music.on = false; } }
+          try { buildMusicPanel(); } catch (_) {}
+          drawAll(); if (scoreWrap) scoreWrap.scrollTop = scoreWrap.scrollHeight;
+          status('Travail repris tel que tu l’avais laissé' + (b.musique && b.musique.fichier && !musicAudio.src ? ' (remets le MP3 si tu veux la musique).' : '.'));
+        } catch (e) {}
+      }, 0);
+    }
+  }
+
   /* ouverte depuis l’armoire */
   const ouv = localStorage.getItem(KO);
   if (ouv) {
