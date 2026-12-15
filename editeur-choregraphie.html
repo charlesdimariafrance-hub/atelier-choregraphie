@@ -3758,9 +3758,13 @@ board.guiding,#board.guiding{cursor:crosshair}
   const Seq = () => window.Choreo.Seq;
   function musicName() { const S = Seq(); if (!S) return ''; const P = S.project, s = P && P.list && P.list[P.cur]; return s && s.audio ? s.audio.name : ''; }
   function showMusic() { const nm = musicName(); drop.textContent = nm ? T('mu_cur', { name: nm }) : T('mu_drop'); drop.classList.toggle('has', !!nm); }
-  const isAudio = f => f && (/^audio\//.test(f.type) || /\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name));
+  const isAudio = f => f && (/^audio\//.test(f.type) || /\.(mp3|m4a|wav|ogg|aac|flac|webm)$/i.test(f.name));
   async function useFile(f) {
-    if (!isAudio(f)) { alert(T('mu_bad')); return; }
+    if (!isAudio(f) && !/\.webm$/i.test(f.name)) { alert(T('mu_bad')); return; }
+    if (/voix|voz|voice/i.test(f.name)) {                     // un fichier « … voix » : c'est la voix du professeur, pas la musique
+      await Seq().setVoix(f, Horloge.t());
+      drop.textContent = '🎙 Voix ajoutée : elle commence à la mesure ' + (Math.floor(Horloge.t()) + 1); setTimeout(showMusic, 4000); return;
+    }
     await Seq().setMusic(f); setTimeout(showMusic, 300);
   }
   drop.onclick = () => $('#sqFile').click();
