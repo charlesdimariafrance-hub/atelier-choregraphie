@@ -3654,7 +3654,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   } else P = { cur: 0, list: [{ id: uid(), name: fig.name, rep: 1, audio: null, fig: clone(fig) }] };
   const cur = () => P.list[P.cur];
   let saveTimer = 0;
-  function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (_) {} }, 250); }
+  function save() { if (window.__lecteur) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (_) {} }, 250); }
   const _persist = Hist.persist;
   Hist.persist = function () { _persist.apply(this, arguments); if (P) { cur().fig = JSON.parse(this.last); cur().name = cur().fig.name; save(); render(); } };
 
@@ -3696,11 +3696,14 @@ board.guiding,#board.guiding{cursor:crosshair}
   async function loadAudio() {
     audio.pause(); if (audioUrl) URL.revokeObjectURL(audioUrl); audioUrl = ''; hasAudio = false; audio.removeAttribute('src');
     const a = cur().audio; if (!a) return;
+    if (a.url) { audio.src = a.url; hasAudio = true; return; }
     try { const b = await getAudio(a.key); if (b) { audioUrl = URL.createObjectURL(b); audio.src = audioUrl; hasAudio = true; } } catch (_) {}
   }
   async function loadVoix() {
     voiceFade = 0; voix.pause(); if (voixUrl) URL.revokeObjectURL(voixUrl); voixUrl = ''; hasVoix = false; voix.removeAttribute('src');
-    const v = cur().voix; if (v) { try { const b = await getAudio(v.key); if (b) { voixUrl = URL.createObjectURL(b); voix.src = voixUrl; hasVoix = true; } } catch (_) {} }
+    const v = cur().voix;
+    if (v?.url) { voix.src = v.url; hasVoix = true; }
+    else if (v) { try { const b = await getAudio(v.key); if (b) { voixUrl = URL.createObjectURL(b); voix.src = voixUrl; hasVoix = true; } } catch (_) {} }
     if (hasVoix && !window.__lecteur) {                     // voix d'avant : on découpe un morceau par indication (une seule fois)
       const M = (fig.marks || []).filter(m => m.name), v0 = v.t0 || 0;
       if (M.length && M.some(m => !Number.isFinite(m.vs))) {
@@ -3864,15 +3867,18 @@ board.guiding,#board.guiding{cursor:crosshair}
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     $('#sqMsg').textContent = '';
   }
-  async function loadData(d, ask) {
+  async function loadData(d, ask, readerTracks) {
     if (d && Array.isArray(d.nodes)) { insertAfter({ id: uid(), name: d.name || 'Figure', rep: 1, audio: null, fig: Modele.normFigure(d) }); return true; }
     if (!d || d.format !== 'cheondanse-projet-1' || !Array.isArray(d.list) || !d.list.length) { alert(T('sq_bad')); return false; }
     if (ask && !confirm(T('sq_confirm_open'))) return false;
     const list = [];
     for (const s of d.list) {
       const o = { id: uid(), name: String(s.name || 'Figure'), rep: Math.max(1, s.rep | 0), audio: null, fig: Modele.normFigure(s.fig || {}) };
-      if (s.audio && s.audio.data) { const key = uid(); const b = await (await fetch(s.audio.data)).blob(); await putAudio(key, b); o.audio = { name: s.audio.name || 'musique.mp3', key }; }
-      if (s.voix && s.voix.data) { const key = uid(); const b = await (await fetch(s.voix.data)).blob(); await putAudio(key, b); o.voix = { name: s.voix.name || 'voix.webm', key, t0: s.voix.t0 || 0 }; }
+      const tracks = list.length === 0 ? readerTracks : null;
+      if (tracks?.musique) o.audio = { name: 'musique.mp3', url: tracks.musique };
+      else if (s.audio && s.audio.data) { const key = uid(); const b = await (await fetch(s.audio.data)).blob(); await putAudio(key, b); o.audio = { name: s.audio.name || 'musique.mp3', key }; }
+      if (tracks?.voix) o.voix = { name: 'voix.mp3', url: tracks.voix, t0: s.voix?.t0 || 0 };
+      else if (s.voix && s.voix.data) { const key = uid(); const b = await (await fetch(s.voix.data)).blob(); await putAudio(key, b); o.voix = { name: s.voix.name || 'voix.webm', key, t0: s.voix.t0 || 0 }; }
       list.push(o);
     }
     P.list = list; P.cur = -1; switchTo(Math.max(0, Math.min(list.length - 1, d.cur | 0)));
@@ -5356,16 +5362,22 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
     t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = () => { db.close(); ko(t.error); }; }); };
   const getDanse = id => tx('readonly', st => st.get(id));
   const putDanse = d => tx('readwrite', st => st.put(d));
-  const SITE = 'https://atelier-choregraphie.vercel.app/';
-  const SONS = { '0a219cbf-209e-4830-8a88-cb23e71a4d07': { musique: SITE + 'sons/pavane-musique.mp3', voix: SITE + 'sons/pavane-voix.mp3' } };
+  const SONS = { '0a219cbf-209e-4830-8a88-cb23e71a4d07': { musique: 'sons/pavane-musique.mp3', voix: 'sons/pavane-voix.mp3' } };
   async function load(id, onprog) {          // id local, ou « c:UUID » pour l'armoire commune
     if (id.startsWith('c:')) {
       /* danses publiques dont le son est rangé en fichiers légers sur le site : chargement bien plus rapide */
-      let S = SONS[id.slice(2)];
-      if (S) { const ok = await fetch(S.musique, { method: 'HEAD' }).then(x => x.ok && /audio|mpeg/.test(x.headers.get('content-type') || '')).catch(() => false); if (!ok) S = null; }
-      const r = await window.Nuage.lire(id.slice(2), onprog, !!S);
-      if (S) { const q = r.projet.list && r.projet.list[0];
-        if (q) { q.audio = { name: 'musique.mp3', type: 'audio/mpeg', data: S.musique }; if (S.voix) q.voix = Object.assign({}, q.voix || {}, { name: 'voix.mp3', type: 'audio/mpeg', data: S.voix }); } }
+      let tracks = SONS[id.slice(2)];
+      if (tracks && !window.__lecteur) {
+        const available = await fetch(tracks.musique, { method: 'HEAD' }).then(response => response.ok && /audio|mpeg/.test(response.headers.get('content-type') || '')).catch(() => false);
+        if (!available) tracks = null;
+      }
+      const r = await window.Nuage.lire(id.slice(2), onprog, !!tracks);
+      if (window.__lecteur) return { name: r.nom, p: r.projet, tracks };
+      const sequence = r.projet.list?.[0];
+      if (tracks && sequence) {
+        sequence.audio = { name: 'musique.mp3', type: 'audio/mpeg', data: tracks.musique };
+        sequence.voix = { ...sequence.voix, name: 'voix.mp3', type: 'audio/mpeg', data: tracks.voix };
+      }
       return { name: r.nom, p: r.projet };
     }
     const d = await getDanse(id).catch(() => null), p = d && await projectOf(d).catch(() => null);
@@ -5379,6 +5391,8 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
 
   /* ---------- LECTEUR ---------- */
   if (window.__lecteur) {
+    const loadErrors = { fr: 'Le lecteur n’a pas pu charger la danse.', es: 'El reproductor no pudo cargar la danza.', en: 'The player could not load the dance.' };
+    for (const [code, message] of Object.entries(loadErrors)) I18N[code].ar_load_error = message;
     document.body.classList.add('lecteur');
     const css = document.createElement('style');
     css.textContent = `
@@ -5402,18 +5416,44 @@ body.pilote #prompteur{font-size:13px;height:22px;margin:0}`;
     const W = () => LW[lang] || LW.fr;
     const bL = document.createElement('button'), bP = document.createElement('button');
     bL.type = bP.type = 'button'; bL.className = bP.className = 'btn lect-btn';
-    let started = false;
+    let started = false, ready = false;
     const paint = () => { const w = W();
       bL.textContent = started ? w[1] : w[0];
       bL.style.cssText = started ? 'background:#1f8a5f;border-color:#1f8a5f;color:#fff' : 'background:#A8262F;border-color:#A8262F;color:#fff';
-      bP.textContent = Horloge.playing || !started ? w[2] : w[3]; bP.disabled = !started; };
+      bL.disabled = !ready;
+      bP.textContent = Horloge.playing || !started ? w[2] : w[3]; bP.disabled = !ready || !started; };
     const cmd = (action, t) => { try { parent.postMessage({ che: 'cmd', action, t }, '*'); } catch (_) {} };
-    const debloque = () => { const S = window.Choreo.Seq; if (!S) return;
-      [S.hasAudio && S.audio, S.hasVoix && S.voix].forEach(a => { if (a && a.paused) { const m = a.muted; a.muted = true; a.play().then(() => { a.pause(); a.muted = m; }).catch(() => { a.muted = m; }); } }); };
-    bL.addEventListener('pointerdown', debloque); bP.addEventListener('pointerdown', debloque);
-    bL.onclick = () => { if (window.__pilote) { cmd('restart'); return; } if (!started) { started = true; Horloge.play(); }
-      else { started = false; Horloge.pause(); Horloge.seek(0); Rendu.dirty = true; } setPlayLabel(); paint(); };
-    bP.onclick = () => { if (window.__pilote) { cmd('toggle'); return; } if (!started) return; if (Horloge.playing) Horloge.pause(); else Horloge.play(); setPlayLabel(); paint(); };
+    function unlockVoice() {
+      const sequence = window.Choreo.Seq;
+      const voice = sequence.hasVoix && sequence.voix;
+      if (!voice || !voice.paused) return;
+      const muted = voice.muted;
+      voice.muted = true;
+      voice.play().then(() => {
+        voice.pause();
+        voice.muted = muted;
+      }).catch(() => { voice.muted = muted; });
+    }
+    bL.addEventListener('pointerdown', unlockVoice);
+    bP.addEventListener('pointerdown', unlockVoice);
+    function updatePlayback() {
+      // Start media within the tap or keyboard event so mobile browsers grant playback.
+      updateTransport(Horloge.t());
+      setPlayLabel(); paint();
+    }
+    bL.onclick = () => {
+      if (!ready) return;
+      if (window.__pilote) { cmd('restart'); return; }
+      if (!started) { started = true; Horloge.play(); }
+      else { started = false; Horloge.pause(); Horloge.seek(0); Rendu.dirty = true; }
+      updatePlayback();
+    };
+    bP.onclick = () => {
+      if (!ready || !started) return;
+      if (window.__pilote) { cmd('toggle'); return; }
+      if (Horloge.playing) Horloge.pause(); else Horloge.play();
+      updatePlayback();
+    };
     requestAnimationFrame(() => { const p = $a('bPlay'); if (p) { p.style.display = 'none'; p.after(bL, bP); } const r = $a('bRestart'); if (r) r.style.display = 'none'; paint(); });
     window.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); (started ? bP : bL).click(); } }, true);
     { let lastT = 0; const watch = () => { const t = Horloge.t();
@@ -5451,10 +5491,17 @@ body.pilote #prompteur{font-size:13px;height:22px;margin:0}`;
       (bw || document.body).appendChild(info);
       const lt = info.querySelector('.t'), lb = info.querySelector('.b'); lt.textContent = T('nu_load', { a: 0, b: '…' });
       const bl = document.querySelectorAll('.transport button'); bl.forEach(b => b.disabled = true);
-      const r = await load(window.__lecteur, (a, b) => { lt.textContent = T('nu_load', { a, b }); lb.style.width = Math.max(3, 100 * a / b) + '%'; }).catch(() => null);
-      if (!r) { lt.textContent = T('ar_none'); return; }
-      await window.Choreo.Seq.loadData(r.p, false);
-      Horloge.seek(0); Rendu.dirty = true; bl.forEach(b => b.disabled = false); info.remove(); fit(); window.__charge = true;
+      try {
+        const r = await load(window.__lecteur, (a, b) => { lt.textContent = T('nu_load', { a, b }); lb.style.width = Math.max(3, 100 * a / b) + '%'; });
+        if (!r || !await window.Choreo.Seq.loadData(r.p, false, r.tracks)) {
+          lt.textContent = T('ar_none'); return;
+        }
+      } catch (_) {
+        lt.textContent = T('ar_load_error');
+        return;
+      }
+      Horloge.seek(0); Rendu.dirty = true; bl.forEach(b => b.disabled = false);
+      ready = window.__charge = true; paint(); info.remove(); fit();
       try { parent !== window && parent.postMessage({ che: 'pret' }, '*'); } catch (_) {}
     })();
     return;
