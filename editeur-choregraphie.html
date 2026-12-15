@@ -3438,11 +3438,23 @@ board.guiding,#board.guiding{cursor:crosshair}
     }
     if (window.__lecteur) {                                   // page de lecture : la liste des indications s'ouvre sur le côté (bouton ☰ Figures)
       const st = document.createElement('style');
-      st.textContent = `#figList{position:fixed;top:0;right:0;bottom:0;width:min(300px,86vw);background:#fff;box-shadow:-4px 0 18px rgba(0,0,0,.18);z-index:60;overflow:auto;padding:14px 12px;transform:translateX(105%);transition:transform .25s}
-#figList.open{transform:none}#figList h4{margin:0 0 8px;font:700 15px var(--sans,system-ui)}#figList button.it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eee;background:none;padding:8px 6px;font:14px var(--sans,system-ui);color:var(--ink,#18233A);cursor:pointer}
-#figList button.it.on{background:var(--ink,#18233A);color:#fff;border-radius:4px}#figList .x{float:right;border:0;background:none;font-size:20px;cursor:pointer}`;
+      /* voile sombre transparent : on voit les pions à travers ; glisser vers la droite pour l'écarter */
+      st.textContent = `#figList{position:fixed;top:0;right:0;bottom:0;width:min(260px,70vw);background:rgba(12,18,34,.62);color:#fff;z-index:60;overflow:auto;padding:12px 10px 12px 18px;transform:translateX(105%);transition:transform .25s;touch-action:pan-y;-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+#figList::before{content:'';position:absolute;left:5px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:rgba(255,255,255,.45)}
+#figList.open{transform:none}#figList.drag{transition:none}#figList h4{margin:0 0 8px;font:700 15px var(--sans,system-ui);color:#fff}
+#figList h4.part{color:#8ec5ff!important;margin:12px 0 4px;cursor:pointer}
+#figList button.it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid rgba(255,255,255,.14);background:none;padding:7px 6px;font:14px var(--sans,system-ui);color:#fff;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#figList button.it.on{background:rgba(255,255,255,.22);border-radius:4px;font-weight:700}#figList .x{float:right;border:0;background:none;font-size:22px;cursor:pointer;color:#fff}`;
       document.head.appendChild(st);
       list = document.createElement('div'); list.id = 'figList'; document.body.appendChild(list);
+      { let x0 = null, dx = 0;                                 // glisser du doigt vers la droite : la colonne s'en va
+        list.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.target.closest('button,h4')) return; x0 = e.clientX; dx = 0; });
+        list.addEventListener('pointermove', e => { if (x0 == null) return; dx = Math.max(0, e.clientX - x0);
+          if (dx > 8) { list.classList.add('drag'); list.style.transform = `translateX(${dx}px)`; } });
+        const up = () => { if (x0 == null) return; list.classList.remove('drag'); list.style.transform = '';
+          if (dx > 50) list.classList.remove('open'); x0 = null;
+          if (dx > 8) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; list.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => list.removeEventListener('click', stop, true), 50); } };
+        list.addEventListener('pointerup', up); list.addEventListener('pointercancel', up); list.addEventListener('pointerleave', up); }
       const tr = document.querySelector('.transport'), b = document.createElement('button');
       b.type = 'button'; b.className = 'btn'; b.textContent = '☰ Figures'; b.title = 'Español: lista de las figuras';
       b.onclick = () => list.classList.toggle('open'); if (tr) tr.appendChild(b);
@@ -3469,7 +3481,7 @@ board.guiding,#board.guiding{cursor:crosshair}
         if (g !== sig) { sig = g; list.innerHTML = '<button type="button" class="x" aria-label="fermer">×</button><h4>Figures</h4>';
           list.querySelector('.x').onclick = () => list.classList.remove('open');
           const items = all.map(x => ({ t: x.t, m: x })).concat((fig.parts || []).filter(p => p.t >= 0).map(p => ({ t: p.t - 0.05, p }))).sort((a, b) => a.t - b.t);
-          items.forEach(o => { if (o.p) { const h = document.createElement('h4'); h.textContent = partName(o.p); h.style.cssText = 'margin:12px 0 4px;color:var(--red,#A8262F);cursor:pointer';
+          items.forEach(o => { if (o.p) { const h = document.createElement('h4'); h.textContent = '❖ ' + partName(o.p); h.className = 'part';
               h.onclick = () => { Horloge.seek(o.p.t); Rendu.dirty = true; }; list.appendChild(h); return; }
             const x = o.m, b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.textContent = corrige(x.name); b.dataset.t = x.t;
             b.onclick = () => { Horloge.seek(x.t); Rendu.dirty = true; }; list.appendChild(b); });
@@ -3675,12 +3687,19 @@ board.guiding,#board.guiding{cursor:crosshair}
       }
       PL.last = t;
     }
+    /* Le son ne doit jamais être « retouché » à chaque image : changer playbackRate ou currentTime 60 fois par seconde
+       fait de petits clics continuels. On ne touche la vitesse que si elle change, et c'est le plan qui suit la musique
+       (petits écarts), la musique n'est déplacée que si on a vraiment sauté ailleurs. */
     if (hasAudio) {
-      if (Horloge.playing) {
-        const want = Temps.measToSec((PL.on ? PL.r * fig.loop : 0) + t, fig);
-        audio.playbackRate = Horloge.rate;
+      if (Horloge.playing && !window.__pilote) {
+        const off = PL.on ? PL.r * fig.loop : 0, want = Temps.measToSec(off + t, fig);
+        if (audio.playbackRate !== Horloge.rate) audio.playbackRate = Horloge.rate;
         if (audio.paused) { if (want < (audio.duration || Infinity)) { audio.currentTime = want; audio.play().catch(() => {}); } }
-        else if (Math.abs(audio.currentTime - want) > 0.25) audio.currentTime = want;
+        else if (!audio.seeking && audio.readyState >= 3) {
+          const d = audio.currentTime - want;
+          if (Math.abs(d) > 0.6) audio.currentTime = want;
+          else if (Math.abs(d) > 0.06) { const m = Temps.secToMeas(audio.currentTime, fig) - off; if (m >= 0 && m < fig.loop) { Horloge.m0 = m; Horloge.r0 = performance.now(); } }
+        }
       } else if (!audio.paused) audio.pause();
     }
     if (hasVoix) {
@@ -3694,11 +3713,14 @@ board.guiding,#board.guiding{cursor:crosshair}
         else { const m = S[k], off = Temps.measToSec(t, fig) - Temps.measToSec(m.t, fig);
           want = m.vs + off; end = Number.isFinite(m.ve) ? m.ve : (S[k + 1] ? S[k + 1].vs : end); }
       }
-      voix.muted = !!window.__voixOff;
+      if (voix.muted !== !!window.__voixOff) voix.muted = !!window.__voixOff;
       if (Horloge.playing && want >= 0 && want < end) {
-        voix.playbackRate = Horloge.rate;
-        if (voix.paused) { voix.currentTime = want; voix.play().catch(() => {}); }
-        else if (Math.abs(voix.currentTime - want) > 0.25) voix.currentTime = want;
+        if (voix.playbackRate !== Horloge.rate) voix.playbackRate = Horloge.rate;
+        if (voix.paused) { voix.volume = 0; voix.currentTime = want; voix.play().catch(() => {}); }
+        else if (!voix.seeking && Math.abs(voix.currentTime - want) > 0.6) { voix.volume = 0; voix.currentTime = want; }
+        /* petit fondu au début et à la fin de chaque morceau de voix : pas de « clac » en coupant */
+        const fin = (end - want) / 0.08, v = Math.max(0, Math.min(1, voix.volume + 0.25, fin));
+        if (Math.abs(voix.volume - v) > 0.01) voix.volume = v;
       } else if (!voix.paused) voix.pause();
     }
   };
@@ -5283,7 +5305,9 @@ body.lecteur main > section > .card > :not(.boardwrap):not(#scrub):not(#ticks):n
 body.lecteur #markStrip{display:none!important}
 body.lecteur #figNow{font-size:17px;min-height:26px}
 body.lecteur #board{cursor:default;max-height:calc(100vh - 175px);width:auto;max-width:100%;display:block;margin:0 auto}
-body.lecteur main{margin-top:2px}body.lecteur .boardlbl{margin:1px 0;font-size:9px}`;
+body.lecteur main{margin-top:2px}body.lecteur .boardlbl{margin:1px 0;font-size:9px}
+body.lecteur #board{max-height:none}
+body.pilote #scrub,body.pilote #ticks,body.pilote .lect-btn,body.pilote #bMute{display:none!important}`;
     document.head.appendChild(css);
     // lecture seule : on ne peut pas toucher les danseurs ; seules les touches de lecture marchent
     $a('board').addEventListener('pointerdown', e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
@@ -5292,7 +5316,7 @@ body.lecteur main{margin-top:2px}body.lecteur .boardlbl{margin:1px 0;font-size:9
     const LW = { fr: ['▶ Lire', '↺ Revenir au début', '⏸ Pause', '▶ Continuer'], es: ['▶ Leer', '↺ Volver al inicio', '⏸ Pausa', '▶ Continuar'], en: ['▶ Play', '↺ Back to start', '⏸ Pause', '▶ Continue'] };
     const W = () => LW[lang] || LW.fr;
     const bL = document.createElement('button'), bP = document.createElement('button');
-    bL.type = bP.type = 'button'; bL.className = bP.className = 'btn';
+    bL.type = bP.type = 'button'; bL.className = bP.className = 'btn lect-btn';
     let started = false;
     const paint = () => { const w = W();
       bL.textContent = started ? w[1] : w[0];
@@ -5304,8 +5328,25 @@ body.lecteur main{margin-top:2px}body.lecteur .boardlbl{margin:1px 0;font-size:9
     requestAnimationFrame(() => { const p = $a('bPlay'); if (p) { p.style.display = 'none'; p.after(bL, bP); } const r = $a('bRestart'); if (r) r.style.display = 'none'; paint(); });
     window.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); (started ? bP : bL).click(); } }, true);
     { let lastT = 0; const watch = () => { const t = Horloge.t();
-        if (Horloge.playing && t < lastT - 1e-3) { Horloge.pause(); Horloge.seek(0); setPlayLabel(); Rendu.dirty = true; started = false; paint(); }
+        if (!window.__pilote && Horloge.playing && t < lastT - 1e-3) { Horloge.pause(); Horloge.seek(0); setPlayLabel(); Rendu.dirty = true; started = false; paint(); }
         lastT = Horloge.playing ? t : Horloge.t(); requestAnimationFrame(watch); }; requestAnimationFrame(watch); }
+    /* tout tient dans l'écran (portable compris) : le plan prend exactement la place qui reste */
+    const fit = () => { const bd = $a('board'), card = bd && bd.closest('.card'); if (!card) return;
+      bd.style.width = bd.style.height = '120px';
+      const rest = card.getBoundingClientRect().bottom - 120 + 10, box = bd.parentElement.clientWidth || innerWidth;
+      let s = Math.floor(Math.max(150, Math.min(box, innerHeight - rest))); bd.style.width = bd.style.height = s + 'px';
+      const over = document.documentElement.scrollHeight - innerHeight; if (over > 0) { s = Math.max(150, s - over - 2); bd.style.width = bd.style.height = s + 'px'; } };
+    window.addEventListener('resize', fit); requestAnimationFrame(() => requestAnimationFrame(fit)); setTimeout(fit, 400); setTimeout(fit, 1500);
+    window.__fit = fit;
+    /* piloté par un autre lecteur (le cuaderno) : il envoie { che:'sync', t: secondes de musique, playing, rate } */
+    window.addEventListener('message', e => { const d = e.data; if (!d || d.che !== 'sync') return;
+      if (!window.__pilote) { window.__pilote = true; document.body.classList.add('pilote'); const a = window.Choreo.Seq.audio; if (a) a.pause(); started = true; paint(); fit(); }
+      const r = +d.rate; if (r > 0 && Horloge.rate !== r) Horloge.setRate(r);
+      let m = Temps.secToMeas(Math.max(0, +d.t || 0), fig), play = !!d.playing;
+      if (m >= fig.loop) { m = fig.loop - 1e-6; play = false; }
+      if (play && !Horloge.playing) Horloge.play(); else if (!play && Horloge.playing) Horloge.pause();
+      if (Math.abs(Horloge.t() - m) > Temps.secToMeas(0.08, fig)) { Horloge.seek(m); Rendu.dirty = true; }
+      setPlayLabel(); });
     window.addEventListener('keydown', e => {
       const ok = e.key === ' ' || ['Digit7', 'Digit8', 'Digit9'].includes(e.code);
       if (!ok) { e.stopImmediatePropagation(); return; }
@@ -5321,7 +5362,8 @@ body.lecteur main{margin-top:2px}body.lecteur .boardlbl{margin:1px 0;font-size:9
       const r = await load(window.__lecteur, (a, b) => { lt.textContent = T('nu_load', { a, b }); lb.style.width = Math.max(3, 100 * a / b) + '%'; }).catch(() => null);
       if (!r) { lt.textContent = T('ar_none'); return; }
       await window.Choreo.Seq.loadData(r.p, false);
-      Horloge.seek(0); Rendu.dirty = true; bl.forEach(b => b.disabled = false); info.remove();
+      Horloge.seek(0); Rendu.dirty = true; bl.forEach(b => b.disabled = false); info.remove(); fit();
+      try { parent !== window && parent.postMessage({ che: 'pret' }, '*'); } catch (_) {}
     })();
     return;
   }
