@@ -457,7 +457,7 @@ function drawPin(g,cx,cy,pin,level,INK){
 function drawSignShape(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
   const s=signs[key];const g=el('g',{transform:`translate(${x} ${y})`,class:'signGroup'},parent);
   const level=opts.level||'mid', INK='#002654';
-  if(s.special){drawSpecialSign(g,s.special,w,h,opts);if(playing)el('rect',{x:-6,y:-6,width:w+12,height:h+12,fill:'none',stroke:'#ED2939','stroke-width':3,'stroke-dasharray':'7 4'},g);if(selected){el('rect',{x:-3,y:-3,width:w+6,height:h+6,fill:'none',stroke:'#0055A4','stroke-width':2,'stroke-dasharray':'5 4'},g)}return g;}
+  if(s.special){drawSpecialSign(g,s.special,w,h,opts);if(playing){el('rect',{x:-3.5,y:-3.5,width:w+7,height:h+7,rx:2,fill:'rgba(46,158,91,.07)',stroke:'#2e9e5b','stroke-width':3,'stroke-opacity':.18},g);el('rect',{x:-2,y:-2,width:w+4,height:h+4,rx:1.5,fill:'none',stroke:'#2e9e5b','stroke-width':.8,'stroke-opacity':.85},g)}if(selected){el('rect',{x:-3,y:-3,width:w+6,height:h+6,fill:'none',stroke:'#0055A4','stroke-width':2,'stroke-dasharray':'5 4'},g)}return g;}
   const sx=w/40, sy=h/78;const inner=el('g',{transform:`scale(${sx} ${sy})`},g);
   const fill=level==='low'?INK:level==='high'?'url(#labanHatch)':'white';
   el('path',{d:s.path,fill,stroke:INK,'stroke-width':2.2,'vector-effect':'non-scaling-stroke','stroke-linejoin':'miter'},inner);
@@ -495,9 +495,7 @@ function drawSignShape(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
   }
   // Maintien (signe de rétention ○) juste au-dessus du symbole : la position est gardée ensuite.
   if(opts.hold){el('circle',{cx:w/2,cy:-6,r:3.6,fill:'white',stroke:INK,'stroke-width':1.6},g)}
-  if(playing){
-    el('rect',{x:-6,y:-6,width:w+12,height:h+12,fill:'none',stroke:'#ED2939','stroke-width':3,'stroke-dasharray':'7 4'},g);
-  }
+  if(playing){el('rect',{x:-3.5,y:-3.5,width:w+7,height:h+7,rx:2,fill:'rgba(46,158,91,.07)',stroke:'#2e9e5b','stroke-width':3,'stroke-opacity':.18},g);el('rect',{x:-2,y:-2,width:w+4,height:h+4,rx:1.5,fill:'none',stroke:'#2e9e5b','stroke-width':.8,'stroke-opacity':.85},g)}
   if(selected){
     el('rect',{x:-3,y:-3,width:w+6,height:h+6,fill:'none',stroke:'#0055A4','stroke-width':2,'stroke-dasharray':'5 4'},g);
     el('rect',{x:w/2-5,y:-12,width:10,height:10,rx:2,fill:'#0055A4',class:'resizeHandle'},g)
@@ -701,8 +699,8 @@ function drawStaff(){
   });
   el('text',{x:layout.axes[0],y:layout.bottom+28,'font-size':12,'font-weight':850,'text-anchor':'middle'},score).textContent='début';
   if(playY!==null){
-    el('line',{x1:layout.left,y1:playY,x2:layout.staffRight,y2:playY,stroke:'#ED2939','stroke-width':3,'stroke-dasharray':'10 6',class:'playHead'},score);
-    el('text',{x:layout.staffRight-4,y:playY-6,'font-size':12,'font-weight':900,fill:'#ED2939','text-anchor':'end',class:'playHead'},score).textContent='temps '+fmtTime(timeFromY(playY));
+    el('line',{x1:layout.left,y1:playY,x2:layout.staffRight,y2:playY,stroke:'#2e9e5b','stroke-width':.8,'stroke-opacity':.8,class:'playHead','pointer-events':'none'},score);
+    el('text',{x:layout.staffRight-4,y:playY-6,'font-size':10,'font-weight':600,fill:'#2e9e5b','fill-opacity':.85,'text-anchor':'end',class:'playHead','pointer-events':'none'},score).textContent='temps '+fmtTime(timeFromY(playY));
   }
   ensureHatchDefs(score);
 }
@@ -753,7 +751,6 @@ function runNextStep(groups){
   playY=current.bottom;
   playEventIds=group.map(ev=>ev.id);
   playEventId=playEventIds[0]||null;
-  selectedId=playEventId;
   const labels=group.map(ev=>`${playLabel(ev)} — personne ${ev.axis+1}`).join(' / ');
   setPlayPanel(current,playIndex,groups.length);
   refreshPaletteStates();
@@ -1337,7 +1334,7 @@ drawSignShape=function(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
   const s=signs[key];
   if(s.glyph){
     const g=el('g',{transform:`translate(${x} ${y})`,class:'signGroup'},parent);drawGlyph(g,s.glyph,w,h,opts.side||'R');
-    if(playing)el('rect',{x:-6,y:-6,width:w+12,height:h+12,fill:'none',stroke:'#ED2939','stroke-width':3,'stroke-dasharray':'7 4'},g);
+    if(playing){el('rect',{x:-3.5,y:-3.5,width:w+7,height:h+7,rx:2,fill:'rgba(46,158,91,.07)',stroke:'#2e9e5b','stroke-width':3,'stroke-opacity':.18},g);el('rect',{x:-2,y:-2,width:w+4,height:h+4,rx:1.5,fill:'none',stroke:'#2e9e5b','stroke-width':.8,'stroke-opacity':.85},g)}
     if(selected){el('rect',{x:-3,y:-3,width:w+6,height:h+6,fill:'none',stroke:'#0055A4','stroke-width':2,'stroke-dasharray':'5 4'},g);
       if(!s.fixedH)el('rect',{x:w/2-5,y:-12,width:10,height:10,rx:2,fill:'#0055A4',class:'resizeHandle'},g)}
     return g;
@@ -1893,7 +1890,7 @@ const speedNow=()=>parseFloat(speedRange?.value||'1');
 const secOfT=T=>music.debut+(T-1)*60/music.bpm;
 const tOfSec=s=>1+(s-music.debut)*music.bpm/60;
 function musicNowT(){
-  if(hasAudio())return tOfSec(musicAudio.currentTime);
+  if(music.on&&hasAudio())return tOfSec(musicAudio.currentTime);
   if(!musicClock)return musicPausedT??1;
   return musicClock.T0+(performance.now()-musicClock.t0)/1000*music.bpm/60*speedNow();
 }
@@ -1914,23 +1911,25 @@ function moveMusicHead(T){
 function musicLoop(){
   const T=musicNowT(),groups=musicGroups||[];
   while(playIndex+1<groups.length&&groupStartT(groups[playIndex+1])<=T+1e-6)runNextStep(groups);
-  planAnim=null;drawPlan(T);playY=yFromTime(T);moveMusicHead(T);
+  planAnim=null;drawPlan(T);playY=yFromTime(T);
+  const act=events.filter(ev=>timeFromY(ev.bottom)<=T+1e-6&&T<timeFromY(ev.bottom-ev.h)-1e-6).map(ev=>ev.id);
+  if(act.join()!==playEventIds.join()){playEventIds=act;playEventId=act[0]||null;drawAll()}
+  moveMusicHead(T);
   const beat=Math.floor(T+1e-6);if(music.clic&&beat!==musicLastBeat&&beat>=1)tick((beat-1)%music.mesure===0);musicLastBeat=beat;
   const tEnd=Math.max(1,...events.map(ev=>timeFromY(ev.bottom-ev.h)));
-  if(T>tEnd+1||(hasAudio()&&musicAudio.ended)){stopPlay();status('Lecture terminée.');return}
+  if(T>tEnd+1||(music.on&&hasAudio()&&musicAudio.ended)){stopPlay();status('Lecture terminée.');return}
 }
 const _playPartitionM=playPartition;
 playPartition=function(){
-  if(!music.on)return _playPartitionM();
   musicGroups=orderedTimeGroups();
   const T0=musicPausedT??1;
   playIndex=-1;while(playIndex+1<musicGroups.length&&groupStartT(musicGroups[playIndex+1])<T0-1e-6)playIndex++;
   playPaused=false;musicLastBeat=Number.isInteger(T0)?T0-1:Math.floor(T0);
-  if(hasAudio()){musicAudio.playbackRate=speedNow();musicAudio.currentTime=Math.max(0,secOfT(T0));musicAudio.play().catch(()=>status('Le navigateur bloque le son : touche ▶ encore une fois.'))}
+  if(music.on&&hasAudio()){musicAudio.playbackRate=speedNow();musicAudio.currentTime=Math.max(0,secOfT(T0));musicAudio.play().catch(()=>status('Le navigateur bloque le son : touche ▶ encore une fois.'))}
   else musicClock={t0:performance.now(),T0};
   playY=yFromTime(T0);drawAll();
   playTimer=-1;clearInterval(musicRAF);musicRAF=setInterval(musicLoop,30);musicLoop();
-  status(hasAudio()?'Lecture avec la musique.':'Lecture au tempo ('+music.bpm+' temps par minute).');
+  status(music.on&&hasAudio()?'Lecture avec la musique.':'Lecture au tempo ('+music.bpm+' temps par minute).');
 };
 const _pausePlayM=pausePlay;
 pausePlay=function(){
