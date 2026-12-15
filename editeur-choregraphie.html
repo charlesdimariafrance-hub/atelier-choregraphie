@@ -2954,7 +2954,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   const r2 = v => Math.round(v * 100) / 100, cl = v => Math.max(0, Math.min(100, v));
   const clone = o => JSON.parse(JSON.stringify(o));
   const STR = {
-    fr: { gd_title: 'Guider un danseur', gd_go: 'Guider', gd_stop: 'Arrêter',
+    fr: { cp_from: 'De la mesure', cp_to: 'à', cp_at: 'commence à la mesure', cp_len: 'pendant', cp_all: 'tout', gd_title: 'Guider un danseur', gd_go: 'Guider', gd_stop: 'Arrêter',
       gd_hint: 'Choisis le moment de départ, touche ● Guider, puis appuie sur un danseur et promène-le : la musique joue tant que tu tiens. Lâche pour garder le trajet. Trois prises sur chaque danseur : point rouge (pointe du nez) = il va où il regarde ; point doré (derrière, le dos) = on le tient par le dos, il recule ; point bleu foncé (le corps) = il garde son regard, pour les pas de côté.',
       gd_armed: 'Appuie sur un danseur et promène-le…', gd_rec: '● Enregistrement — {name} — lâche pour garder', gd_saved: 'Trajet de {name} gardé : mesures {a} à {b}',
       gd_short: 'Trop court : rien n’a été changé.', gd_nez: 'par la tête : il regarde où il va', gd_dos: 'par le dos : il recule', gd_corps: 'par le corps : il garde son regard',
@@ -2962,7 +2962,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       cp_hint: 'Glisse le rond rouge pour placer le départ ; tourne avec le curseur.', cp_go: 'Copier', cp_sym: 'Symétrie centrale à partir d’ici', cp_symdone: '{name} fait la symétrie centrale de {src} à partir de la mesure {m}', cp_done: 'Trajet copié sur {name}', cp_pick: 'Choisis le danseur qui reçoit le trajet.',
       vx_go: 'Dire les figures', vx_stop: 'Arrêter la voix', vx_dl: 'Ma voix', vx_hint: 'La musique se coupe et les danseurs bougent en silence : dis le nom de chaque figure quand tu la vois commencer. Chaque phrase devient un repère à ce moment-là.',
       vx_no: 'Ce navigateur ne sait pas écrire la voix : utilise Edge ou Chrome.', vx_on: '🎙 J’écoute…', vx_mic: 'Micro refusé.' },
-    es: { gd_title: 'Guiar a un bailarín', gd_go: 'Guiar', gd_stop: 'Parar',
+    es: { cp_from: 'Del compás', cp_to: 'al', cp_at: 'empieza en el compás', cp_len: 'durante', cp_all: 'todo', gd_title: 'Guiar a un bailarín', gd_go: 'Guiar', gd_stop: 'Parar',
       gd_hint: 'Elige el momento de inicio, toca ● Guiar, luego mantén apretado un bailarín y llévalo: la música suena mientras lo sostienes. Suelta para guardar el recorrido.',
       gd_armed: 'Aprieta un bailarín y llévalo…', gd_rec: '● Grabando — {name} — suelta para guardar', gd_saved: 'Recorrido de {name} guardado: compases {a} a {b}',
       gd_short: 'Demasiado corto: no se cambió nada.', gd_nez: 'por la cabeza: mira hacia donde va', gd_dos: 'por el inicio de la nariz: va hacia su espalda', gd_corps: 'por el cuerpo: mantiene la mirada',
@@ -2970,7 +2970,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       cp_hint: 'Arrastra el círculo rojo para ubicar el inicio; gira con el cursor.', cp_go: 'Copiar', cp_sym: 'Simetría central desde aquí', cp_symdone: '{name} hace la simetría central de {src} desde el compás {m}', cp_done: 'Recorrido copiado en {name}', cp_pick: 'Elige el bailarín que recibe el recorrido.',
       vx_go: 'Decir las figuras', vx_stop: 'Parar la voz', vx_dl: 'Mi voz', vx_hint: 'Habla mientras suena la música: cada frase se vuelve una marca en el momento en que la dijiste.',
       vx_no: 'Este navegador no puede escribir la voz: usa Edge o Chrome.', vx_on: '🎙 Escucho…', vx_mic: 'Micrófono rechazado.' },
-    en: { gd_title: 'Lead a dancer', gd_go: 'Lead', gd_stop: 'Stop',
+    en: { cp_from: 'From bar', cp_to: 'to', cp_at: 'starts at bar', cp_len: 'for', cp_all: 'all', gd_title: 'Lead a dancer', gd_go: 'Lead', gd_stop: 'Stop',
       gd_hint: 'Pick the start time, press ● Lead, then hold a dancer and walk it around: the music plays while you hold. Release to keep the path.',
       gd_armed: 'Hold a dancer and walk it…', gd_rec: '● Recording — {name} — release to keep', gd_saved: 'Path of {name} kept: bars {a} to {b}',
       gd_short: 'Too short: nothing changed.', gd_nez: 'by the head: it looks where it goes', gd_dos: 'by the start of the nose: it goes backwards', gd_corps: 'by the body: it keeps its gaze',
@@ -3025,6 +3025,13 @@ board.guiding,#board.guiding{cursor:crosshair}
          <button type="button" class="btn small" id="cpL" title="-90°">⟲ 90°</button>
          <button type="button" class="btn small" id="cpR" title="+90°">⟳ 90°</button>
          <button type="button" class="btn small" id="cpMir" title="Español: espejo">⇋ <span data-i18n="cp_mirror">Miroir</span></button>
+       </div>
+       <div class="row" id="cpRange">
+         <label style="display:inline-flex;gap:4px;align-items:center"><span data-i18n="cp_from">De la mesure</span><input type="number" id="cpFrom" step="0.25" min="1" style="width:64px"></label>
+         <label style="display:inline-flex;gap:4px;align-items:center"><span data-i18n="cp_to">à</span><input type="number" id="cpTo" step="0.25" min="1" style="width:64px"></label>
+         <label style="display:inline-flex;gap:4px;align-items:center"><span data-i18n="cp_at">commence à la mesure</span><input type="number" id="cpAt" step="0.25" min="1" style="width:64px"></label>
+         <label style="display:inline-flex;gap:4px;align-items:center"><span data-i18n="cp_len">pendant</span><input type="number" id="cpLen" step="0.25" min="0.25" style="width:64px"><span data-i18n="k_mes">mesure(s)</span></label>
+         <button type="button" class="btn small" id="cpAll" title="Español: todo el recorrido">↔ <span data-i18n="cp_all">tout</span></button>
        </div>
        <div class="row">
          <label style="display:inline-flex;gap:6px;align-items:center"><span data-i18n="cp_canon">Décalage (mesures)</span>
@@ -3228,11 +3235,35 @@ board.guiding,#board.guiding{cursor:crosshair}
 
   /* ---------------- 2. COPIER LE TRAJET, PLACER, ORIENTER ---------------- */
   let cpTarget = null, cpAnchor = null, cpMir = false, cpFor = null, hdlDrag = null;
-  function srcKeys() { const n = byId(selId); return isPion(n) && n.keys && n.keys.length > 1 ? n.keys : null; }
+  function allKeys() { const n = byId(selId); return isPion(n) && n.keys && n.keys.length > 1 ? n.keys : null; }
+  const rd3 = v => Math.round(v * 1000) / 1000, num = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return Number.isFinite(v) ? v : null; };
+  function rangeDefaults(K, force) {
+    const a = K[0].t, b = K[K.length - 1].t;
+    if (force || num('#cpFrom') == null) $('#cpFrom').value = rd3(a + 1);
+    if (force || num('#cpTo') == null) $('#cpTo').value = rd3(b + 1);
+    if (force || num('#cpAt') == null) $('#cpAt').value = rd3(a + 1);
+    if (force || num('#cpLen') == null) $('#cpLen').value = rd3(b - a);
+  }
+  /* le morceau du trajet entre « De la mesure » et « à » (positions et regard recalculés aux deux bouts) */
+  function srcKeys() {
+    const K = allKeys(); if (!K) return null;
+    const n = byId(selId), t0 = K[0].t, t1 = K[K.length - 1].t;
+    let a = num('#cpFrom'), b = num('#cpTo'); a = a == null ? t0 : Math.max(t0, a - 1); b = b == null ? t1 : Math.min(t1, b - 1);
+    if (b - a < 1e-3) return null;
+    const at = t => { const i = Rendu.instById && Rendu.instById.get(n.id), q = i && Modele.placeAll(fig, [i], t).get(n.id); return q ? { x: r2(q.x), y: r2(q.y), rot: Math.round(q.rot || 0) } : null; };
+    const inside = K.filter(k => k.t > a + 1e-4 && k.t < b - 1e-4).map(clone);
+    const exactA = K.find(k => Math.abs(k.t - a) < 1e-4), exactB = K.find(k => Math.abs(k.t - b) < 1e-4);
+    let A = exactA ? clone(exactA) : null, B = exactB ? clone(exactB) : null;
+    if (!A) { const q = at(a); if (!q) return null; A = { t: a, x: q.x, y: q.y, f: { facing: 'fixe', rot: q.rot } }; if (inside[0]) delete inside[0].path; }
+    else delete A.path;
+    if (!B) { const q = at(b); if (!q) return null; B = { t: b, x: q.x, y: q.y, f: { facing: 'fixe', rot: q.rot } }; }
+    if (!A.f) { const q = at(a); if (q) A.f = { facing: 'fixe', rot: q.rot }; }
+    return [A, ...inside, B];
+  }
   function fillCopy() {
-    const n = byId(selId), K = srcKeys(), box = $('#copyBox');
+    const n = byId(selId), K0 = allKeys(), K = K0, box = $('#copyBox');
     box.hidden = !K || !!rec; if (box.hidden) { gCopy.textContent = ''; return; }
-    if (cpFor !== n.id) { cpFor = n.id; cpTarget = null; cpAnchor = null; cpMir = false; $('#cpTurn').value = 0; }
+    if (cpFor !== n.id) { cpFor = n.id; cpTarget = null; cpAnchor = null; cpMir = false; $('#cpTurn').value = 0; rangeDefaults(K, true); }
     $('#cpName').textContent = n.label;
     const chips = $('#cpChips'); chips.textContent = '';
     fig.nodes.filter(m => isPion(m) && m.id !== n.id).forEach(m => {
@@ -3256,12 +3287,14 @@ board.guiding,#board.guiding{cursor:crosshair}
   }
   function transform() {
     const K = srcKeys(); if (!K || !cpTarget) return null;
-    const S0 = K[0], dt = +$('#cpCanon').value || 0, a = (+$('#cpTurn').value || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-    if (!cpAnchor) { const p = Modele.computeAll(fig, S0.t + dt).get(cpTarget); cpAnchor = p ? { x: p.x, y: p.y } : { x: S0.x, y: S0.y }; }
+    const S0 = K[0], SN = K[K.length - 1], can = +$('#cpCanon').value || 0, a = (+$('#cpTurn').value || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const st = num('#cpAt') != null ? Math.max(0, num('#cpAt') - 1) : S0.t, len = num('#cpLen') > 0 ? num('#cpLen') : SN.t - S0.t;
+    const k0 = len / Math.max(1e-6, SN.t - S0.t), tm = t => rd3(st + can + (t - S0.t) * k0), dt = st + can - S0.t;
+    if (!cpAnchor) { const p = Modele.computeAll(fig, st + can).get(cpTarget); cpAnchor = p ? { x: p.x, y: p.y } : { x: S0.x, y: S0.y }; }
     const A = cpAnchor, deg = +$('#cpTurn').value || 0;
     const pt = (x, y) => { let dx = x - S0.x, dy = y - S0.y; if (cpMir) dx = -dx; return [r2(cl(A.x + dx * c - dy * s)), r2(cl(A.y + dx * s + dy * c))]; };
     const hd = h => Math.round((((cpMir ? -h : h) + deg) % 360 + 360) % 360);
-    return { K, dt, pt, hd };
+    return { K, dt, tm, pt, hd };
   }
   const gCopy = document.createElementNS(SVGNS, 'g'); gCopy.id = 'gCopy'; gLive.after(gCopy);
   function drawCopy() {
@@ -3291,6 +3324,13 @@ board.guiding,#board.guiding{cursor:crosshair}
   $('#cpL').onclick = () => turnBy(-90); $('#cpR').onclick = () => turnBy(90);
   $('#cpMir').onclick = () => { cpMir = !cpMir; $('#cpMir').classList.toggle('on', cpMir); drawCopy(); };
   $('#cpCanon').onchange = () => { cpAnchor = null; drawCopy(); };
+  const syncLen = () => { const a = num('#cpFrom'), b = num('#cpTo'); if (a != null && b != null && b > a) $('#cpLen').value = rd3(b - a); };
+  $('#cpFrom').oninput = () => { syncLen(); if (num('#cpFrom') != null) $('#cpAt').value = $('#cpFrom').value; cpAnchor = null; drawCopy(); };
+  $('#cpTo').oninput = () => { syncLen(); drawCopy(); };
+  $('#cpAt').oninput = () => { cpAnchor = null; drawCopy(); };
+  $('#cpLen').oninput = () => drawCopy();
+  $('#cpAll').onclick = () => { const K = allKeys(); if (K) { rangeDefaults(K, true); cpAnchor = null; drawCopy(); } };
+  for (const id of ['#cpFrom', '#cpTo', '#cpAt', '#cpLen']) $(id).addEventListener('keydown', e => e.stopPropagation());
   /* Symétrie centrale (autour du centre de la piste) à partir du moment affiché : avant, le danseur garde son mouvement */
   $('#cpSym').onclick = () => {
     const src = byId(selId), d = cpTarget && byId(cpTarget); if (!isPion(src) || !d) { msg(T('cp_pick')); return; }
@@ -3310,12 +3350,12 @@ board.guiding,#board.guiding{cursor:crosshair}
   $('#cpGo').onclick = () => {
     const X = transform(); if (!X) { msg(T('cp_pick')); return; }
     const d = byId(cpTarget), src = byId(selId);
-    const a = X.K[0].t + X.dt, b = X.K[X.K.length - 1].t + X.dt;
+    const a = X.tm(X.K[0].t), b = X.tm(X.K[X.K.length - 1].t);
     const mine = (d.keys || []).filter(k => k.t < a - 1e-3 || k.t > b + 1e-3);
     if (!mine.some(k => k.t < a) && a > 1e-3) { const P0 = Modele.computeAll(fig, 0).get(d.id); mine.unshift({ t: 0, x: r2(P0.x), y: r2(P0.y) }); }
     const pre = mine.filter(k => k.t < a);
     if (pre.length && !pre.some(k => k.f)) { const f0 = { facing: d.facing }; if (d.facing === 'fixe') f0.rot = d.rot; if (d.vis) f0.vis = d.vis.slice(); if (d.wall) f0.wall = d.wall; pre[0].f = f0; }
-    const copy = X.K.map(k => { const [x, y] = X.pt(k.x, k.y), o = { t: Math.round((k.t + X.dt) * 1000) / 1000, x, y };
+    const copy = X.K.map(k => { const [x, y] = X.pt(k.x, k.y), o = { t: X.tm(k.t), x, y };
       if (k.path) o.path = k.path.map(q => X.pt(q[0], q[1]));
       if (k.f) { o.f = clone(k.f); if (o.f.rot != null) o.f.rot = X.hd(o.f.rot); }
       return o; });
