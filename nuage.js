@@ -101,8 +101,9 @@
   }
 
   /* relire une danse : le projet complet avec ses musiques, prêt pour l'atelier ou le lecteur */
-  async function lire(id, onprog) {
+  async function lire(id, onprog, sansSon) {      // sansSon : les musiques viennent d'ailleurs (fichiers légers du site)
     const c = code(), d = await rpc('armoire_danza', { p_id: id, p_codigo: c }), p = d.proyecto;
+    if (sansSon) d.musicas = [];
     const total = d.musicas.reduce((a, m) => a + m.partes, 0); let fait = 0;
     for (const m of d.musicas) {
       const parts = new Array(m.partes); let next = 0;         // plusieurs morceaux à la fois : beaucoup plus rapide
