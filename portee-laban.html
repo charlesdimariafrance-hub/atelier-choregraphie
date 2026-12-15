@@ -755,7 +755,7 @@ function runNextStep(groups){
   setPlayPanel(current,playIndex,groups.length);
   refreshPaletteStates();
   drawAll();
-  scrollToY(playY);
+  if(playTimer!==-1)scrollToY(playY);
   status('Play temps '+fmtTime(timeFromY(playY))+' : '+labels);
 }
 function playPartition(){
@@ -1916,7 +1916,7 @@ function moveMusicHead(T){
   score.querySelectorAll('text.playHead').forEach(t=>{t.setAttribute('y',y-6);t.textContent=barBeatText(T)});
   if(timeCountBox)timeCountBox.innerHTML='<span>Temps :</span> '+barBeatText(T);
   const r=scoreWrap.getBoundingClientRect(),P=score.createSVGPoint();P.x=0;P.y=y;const q=P.matrixTransform(score.getScreenCTM());
-  if(q.y<r.top+r.height*0.25||q.y>r.top+r.height*0.75)scoreWrap.scrollTop+=q.y-r.top-r.height*0.55;
+  {const target=r.top+r.height*0.6;if(q.y<target)scoreWrap.scrollTop+=q.y-target;}
 }
 function musicLoop(){
   const T=musicNowT(),groups=musicGroups||[];
@@ -1938,7 +1938,7 @@ playPartition=function(){
   if(music.on&&hasAudio()){musicAudio.playbackRate=speedNow();musicAudio.currentTime=Math.max(0,secOfT(T0));musicAudio.play().catch(()=>status('Le navigateur bloque le son : touche ▶ encore une fois.'))}
   else musicClock={t0:performance.now(),T0};
   playY=yFromTime(T0);drawAll();
-  playTimer=-1;clearInterval(musicRAF);musicRAF=setInterval(musicLoop,30);musicLoop();
+  playTimer=-1;clearInterval(musicRAF);musicRAF=setInterval(musicLoop,16);musicLoop();
   status(music.on&&hasAudio()?'Lecture avec la musique.':'Lecture au tempo ('+music.bpm+' temps par minute).');
 };
 const _pausePlayM=pausePlay;
@@ -2439,7 +2439,9 @@ if(LECTEUR)setTimeout(lecteurStart,0);
     if (b && !localStorage.getItem(KO) && ((b.events && b.events.length) || (b.extraPeopleEvents && b.extraPeopleEvents.length))) {
       setTimeout(() => {
         try {
-          loadPartitionData(b); undoStack = [];
+          const all = (b.events || []).filter(ev => ev && signs[ev.key]).map(normalizeEvent);
+          events = all.filter(ev => ev.axis >= 0 && ev.axis < MAX_PEOPLE); extraPeopleEvents = [...(b.extraPeopleEvents || []), ...all.filter(ev => !(ev.axis >= 0 && ev.axis < MAX_PEOPLE))];
+          idSeq = b.idSeq || 100; selectedId = null; undoStack = [];
           if (b.plan && plan) Object.assign(plan, b.plan);
           if (b.musique && music) { const f = music.fichier; Object.assign(music, b.musique); if (!musicAudio.src) { music.fichier = f || ''; music.on = false; } }
           try { buildMusicPanel(); } catch (_) {}
