@@ -286,8 +286,8 @@ body.lecteur #score,body.lecteur .signGroup{cursor:default!important}
         <button data-opt="hook" data-val="" title="Español: sin gancho">—</button><button data-opt="hook" data-val="heel" title="Español: talón">talon</button><button data-opt="hook" data-val="ball" title="Español: media punta">½ pte</button><button data-opt="hook" data-val="whole" title="Español: pie entero">entier</button></div>
       <div class="optRow" title="Español: distancia del suelo — × cerca, ※ muy cerca"><span class="optName" title="S">Sol</span>
         <button data-opt="floor" data-val="0" title="Español: sin indicación">—</button><button data-opt="floor" data-val="1" title="près du sol — Español: cerca del suelo">×</button><button data-opt="floor" data-val="2" title="très près du sol — Español: muy cerca del suelo">※</button></div>
-      <div class="optRow" title="Español: dirección intermedia — 1/3 o 1/2 hacia abajo / hacia arriba"><span class="optName" title="V">Entre-deux</span>
-        <button data-opt="dev" data-val="" title="Español: nada">—</button><button data-opt="dev" data-val="b3" title="1/3 vers le bas — Español: 1/3 hacia abajo">⅓ ▼</button><button data-opt="dev" data-val="b2" title="moitié vers le bas — Español: mitad hacia abajo">½ ▼</button><button data-opt="dev" data-val="h3" title="1/3 vers le haut — Español: 1/3 hacia arriba">⅓ ▲</button><button data-opt="dev" data-val="h2" title="moitié vers le haut — Español: mitad hacia arriba">½ ▲</button></div>
+      <div class="optRow" title="Español: alfiler de relación (posición intermedia) — reemplaza el punto del centro"><span class="optName" title="V">Épingle</span>
+        <button data-opt="pin" data-val="" title="Español: sin alfiler">—</button><button type="button" id="pinOpen" title="Choisir l’épingle (V) — Español: elegir el alfiler">◎ choisir…</button></div>
       <div class="optRow" title="Español: mantener (círculo de retención)"><span class="optName" title="O">Maintien</span>
         <button data-opt="hold" data-val="0" title="Español: sin retención">—</button><button data-opt="hold" data-val="1" title="garder — Español: mantener">○</button></div>
       <div class="optRow" id="turnRow" title="Español: cantidad de giro — la aguja indica el nuevo frente"><span class="optName">Tour</span>
@@ -371,7 +371,7 @@ const LEVELS={high:{label:'haut',es:'alto'},mid:{label:'milieu',es:'medio'},low:
 const HOOKS={heel:{label:'contact talon',es:'contacto con el talón'},ball:{label:'contact ½ pointe',es:'contacto con media punta'},whole:{label:'contact pied entier',es:'contacto con el pie entero'}};
 const FLEX_LABELS=['','légèrement plié','plié','très plié'];
 // Réglages appliqués au prochain signe posé (et au signe sélectionné quand on clique un réglage).
-const signOpts={level:'mid',flex:0,hook:'',hold:0,floor:0,dev:''};
+const signOpts={level:'mid',flex:0,hook:'',hold:0,floor:0,pin:''};
 score.setAttribute('width', layout.right);
 score.setAttribute('height', layout.bottom + 67);
 score.setAttribute('viewBox', `0 0 ${layout.right} ${layout.bottom + 67}`);
@@ -437,6 +437,21 @@ function drawSpecialSign(g,kind,w,h,opts){
   el('rect',{x:-2,y:-2,width:w+4,height:h+4,fill:'transparent'},g);
 }
 // opts = {level, flex, hook, hold, side} — niveau : haut = hachuré, milieu = point, bas = noir (Fügedi).
+/* Épingles de relation (Laban) : tête noire = bas, barre ⊥ = milieu, rond blanc = haut ;
+   la tige part de la tête vers la direction (haut de la page = avant). « c » = au centre (sur place). */
+function drawPin(g,cx,cy,pin,level,INK){
+  const [lv,d]=String(pin).split(':'),ink=level==='low'?'white':INK,bg=level==='low'?INK:'white',L=6.5,sw=1.3;
+  if(level==='high')el('circle',{cx,cy,r:5.2,fill:'white'},g);
+  if(d==='c'){
+    el('path',{d:`M${cx-L} ${cy}H${cx+L}`,stroke:ink,'stroke-width':sw},g);
+    if(lv==='mid'){el('path',{d:`M${cx-1.3} ${cy-2.6}V${cy+2.6}M${cx+1.3} ${cy-2.6}V${cy+2.6}`,stroke:ink,'stroke-width':sw},g);return}
+  } else {
+    const r=(+d)*Math.PI/180,ux=Math.sin(r),uy=-Math.cos(r);
+    el('path',{d:`M${cx} ${cy}L${cx+ux*L} ${cy+uy*L}`,stroke:ink,'stroke-width':sw,'stroke-linecap':'round'},g);
+    if(lv==='mid'){el('path',{d:`M${cx-uy*2.6} ${cy+ux*2.6}L${cx+uy*2.6} ${cy-ux*2.6}`,stroke:ink,'stroke-width':sw},g);return}
+  }
+  el('circle',{cx,cy,r:1.9,fill:lv==='high'?bg:ink,stroke:ink,'stroke-width':1},g);
+}
 function drawSignShape(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
   const s=signs[key];const g=el('g',{transform:`translate(${x} ${y})`,class:'signGroup'},parent);
   const level=opts.level||'mid', INK='#002654';
@@ -445,7 +460,8 @@ function drawSignShape(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
   const fill=level==='low'?INK:level==='high'?'url(#labanHatch)':'white';
   el('path',{d:s.path,fill,stroke:INK,'stroke-width':2.2,'vector-effect':'non-scaling-stroke','stroke-linejoin':'miter'},inner);
   if(s.touch){el('circle',{cx:w/2,cy:h/2,r:Math.min(w,h)*0.19,fill:'white',stroke:INK,'stroke-width':2.2,'vector-effect':'non-scaling-stroke'},g)}
-  else if(s.dot && level==='mid'){el('circle',{cx:s.dot[0]*sx,cy:s.dot[1]*sy,r:2.7,fill:INK},g)}
+  else if(s.dot && level==='mid' && !opts.pin){el('circle',{cx:s.dot[0]*sx,cy:s.dot[1]*sy,r:2.7,fill:INK},g)}
+  if(opts.pin){const P=s.dot?[s.dot[0]*sx,s.dot[1]*sy]:[w/2,h/2];drawPin(g,P[0],P[1],opts.pin,level,INK)}
   // Degré de flexion : signes × en bas du symbole (1 = ×, 2 = × + point, 3 = × + deux points).
   if(opts.flex>0){
     const cx=w/2, cy=h-5, r=3.2, c=level==='low'?'white':INK;
@@ -469,16 +485,6 @@ function drawSignShape(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
     el('path',{d:`M${fx-r} ${fy-r}L${fx+r} ${fy+r}M${fx+r} ${fy-r}L${fx-r} ${fy+r}`,stroke:INK,'stroke-width':1.3},g);
     if(opts.floor>1){el('circle',{cx:fx,cy:fy-r-1.6,r:.9,fill:INK},g);el('circle',{cx:fx,cy:fy+r+1.6,r:.9,fill:INK},g);el('circle',{cx:fx-r-1.6,cy:fy,r:.9,fill:INK},g);el('circle',{cx:fx+r+1.6,cy:fy,r:.9,fill:INK},g)}
   }
-  // Direction intermédiaire : épingle de relation dans le signe (noire = vers le bas, blanche = vers le haut),
-  // orientée vers la direction principale ; ⅓ = épingle seule, ½ = épingle + petit « ½ ».
-  if(opts.dev){
-    const up=opts.dev[0]==='h', half=opts.dev[1]==='2', ANG={rdForward:0,lgForward:0,rdBack:180,lgBack:180,rdSide:90,lgSide:270,rdDiagF:315,lgDiagF:45,rdDiagB:225,lgDiagB:135};
-    const a=ANG[opts.key], hx=w/2, hy=Math.min(h-9,h*0.66), L=7, ink=opts.level==='low'?'white':INK, bg=opts.level==='low'?INK:'white';
-    if(a==null){el('path',{d:`M${hx-L/1.4} ${hy}H${hx+L/1.4}`,stroke:ink,'stroke-width':1.2},g)}
-    else{const r=a*Math.PI/180;el('path',{d:`M${hx} ${hy}L${hx+Math.sin(r)*L} ${hy-Math.cos(r)*L}`,stroke:ink,'stroke-width':1.2,'stroke-linecap':'round'},g)}
-    el('circle',{cx:hx,cy:hy,r:1.9,fill:up?bg:ink,stroke:ink,'stroke-width':1},g);
-    if(half){const t=el('text',{x:3,y:h-3,'font-size':7,'font-weight':700,fill:ink},g);t.textContent='½'}
-  }
   // Maintien (signe de rétention ○) juste au-dessus du symbole : la position est gardée ensuite.
   if(opts.hold){el('circle',{cx:w/2,cy:-6,r:3.6,fill:'white',stroke:INK,'stroke-width':1.6},g)}
   if(playing){
@@ -493,10 +499,10 @@ function drawSignShape(parent,key,x,y,w,h,selected=false,playing=false,opts={}){
 function mini(key){const svg=el('svg',{viewBox:'0 0 48 66',width:32,height:44});drawSignShape(svg,key,9,4,30,58,false,false,{level:signOpts.level});return svg;}
 // Les icônes de la palette montrent le niveau choisi (hachuré / point / noir).
 function refreshPaletteIcons(){document.querySelectorAll('.signBtn').forEach(b=>{const ic=b.querySelector('.icon');if(ic){ic.textContent='';ic.appendChild(mini(b.dataset.key))}})}
-function evOpts(ev){return {level:ev.level||'mid',flex:ev.flex||0,hook:ev.hook||'',hold:ev.hold||0,floor:ev.floor||0,dev:ev.dev||'',key:ev.key,side:eventSide(ev)}}
+function evOpts(ev){return {level:ev.level||'mid',flex:ev.flex||0,hook:ev.hook||'',hold:ev.hold||0,floor:ev.floor||0,pin:ev.pin||'',side:eventSide(ev)}}
 function refreshOptButtons(){
   const sel=events.find(e=>e.id===selectedId);
-  const cur=sel?{level:sel.level||'mid',flex:sel.flex||0,hook:sel.hook||'',hold:sel.hold||0,floor:sel.floor||0,dev:sel.dev||''}:signOpts;
+  const cur=sel?{level:sel.level||'mid',flex:sel.flex||0,hook:sel.hook||'',hold:sel.hold||0,floor:sel.floor||0,pin:sel.pin||''}:signOpts;
   document.querySelectorAll('#signOpts button[data-opt]').forEach(b=>{b.classList.toggle('on',String(cur[b.dataset.opt])===b.dataset.val)});
 }
 function setOpt(name,raw){
@@ -509,6 +515,31 @@ function setOpt(name,raw){
   refreshOptButtons();
 }
 document.querySelectorAll('#signOpts button[data-opt]').forEach(b=>{b.onclick=()=>setOpt(b.dataset.opt,b.dataset.val)});
+const pinDlg=document.createElement('div');pinDlg.id='pinDlg';
+pinDlg.innerHTML='<div class="pinBox"><div class="pinHead"><b>Épingle</b> <span>· remplace le point du centre · Español: alfiler, reemplaza el punto</span><button type="button" id="pinClose" aria-label="Fermer">✕</button></div><div class="pinDials"></div><div class="pinFoot"><button type="button" id="pinNone">— aucune</button></div></div>';
+document.body.appendChild(pinDlg);
+const pinCss=document.createElement('style');pinCss.textContent='#pinDlg{position:fixed;inset:0;background:rgba(0,20,50,.25);display:none;align-items:center;justify-content:center;z-index:9999}#pinDlg.open{display:flex}#pinDlg .pinBox{background:#fff;border:2px solid #002654;border-radius:8px;padding:12px 14px;max-width:96vw}#pinDlg .pinHead{display:flex;gap:6px;align-items:center;font-size:13px}#pinDlg .pinHead span{color:#666}#pinDlg #pinClose{margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer}#pinDlg .pinDials{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}#pinDlg figure{margin:0;text-align:center;font:600 13px sans-serif;color:#002654}#pinDlg svg .pk{cursor:pointer}#pinDlg svg .pk:hover rect{fill:#e6eef8}#pinDlg svg .pk.on rect{fill:#ffd9dc;stroke:#ED2939}#pinDlg .pinFoot{margin-top:8px}#pinDlg .pinFoot button{border:1px solid #002654;background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}';
+document.head.appendChild(pinCss);
+const PIN_POS=[['315',-1,-1],['0',0,-1],['45',1,-1],['270',-1,0],['c',0,0],['90',1,0],['225',-1,1],['180',0,1],['135',1,1]];
+function buildPins(){
+  const cur=(events.find(e=>e.id===selectedId)||{}).pin??signOpts.pin;
+  pinDlg.querySelector('.pinDials').innerHTML='';
+  [['low','Bas · bajo'],['mid','Milieu · medio'],['high','Haut · alto']].forEach(([lv,name])=>{
+    const f=document.createElement('figure'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','-33 -33 66 66');svg.setAttribute('width','132');svg.setAttribute('height','132');
+    PIN_POS.forEach(([d,i,j])=>{const v=lv+':'+d,gg=el('g',{class:'pk'+(cur===v?' on':''),'data-pin':v},svg);
+      el('rect',{x:i*20-9,y:j*20-9,width:18,height:18,rx:3,fill:'white',stroke:'#cfd6df','stroke-width':.6},gg);
+      drawPin(gg,i*20,j*20,v,'mid','#002654');});
+    f.appendChild(svg);const c=document.createElement('figcaption');c.textContent=name;f.appendChild(c);
+    pinDlg.querySelector('.pinDials').appendChild(f);});
+}
+function openPins(){if(!events.find(e=>e.id===selectedId)){status('Sélectionne d’abord un signe.');}buildPins();pinDlg.classList.add('open')}
+pinDlg.addEventListener('click',e=>{const k=e.target.closest('[data-pin]');
+  if(k){setOpt('pin',k.dataset.pin);pinDlg.classList.remove('open');return}
+  if(e.target===pinDlg||e.target.id==='pinClose')pinDlg.classList.remove('open');
+  if(e.target.id==='pinNone'){setOpt('pin','');pinDlg.classList.remove('open')}});
+pinDlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();pinDlg.classList.remove('open')}});
+document.getElementById('pinOpen').onclick=openPins;
 const catTranslations={
   'Centre':'Español : centro',
   'Avant / arrière':'Español : adelante / atrás',
@@ -598,7 +629,7 @@ function playLabel(ev){
   const cr=crossingOf(ev); if(cr)extra.push(cr);
   if(ev.hook)extra.push(HOOKS[ev.hook].label);
   if(ev.floor)extra.push(ev.floor>1?'très près du sol':'près du sol');
-  if(ev.dev)extra.push(({b3:'⅓ vers le bas',b2:'moitié vers le bas',h3:'⅓ vers le haut',h2:'moitié vers le haut',up:'⅓ vers le haut',down:'⅓ vers le bas'})[ev.dev]||'');
+  if(ev.pin){const [lv,d]=ev.pin.split(':');extra.push('épingle '+({low:'bas',mid:'milieu',high:'haut'})[lv]+' '+(d==='c'?'au centre':({0:'avant',45:'avant droite',90:'droite',135:'arrière droite',180:'arrière',225:'arrière gauche',270:'gauche',315:'avant gauche'})[d]))}
   if(ev.hold)extra.push('garder');
   return (jumpBefore(ev)?'saut → ':'')+columnPrefix(ev)+(signs[ev.key].label||ev.key)+(extra.length?' ('+extra.join(', ')+')':'');
 }
@@ -629,8 +660,8 @@ function addEvent(key,x,y){
   const axis=nearestAxis(x);const fixedSide=signs[key].side;const side=fixedSide || sideFromX(x,axis);const col=colFromX(x,axis);
   const bottom=clamp(y,layout.top+layout.defaultH,layout.bottom);
   const sp=signs[key].special;
-  const ev={id:'e'+(idSeq++),key,axis,side,col:sp?3:col,level:signOpts.level,flex:signOpts.flex,hook:signOpts.hook,hold:signOpts.hold,floor:signOpts.floor,dev:signOpts.dev,bottom,h:sp?18:layout.defaultH,w:sp==='clap'?CLAP_W:layout.signW};
-  if(sp){ev.level='mid';ev.flex=0;ev.hook='';ev.hold=0;ev.floor=0;ev.dev=''}
+  const ev={id:'e'+(idSeq++),key,axis,side,col:sp?3:col,level:signOpts.level,flex:signOpts.flex,hook:signOpts.hook,hold:signOpts.hold,floor:signOpts.floor,pin:signOpts.pin,bottom,h:sp?18:layout.defaultH,w:sp==='clap'?CLAP_W:layout.signW};
+  if(sp){ev.level='mid';ev.flex=0;ev.hook='';ev.hold=0;ev.floor=0;ev.pin=''}
   events.push(ev);selectedId=ev.id;drawAll();
   const sideText=eventSide(ev)==='L'?'à gauche de l’axe':'à droite de l’axe';
   cursor={axis:ev.axis,side:eventSide(ev),col:ev.col||0,y:Math.max(layout.top+layout.defaultH,ev.bottom-ev.h)};drawAll();
@@ -999,7 +1030,7 @@ speedRange?.addEventListener('input',()=>{updateSpeedLabel(); if(playTimer){clea
 // Les fichiers v25 se chargent tels quels (col = appui, niveau = milieu). Les personnes 3–4 sont signalées et conservées à part.
 document.getElementById('saveBtn').onclick=()=>{const blob=new Blob([JSON.stringify({format:'portee-laban-v26',events,idSeq,extraPeopleEvents},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='partition_laban_fle_trad.json';a.click();URL.revokeObjectURL(a.href)};
 function normalizeEvent(ev){
-  return {...ev,col:clamp(Math.round(Number(ev.col)||0),0,COLUMNS.length-1),level:LEVELS[ev.level]?ev.level:'mid',flex:clamp(Math.round(Number(ev.flex)||0),0,3),hook:HOOKS[ev.hook]?ev.hook:'',hold:ev.hold?1:0,floor:clamp(Math.round(Number(ev.floor)||0),0,2),dev:({up:'h3',down:'b3'})[ev.dev]||(['b3','b2','h3','h2'].includes(ev.dev)?ev.dev:''),w:ev.w||layout.signW,h:ev.h||layout.defaultH};
+  return {...ev,col:clamp(Math.round(Number(ev.col)||0),0,COLUMNS.length-1),level:LEVELS[ev.level]?ev.level:'mid',flex:clamp(Math.round(Number(ev.flex)||0),0,3),hook:HOOKS[ev.hook]?ev.hook:'',hold:ev.hold?1:0,floor:clamp(Math.round(Number(ev.floor)||0),0,2),pin:/^(low|mid|high):(c|0|45|90|135|180|225|270|315)$/.test(ev.pin||'')?ev.pin:'',w:ev.w||layout.signW,h:ev.h||layout.defaultH};
 }
 function loadPartitionData(data){
   snapshot();
@@ -1129,7 +1160,7 @@ document.addEventListener('keydown',e=>{
     p:()=>placeKey('clap'),k:()=>placeKey('snap'),
     h:()=>setOpt('level','high'),m:()=>setOpt('level','mid'),b:()=>setOpt('level','low'),
     x:()=>cycleOpt('flex',['0','1','2','3']),c:()=>cycleOpt('hook',['','heel','ball','whole']),
-    s:()=>cycleOpt('floor',['0','1','2']),v:()=>cycleOpt('dev',['','b3','b2','h3','h2']),o:()=>cycleOpt('hold',['0','1']),
+    s:()=>cycleOpt('floor',['0','1','2']),v:()=>openPins(),o:()=>cycleOpt('hold',['0','1']),
     d:()=>toggleDraw(),
     ' ':()=>playTimer?pausePlay():playPartition(),
     delete:()=>document.getElementById('delBtn').click(),backspace:()=>document.getElementById('delBtn').click(),
