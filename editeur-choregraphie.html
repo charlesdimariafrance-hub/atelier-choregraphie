@@ -3338,8 +3338,27 @@ board.guiding,#board.guiding{cursor:crosshair}
   requestAnimationFrame(() => {
     const tr = document.querySelector('.transport'); if (!tr || document.getElementById('bMute')) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'bMute'; b.textContent = '🔊';
-    b.title = 'Couper / remettre le son · Español: silenciar la música';
+    b.title = 'Musique : couper / remettre · Español: música sí / no';
     b.onclick = () => setMuet(!window.__muet); tr.querySelector('#bPlay').after(b);
+    const v = document.createElement('button'); v.type = 'button'; v.className = 'btn'; v.id = 'bVoixOn'; v.hidden = true;
+    const lab = () => { v.textContent = window.__voixOff ? '🎙̸ Voix' : '🎙 Voix'; v.classList.toggle('on', !window.__voixOff); };
+    v.title = 'La voix du professeur : oui / non · Español: la voz del profesor sí / no';
+    v.onclick = () => { window.__voixOff = !window.__voixOff; lab(); }; lab(); b.after(v);
+    const show = () => { v.hidden = !(window.Choreo.Seq && window.Choreo.Seq.hasVoix); };
+    document.addEventListener('voix-change', show); show();
+  });
+  /* le nom de la figure en cours, en petit, sous le plan (repères dits ou écrits) */
+  requestAnimationFrame(() => {
+    const bw = document.querySelector('.boardwrap'); if (!bw) return;
+    const el = document.createElement('div'); el.id = 'figNow';
+    el.style.cssText = 'text-align:center;font:600 15px var(--sans,system-ui);color:var(--ink,#18233A);min-height:22px;margin:2px 0 0;transition:opacity .3s';
+    bw.appendChild(el);
+    let last = null;
+    const loop = () => { const t = Horloge.t(), M = (fig.marks || []).filter(m => m.name && m.t <= t + 1e-6);
+      const m = M.length ? M[M.length - 1] : null, txt = m ? m.name : '';
+      if (txt !== last) { last = txt; el.textContent = txt; }
+      requestAnimationFrame(loop); };
+    loop();
   });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let vx = null, mr = null, chunks = [], voiceUrl = '', phraseT = null;
@@ -3377,9 +3396,13 @@ board.guiding,#board.guiding{cursor:crosshair}
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       chunks = []; mr = new MediaRecorder(stream);
       mr.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
+      const vt0 = Horloge.t();
       mr.onstop = () => { stream.getTracks().forEach(tr => tr.stop());
         if (voiceUrl) URL.revokeObjectURL(voiceUrl);
-        voiceUrl = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || 'audio/webm' })); $('#bVoiceDl').hidden = false; };
+        const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+        voiceUrl = URL.createObjectURL(blob); $('#bVoiceDl').hidden = false;
+        if (window.Choreo.Seq && window.Choreo.Seq.setVoix) window.Choreo.Seq.setVoix(blob, vt0);   // la voix est gardée avec la danse
+      };
       mr.start();
     } catch (_) { msg(T('vx_mic')); return; }
     vx = new SR(); vx.lang = LANGS[lang] || 'fr-FR'; vx.continuous = true; vx.interimResults = true;
@@ -3467,10 +3490,22 @@ board.guiding,#board.guiding{cursor:crosshair}
   /* ---------- musique ---------- */
   const audio = new Audio(); audio.preload = 'auto';
   let audioUrl = '', hasAudio = false;
+  const voix = new Audio(); voix.preload = 'auto'; let voixUrl = '', hasVoix = false;   // la voix du professeur (dire les figures)
   async function loadAudio() {
     audio.pause(); if (audioUrl) URL.revokeObjectURL(audioUrl); audioUrl = ''; hasAudio = false; audio.removeAttribute('src');
     const a = cur().audio; if (!a) return;
     try { const b = await getAudio(a.key); if (b) { audioUrl = URL.createObjectURL(b); audio.src = audioUrl; hasAudio = true; } } catch (_) {}
+  }
+  async function loadVoix() {
+    voix.pause(); if (voixUrl) URL.revokeObjectURL(voixUrl); voixUrl = ''; hasVoix = false; voix.removeAttribute('src');
+    const v = cur().voix; if (v) { try { const b = await getAudio(v.key); if (b) { voixUrl = URL.createObjectURL(b); voix.src = voixUrl; hasVoix = true; } } catch (_) {} }
+    document.dispatchEvent(new Event('voix-change'));
+  }
+  async function setVoix(blob, t0) {
+    const key = uid(); await putAudio(key, blob);
+    const old = cur().voix; cur().voix = { name: 'voix.webm', key, t0: Math.round(t0 * 1000) / 1000 };
+    if (old) delAudio(old.key).catch(() => {});
+    save(); loadVoix();
   }
   const PL = { on: false, r: 0, last: 0 };
   const _ut = updateTransport;
@@ -3494,6 +3529,15 @@ board.guiding,#board.guiding{cursor:crosshair}
         else if (Math.abs(audio.currentTime - want) > 0.25) audio.currentTime = want;
       } else if (!audio.paused) audio.pause();
     }
+    if (hasVoix) {
+      const v0 = (cur().voix && cur().voix.t0) || 0, want = Temps.measToSec((PL.on ? PL.r * fig.loop : 0) + t - v0, fig);
+      voix.muted = !!window.__voixOff;
+      if (Horloge.playing && want >= 0 && want < (voix.duration || Infinity)) {
+        voix.playbackRate = Horloge.rate;
+        if (voix.paused) { voix.currentTime = want; voix.play().catch(() => {}); }
+        else if (Math.abs(voix.currentTime - want) > 0.25) voix.currentTime = want;
+      } else if (!voix.paused) voix.pause();
+    }
   };
 
   /* ---------- opérations ---------- */
@@ -3501,7 +3545,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   function switchTo(i, keepPlaying) {
     if (i < 0 || i >= P.list.length) return;
     if (!keepPlaying) PL.on = false;
-    if (i !== P.cur) { P.cur = i; selId = null; setFigure(clone(cur().fig)); Hist.reset(); loadAudio(); }
+    if (i !== P.cur) { P.cur = i; selId = null; setFigure(clone(cur().fig)); Hist.reset(); loadAudio(); loadVoix(); }
     Horloge.seek(0); Rendu.dirty = true; save(); render();
   }
   function insertAfter(s) { P.list.splice(P.cur + 1, 0, s); switchTo(P.cur + 1); }
@@ -3517,7 +3561,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     if (P.list.length < 2 || !confirm(T('sq_confirm_del', { name: cur().name }))) return;
     const [s] = P.list.splice(P.cur, 1);
     if (s.audio && !P.list.some(o => o.audio && o.audio.key === s.audio.key)) delAudio(s.audio.key).catch(() => {});
-    P.cur = Math.min(P.cur, P.list.length - 1); setFigure(clone(cur().fig)); Hist.reset(); loadAudio(); Horloge.seek(0); save(); render();
+    P.cur = Math.min(P.cur, P.list.length - 1); setFigure(clone(cur().fig)); Hist.reset(); loadAudio(); loadVoix(); Horloge.seek(0); save(); render();
   }
   function rep(d) { cur().rep = Math.max(1, Math.min(16, cur().rep + d)); save(); render(); }
   /** Allonge (f > 1) ou raccourcit (f < 1) : images-clés, vitesses, canons et boucle suivent. */
@@ -3539,7 +3583,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     if (old && !P.list.some(o => o.audio && o.audio.key === old.key)) delAudio(old.key).catch(() => {});
     save(); render(); loadAudio();
   }
-  function noMusic() { const old = cur().audio; if (!old) return; cur().audio = null; if (!P.list.some(o => o.audio && o.audio.key === old.key)) delAudio(old.key).catch(() => {}); save(); render(); loadAudio(); }
+  function noMusic() { const old = cur().audio; if (!old) return; cur().audio = null; if (!P.list.some(o => o.audio && o.audio.key === old.key)) delAudio(old.key).catch(() => {}); save(); render(); loadAudio(); loadVoix(); }
   function playAll() { switchTo(0); PL.on = true; PL.r = 0; PL.last = 0; Horloge.seek(0); Horloge.play(); setPlayLabel(); }
 
   /* ---------- un seul fichier ---------- */
@@ -3549,6 +3593,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     for (const s of P.list) {
       const o = { name: s.name, rep: s.rep, fig: s.fig, audio: null };
       if (s.audio) { const b = await getAudio(s.audio.key).catch(() => null); if (b) o.audio = { name: s.audio.name, type: b.type || 'audio/mpeg', data: await toDataURL(b) }; }
+      if (s.voix) { const b = await getAudio(s.voix.key).catch(() => null); if (b) o.voix = { name: s.voix.name, t0: s.voix.t0 || 0, type: b.type || 'audio/webm', data: await toDataURL(b) }; }
       list.push(o);
     }
     return { format: 'cheondanse-projet-1', cur: P.cur, list };
@@ -3569,6 +3614,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     for (const s of d.list) {
       const o = { id: uid(), name: String(s.name || 'Figure'), rep: Math.max(1, s.rep | 0), audio: null, fig: Modele.normFigure(s.fig || {}) };
       if (s.audio && s.audio.data) { const key = uid(); const b = await (await fetch(s.audio.data)).blob(); await putAudio(key, b); o.audio = { name: s.audio.name || 'musique.mp3', key }; }
+      if (s.voix && s.voix.data) { const key = uid(); const b = await (await fetch(s.voix.data)).blob(); await putAudio(key, b); o.voix = { name: s.voix.name || 'voix.webm', key, t0: s.voix.t0 || 0 }; }
       list.push(o);
     }
     P.list = list; P.cur = -1; switchTo(Math.max(0, Math.min(list.length - 1, d.cur | 0)));
@@ -3668,9 +3714,9 @@ board.guiding,#board.guiding{cursor:crosshair}
     if (done) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 
-  applyI18n(); render(); loadAudio(); save();
+  applyI18n(); render(); loadAudio(); loadVoix(); save();
   window.addEventListener('keydown', e => { const a = document.activeElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'c') { e.preventDefault(); location.href = 'https://www.cheondanse.com/'; } });
-  window.Choreo.Seq = { get project() { return P; }, switchTo, duplicate, suite, move, remove, rep, scale, measures, setMusic, noMusic, playAll, saveFile, buildFile, loadData, openFile, render, get hasAudio() { return hasAudio; }, audio, PL };
+  window.Choreo.Seq = { get project() { return P; }, switchTo, duplicate, suite, move, remove, rep, scale, measures, setMusic, noMusic, playAll, saveFile, buildFile, loadData, openFile, render, get hasAudio() { return hasAudio; }, audio, PL, setVoix, loadVoix, voix, get hasVoix() { return hasVoix; } };
 })();
 
 /* =====================================================================

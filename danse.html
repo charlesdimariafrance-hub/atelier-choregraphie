@@ -41,7 +41,6 @@ body.integre footer{padding:4px 0 6px}
 <body>
 <header><div class="wrap">
   <div class="lang"><button data-l="fr">FR</button><button data-l="es">ES</button><button data-l="en">EN</button></div>
-  <a class="marque" href="https://cheondanse.com" target="_blank" rel="noopener">Che, on danse !</a>
   <h1 id="nom">…</h1>
   <p id="sous"></p>
 </div></header>
@@ -85,13 +84,13 @@ body.integre footer{padding:4px 0 6px}
     if (!id) { $('nom').textContent = TXT[lang].none; return; }
     if (!info) { try { const r = await window.Nuage.liste(); info = (r.danzas || []).find(d => d.id === id && d.publica) || null; } catch (_) { info = null; } }
     if (!info) { $('nom').textContent = TXT[lang].none; $('lecteur').hidden = true; $('partage').hidden = true; return; }
-    $('nom').textContent = info.nombre; document.title = info.nombre + ' — Che, on danse !';
+    $('nom').textContent = info.nombre; document.title = info.nombre;
     const lab = /^portee-laban/.test(info.tipo || '');
     localStorage.setItem('choreo.lang', lang);
     $('lecteur').src = (lab ? 'portee-laban.html?lecteur=1&armoire=c:' : 'editeur-choregraphie.html?lecteur=c:') + encodeURIComponent(id);
     const lien = base + '?d=' + id;
     $('lien').value = lien;
-    $('code').value = `<iframe src="${lien}&integre=1" title="${info.nombre.replace(/"/g, '&quot;')} — Che, on danse !" style="width:100%;max-width:820px;height:1000px;border:0" allow="autoplay" loading="lazy"></iframe>`;
+    $('code').value = `<iframe src="${lien}&integre=1" title="${info.nombre.replace(/"/g, '&quot;')}" style="width:100%;max-width:820px;height:1000px;border:0" allow="autoplay" loading="lazy"></iframe>`;
   }
   texts(); load();
 })();

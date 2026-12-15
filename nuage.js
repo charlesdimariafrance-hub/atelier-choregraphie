@@ -87,12 +87,14 @@
   async function garder(projet, nom, id, onprog) {
     const c = await demanderCode(); if (!c) return null;
     const p = JSON.parse(JSON.stringify(projet)), mus = [];
-    if (Array.isArray(p.list)) p.list.forEach((s, i) => { if (s.audio && s.audio.data) mus.push({ seq: i, nom: s.audio.name, type: s.audio.type, data: s.audio.data }); s.audio = null; });
+    if (Array.isArray(p.list)) p.list.forEach((s, i) => { if (s.audio && s.audio.data) mus.push({ seq: i, nom: s.audio.name, type: s.audio.type, data: s.audio.data }); s.audio = null;
+      if (s.voix && s.voix.data) { mus.push({ seq: 100 + i, nom: s.voix.name || 'voix.webm', type: s.voix.type, data: s.voix.data, voix: true }); s.voix = { name: s.voix.name, t0: s.voix.t0 || 0 }; } });
     else if (p.audio) { if (p.audio.data) mus.push({ seq: 0, nom: p.audio.name, type: p.audio.type, data: p.audio.data }); p.audio = null; }
     const nid = await rpc('armoire_guardar', { p_codigo: c, p_id: id || null, p_nombre: nom, p_proyecto: p });
     const total = mus.reduce((a, m) => a + Math.ceil(m.data.length / PART), 0); let fait = 0;
     for (const m of mus) for (let k = 0; k * PART < m.data.length; k++) {
-      await rpc('armoire_poner_musica', { p_codigo: c, p_id: nid, p_seq: m.seq, p_parte: k, p_nombre: m.nom || 'musique.mp3', p_tipo: m.type || 'audio/mpeg', p_datos: m.data.slice(k * PART, (k + 1) * PART) });
+      try { await rpc('armoire_poner_musica', { p_codigo: c, p_id: nid, p_seq: m.seq, p_parte: k, p_nombre: m.nom || 'musique.mp3', p_tipo: m.type || 'audio/mpeg', p_datos: m.data.slice(k * PART, (k + 1) * PART) }); }
+      catch (e) { if (!m.voix) throw e; break; }      // la voix est un plus : si elle ne passe pas, la danse est quand même gardée
       if (onprog) onprog(++fait, total);
     }
     return nid;
@@ -106,7 +108,10 @@
       let s = '';
       for (let k = 0; k < m.partes; k++) { s += await rpc('armoire_musica', { p_id: id, p_seq: m.seq, p_parte: k, p_codigo: c }); if (onprog) onprog(++fait, total); }
       const a = { name: m.nombre, type: m.tipo, data: s };
-      if (Array.isArray(p.list)) { if (p.list[m.seq]) p.list[m.seq].audio = a; } else p.audio = a;
+      if (Array.isArray(p.list)) {
+        if (m.seq >= 100) { const q = p.list[m.seq - 100]; if (q) q.voix = Object.assign({}, q.voix || {}, a); }
+        else if (p.list[m.seq]) p.list[m.seq].audio = a;
+      } else p.audio = a;
     }
     return { nom: d.nombre, projet: p };
   }
