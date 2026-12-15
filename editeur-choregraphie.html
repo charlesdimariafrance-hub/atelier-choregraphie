@@ -557,7 +557,7 @@ const Modele = (() => {
     const seen = new Set();                       // ids uniques
     fig.nodes.forEach(n => { while (seen.has(n.id)) n.id = newId(); seen.add(n.id); });
     fig.nodes.forEach(n => { if (n.parent && (!seen.has(n.parent) || n.parent === n.id)) n.parent = null; });
-    fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => ({ t: Math.max(0, +m.t), name: String(m.name || '') })).sort((a, b) => a.t - b.t);
+    fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => { const o = { t: Math.max(0, +m.t), name: String(m.name || '') }; if (Number.isFinite(+m.vs)) o.vs = +m.vs; if (Number.isFinite(+m.ve)) o.ve = +m.ve; return o; }).sort((a, b) => a.t - b.t);
     fig.groups = (Array.isArray(f.groups) ? f.groups : []).filter(g => g && Array.isArray(g.ids)).map(g => ({ name: String(g.name || ''), ids: g.ids.map(String).filter(id => seen.has(id)) }));
     return fig;
   }
@@ -3381,7 +3381,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     loop();
   });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let vx = null, mr = null, chunks = [], voiceUrl = '', phraseT = null;
+  let vx = null, mr = null, chunks = [], voiceUrl = '', phraseT = null, phraseV = 0, recStart = 0;
   const LANGS = { fr: 'fr-FR', es: 'es-AR', en: 'en-US' };
   /* orthographe des mots de danse que la reconnaissance de voix écrit mal */
   const DICO = [
@@ -3404,8 +3404,9 @@ board.guiding,#board.guiding{cursor:crosshair}
     M.forEach(m => { const c = corrige(m.name); if (c !== m.name) { m.name = c; ch = true; } });
     if (ch) { Hist.commit(); setFigure(clone(fig)); }
   })();
-  function addMarkAt(t, name) {
+  function addMarkAt(t, name, vs, ve) {
     name = corrige(name); if (!name) return;
+    if (Number.isFinite(vs)) setTimeout(() => { const m = (fig.marks || []).find(x => Math.abs(x.t - t) < 2e-3 && x.name === name); if (m) { m.vs = Math.round(vs * 100) / 100; m.ve = Math.round(ve * 100) / 100; Hist.commit(); } }, 0);
     name = name.charAt(0).toUpperCase() + name.slice(1);
     if (window.Choreo.Mouv && window.Choreo.Mouv.addMark) window.Choreo.Mouv.addMark(name, t);
     else { (fig.marks || (fig.marks = [])).push({ t: Math.round(t * 1000) / 1000, name }); fig.marks.sort((a, b) => a.t - b.t); Hist.commit(); }
@@ -3423,14 +3424,14 @@ board.guiding,#board.guiding{cursor:crosshair}
         voiceUrl = URL.createObjectURL(blob); $('#bVoiceDl').hidden = false;
         if (window.Choreo.Seq && window.Choreo.Seq.setVoix) window.Choreo.Seq.setVoix(blob, vt0);   // la voix est gardée avec la danse
       };
-      mr.start();
+      mr.start(); recStart = performance.now();
     } catch (_) { msg(T('vx_mic')); return; }
     vx = new SR(); vx.lang = LANGS[lang] || 'fr-FR'; vx.continuous = true; vx.interimResults = true;
     vx.onresult = ev => {
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i];
-        if (phraseT == null) phraseT = Horloge.t();                       // le moment où la phrase commence
-        if (r.isFinal) { addMarkAt(phraseT, r[0].transcript); phraseT = null; }
+        if (phraseT == null) { phraseT = Horloge.t(); phraseV = (performance.now() - recStart) / 1000; }   // le moment où la phrase commence
+        if (r.isFinal) { addMarkAt(phraseT, r[0].transcript, Math.max(0, phraseV - 0.6), (performance.now() - recStart) / 1000 + 0.3); phraseT = null; }
         else msg('🎙 ' + r[0].transcript, true);
       }
     };
@@ -3519,6 +3520,14 @@ board.guiding,#board.guiding{cursor:crosshair}
   async function loadVoix() {
     voix.pause(); if (voixUrl) URL.revokeObjectURL(voixUrl); voixUrl = ''; hasVoix = false; voix.removeAttribute('src');
     const v = cur().voix; if (v) { try { const b = await getAudio(v.key); if (b) { voixUrl = URL.createObjectURL(b); voix.src = voixUrl; hasVoix = true; } } catch (_) {} }
+    if (hasVoix && !window.__lecteur) {                     // voix d'avant : on découpe un morceau par indication (une seule fois)
+      const M = (fig.marks || []).filter(m => m.name), v0 = v.t0 || 0;
+      if (M.length && M.some(m => !Number.isFinite(m.vs))) {
+        M.forEach(m => { if (!Number.isFinite(m.vs)) m.vs = Math.max(0, Math.round((Temps.measToSec(m.t - v0, fig) - 0.4) * 100) / 100); });
+        M.forEach((m, i) => { if (!Number.isFinite(m.ve)) m.ve = M[i + 1] ? M[i + 1].vs : undefined; if (m.ve === undefined) delete m.ve; });
+        Hist.commit();
+      }
+    }
     document.dispatchEvent(new Event('voix-change'));
   }
   async function setVoix(blob, t0) {
@@ -3550,9 +3559,18 @@ board.guiding,#board.guiding{cursor:crosshair}
       } else if (!audio.paused) audio.pause();
     }
     if (hasVoix) {
-      const v0 = (cur().voix && cur().voix.t0) || 0, want = Temps.measToSec((PL.on ? PL.r * fig.loop : 0) + t - v0, fig) + 0.35;   // l'enregistrement démarre un peu après le clic : on rattrape
+      const v0 = (cur().voix && cur().voix.t0) || 0;
+      let want = Temps.measToSec((PL.on ? PL.r * fig.loop : 0) + t - v0, fig) + 0.35, end = voix.duration || Infinity;
+      /* chaque indication a son morceau de voix (vs → ve) : il se joue au moment de l'indication, même si on l'a déplacée */
+      const S = (fig.marks || []).filter(m => Number.isFinite(m.vs));
+      if (S.length) {
+        let k = -1; for (let i = 0; i < S.length; i++) if (S[i].t <= t + 1e-6) k = i;
+        if (k < 0) want = -1;
+        else { const m = S[k], off = Temps.measToSec(t, fig) - Temps.measToSec(m.t, fig);
+          want = m.vs + off; end = Number.isFinite(m.ve) ? m.ve : (S[k + 1] ? S[k + 1].vs : end); }
+      }
       voix.muted = !!window.__voixOff;
-      if (Horloge.playing && want >= 0 && want < (voix.duration || Infinity)) {
+      if (Horloge.playing && want >= 0 && want < end) {
         voix.playbackRate = Horloge.rate;
         if (voix.paused) { voix.currentTime = want; voix.play().catch(() => {}); }
         else if (Math.abs(voix.currentTime - want) > 0.25) voix.currentTime = want;

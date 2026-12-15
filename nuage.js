@@ -105,8 +105,10 @@
     const c = code(), d = await rpc('armoire_danza', { p_id: id, p_codigo: c }), p = d.proyecto;
     const total = d.musicas.reduce((a, m) => a + m.partes, 0); let fait = 0;
     for (const m of d.musicas) {
-      let s = '';
-      for (let k = 0; k < m.partes; k++) { s += await rpc('armoire_musica', { p_id: id, p_seq: m.seq, p_parte: k, p_codigo: c }); if (onprog) onprog(++fait, total); }
+      const parts = new Array(m.partes); let next = 0;         // plusieurs morceaux à la fois : beaucoup plus rapide
+      const one = async () => { while (next < m.partes) { const k = next++; parts[k] = await rpc('armoire_musica', { p_id: id, p_seq: m.seq, p_parte: k, p_codigo: c }); if (onprog) onprog(++fait, total); } };
+      await Promise.all(Array.from({ length: Math.min(6, m.partes) }, one));
+      const s = parts.join('');
       const a = { name: m.nombre, type: m.tipo, data: s };
       if (Array.isArray(p.list)) {
         if (m.seq >= 100) { const q = p.list[m.seq - 100]; if (q) q.voix = Object.assign({}, q.voix || {}, a); }
