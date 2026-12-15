@@ -5202,8 +5202,23 @@ body.lecteur main{margin-top:2px}body.lecteur .boardlbl{margin:1px 0;font-size:9
     // lecture seule : on ne peut pas toucher les danseurs ; seules les touches de lecture marchent
     $a('board').addEventListener('pointerdown', e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
     // à la fin de la danse : on s'arrête et on revient au début (pas de boucle) ; Pause = pause, Lire = on continue
+    /* deux boutons : [Lire] rouge → une fois appuyé il devient vert « Revenir au début » ; [Pause] → « Continuer » */
+    const LW = { fr: ['▶ Lire', '↺ Revenir au début', '⏸ Pause', '▶ Continuer'], es: ['▶ Leer', '↺ Volver al inicio', '⏸ Pausa', '▶ Continuar'], en: ['▶ Play', '↺ Back to start', '⏸ Pause', '▶ Continue'] };
+    const W = () => LW[lang] || LW.fr;
+    const bL = document.createElement('button'), bP = document.createElement('button');
+    bL.type = bP.type = 'button'; bL.className = bP.className = 'btn';
+    let started = false;
+    const paint = () => { const w = W();
+      bL.textContent = started ? w[1] : w[0];
+      bL.style.cssText = started ? 'background:#1f8a5f;border-color:#1f8a5f;color:#fff' : 'background:#A8262F;border-color:#A8262F;color:#fff';
+      bP.textContent = Horloge.playing || !started ? w[2] : w[3]; bP.disabled = !started; };
+    bL.onclick = () => { if (!started) { started = true; Horloge.play(); }
+      else { started = false; Horloge.pause(); Horloge.seek(0); Rendu.dirty = true; } setPlayLabel(); paint(); };
+    bP.onclick = () => { if (!started) return; if (Horloge.playing) Horloge.pause(); else Horloge.play(); setPlayLabel(); paint(); };
+    requestAnimationFrame(() => { const p = $a('bPlay'); if (p) { p.style.display = 'none'; p.after(bL, bP); } const r = $a('bRestart'); if (r) r.style.display = 'none'; paint(); });
+    window.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); (started ? bP : bL).click(); } }, true);
     { let lastT = 0; const watch = () => { const t = Horloge.t();
-        if (Horloge.playing && t < lastT - 1e-3) { Horloge.pause(); Horloge.seek(0); setPlayLabel(); Rendu.dirty = true; }
+        if (Horloge.playing && t < lastT - 1e-3) { Horloge.pause(); Horloge.seek(0); setPlayLabel(); Rendu.dirty = true; started = false; paint(); }
         lastT = Horloge.playing ? t : Horloge.t(); requestAnimationFrame(watch); }; requestAnimationFrame(watch); }
     window.addEventListener('keydown', e => {
       const ok = e.key === ' ' || ['Digit7', 'Digit8', 'Digit9'].includes(e.code);
