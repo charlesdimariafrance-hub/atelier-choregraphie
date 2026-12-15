@@ -3544,7 +3544,7 @@ board.guiding,#board.guiding{cursor:crosshair}
       } else if (!audio.paused) audio.pause();
     }
     if (hasVoix) {
-      const v0 = (cur().voix && cur().voix.t0) || 0, want = Temps.measToSec((PL.on ? PL.r * fig.loop : 0) + t - v0, fig);
+      const v0 = (cur().voix && cur().voix.t0) || 0, want = Temps.measToSec((PL.on ? PL.r * fig.loop : 0) + t - v0, fig) + 0.35;   // l'enregistrement démarre un peu après le clic : on rattrape
       voix.muted = !!window.__voixOff;
       if (Horloge.playing && want >= 0 && want < (voix.duration || Infinity)) {
         voix.playbackRate = Horloge.rate;
