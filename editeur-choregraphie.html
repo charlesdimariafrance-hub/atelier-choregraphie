@@ -2959,7 +2959,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       gd_short: 'Trop court : rien n’a été changé.', gd_nez: 'par la tête : il regarde où il va', gd_dos: 'par le dos : il recule', gd_corps: 'par le corps : il garde son regard',
       cp_title: 'Copier le trajet de', cp_on: 'sur :', cp_new: '+ nouveau danseur', cp_turn: 'Tourner', cp_mirror: 'Miroir', cp_canon: 'Décalage (mesures)',
       cp_hint: 'Glisse le rond rouge pour placer le départ ; tourne avec le curseur.', cp_go: 'Copier', cp_sym: 'Symétrie centrale à partir d’ici', cp_symdone: '{name} fait la symétrie centrale de {src} à partir de la mesure {m}', cp_done: 'Trajet copié sur {name}', cp_pick: 'Choisis le danseur qui reçoit le trajet.',
-      vx_go: 'Dire les figures', vx_stop: 'Arrêter la voix', vx_dl: 'Ma voix', vx_hint: 'Parle pendant que la musique joue : « chaîne anglaise, pas de branle double »… chaque phrase devient un repère au moment où tu l’as dite.',
+      vx_go: 'Dire les figures', vx_stop: 'Arrêter la voix', vx_dl: 'Ma voix', vx_hint: 'La musique se coupe et les danseurs bougent en silence : dis le nom de chaque figure quand tu la vois commencer. Chaque phrase devient un repère à ce moment-là.',
       vx_no: 'Ce navigateur ne sait pas écrire la voix : utilise Edge ou Chrome.', vx_on: '🎙 J’écoute…', vx_mic: 'Micro refusé.' },
     es: { gd_title: 'Guiar a un bailarín', gd_go: 'Guiar', gd_stop: 'Parar',
       gd_hint: 'Elige el momento de inicio, toca ● Guiar, luego mantén apretado un bailarín y llévalo: la música suena mientras lo sostienes. Suelta para guardar el recorrido.',
@@ -3330,6 +3330,17 @@ board.guiding,#board.guiding{cursor:crosshair}
   Rendu.rebuild = function () { _rb.apply(this, arguments); if (!rec) fillCopy(); };
 
   /* ---------------- 3. DIRE LES FIGURES À LA VOIX ---------------- */
+  /* couper / remettre le son de la musique (bouton 🔊 près de ▶ Lire) */
+  function setMuet(on) {
+    window.__muet = on; const S = window.Choreo.Seq, a = S && S.audio; if (a) a.muted = on;
+    const b = document.getElementById('bMute'); if (b) { b.textContent = on ? '🔇' : '🔊'; b.classList.toggle('on', on); }
+  }
+  requestAnimationFrame(() => {
+    const tr = document.querySelector('.transport'); if (!tr || document.getElementById('bMute')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'bMute'; b.textContent = '🔊';
+    b.title = 'Couper / remettre le son · Español: silenciar la música';
+    b.onclick = () => setMuet(!window.__muet); tr.querySelector('#bPlay').after(b);
+  });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let vx = null, mr = null, chunks = [], voiceUrl = '', phraseT = null;
   const LANGS = { fr: 'fr-FR', es: 'es-AR', en: 'en-US' };
@@ -3362,6 +3373,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     vx.onend = () => { if (vx) { try { vx.start(); } catch (_) {} } };    // Edge coupe après un silence : on relance
     vx.start();
     $('#bVoice').classList.add('on'); $('#bVoice').lastElementChild.textContent = T('vx_stop'); msg(T('vx_on'), true);
+    window.__muteAvantVoix = !!window.__muet; setMuet(true);                // musique coupée pendant qu'on parle : les danseurs bougent en silence
     if (!Horloge.playing) { Horloge.play(); setPlayLabel(); }
   }
   function voiceOff() {
@@ -3369,6 +3381,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     if (v) { try { v.stop(); } catch (_) {} }
     if (mr && mr.state !== 'inactive') mr.stop();
     $('#bVoice').classList.remove('on'); $('#bVoice').lastElementChild.textContent = T('vx_go'); msg('');
+    setMuet(!!window.__muteAvantVoix);
   }
   $('#bVoice').onclick = () => vx ? voiceOff() : voiceOn();
   $('#bVoiceDl').onclick = () => { if (!voiceUrl) return; const a = document.createElement('a'); a.href = voiceUrl; a.download = (fig.name || 'figure') + ' - voix.webm'; a.click(); };
