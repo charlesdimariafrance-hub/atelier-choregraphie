@@ -39,6 +39,8 @@ body.integre h1{font-size:22px;margin:2px 0 0}
 body.integre header p,body.integre .partage,body.integre .lang{display:none}
 body.integre main{padding:2px 0 0}
 body.integre footer{padding:4px 0 6px}
+/* dans la fenêtre du player : seulement le plateau */
+body.pilote header,body.pilote .apres,body.pilote footer{display:none}body.pilote main{padding:0}body.pilote #lecteur{border-radius:0;background:transparent}
 </style>
 </head>
 <body>
@@ -113,7 +115,7 @@ body.integre footer{padding:4px 0 6px}
   }
   /* relais : un autre lecteur (le cuaderno) pilote la danse ; on passe ses messages au plateau, et inversement */
   window.addEventListener('message', e => { const d = e.data, f = $('lecteur').contentWindow; if (!d || typeof d.che !== 'string' || !f) return;
-    if (e.source === f) { if (parent !== window) parent.postMessage(d, '*'); } else f.postMessage(d, '*'); });
+    if (e.source === f) { if (parent !== window) parent.postMessage(d, '*'); } else { if (d.che === 'sync') document.body.classList.add('pilote'); f.postMessage(d, '*'); } });
   texts(); load();
 })();
 </script>

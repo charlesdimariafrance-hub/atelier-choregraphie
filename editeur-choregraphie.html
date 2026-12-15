@@ -5283,11 +5283,14 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
     t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = () => { db.close(); ko(t.error); }; }); };
   const getDanse = id => tx('readonly', st => st.get(id));
   const putDanse = d => tx('readwrite', st => st.put(d));
-  const SONS = { '0a219cbf-209e-4830-8a88-cb23e71a4d07': { musique: 'sons/pavane-musique.mp3', voix: 'sons/pavane-voix.mp3' } };
+  const SITE = 'https://atelier-choregraphie.vercel.app/';
+  const SONS = { '0a219cbf-209e-4830-8a88-cb23e71a4d07': { musique: SITE + 'sons/pavane-musique.mp3', voix: SITE + 'sons/pavane-voix.mp3' } };
   async function load(id, onprog) {          // id local, ou « c:UUID » pour l'armoire commune
     if (id.startsWith('c:')) {
       /* danses publiques dont le son est rangé en fichiers légers sur le site : chargement bien plus rapide */
-      const S = SONS[id.slice(2)], r = await window.Nuage.lire(id.slice(2), onprog, !!S);
+      let S = SONS[id.slice(2)];
+      if (S) { const ok = await fetch(S.musique, { method: 'HEAD' }).then(x => x.ok && /audio|mpeg/.test(x.headers.get('content-type') || '')).catch(() => false); if (!ok) S = null; }
+      const r = await window.Nuage.lire(id.slice(2), onprog, !!S);
       if (S) { const q = r.projet.list && r.projet.list[0];
         if (q) { q.audio = { name: 'musique.mp3', type: 'audio/mpeg', data: S.musique }; if (S.voix) q.voix = Object.assign({}, q.voix || {}, { name: 'voix.mp3', type: 'audio/mpeg', data: S.voix }); } }
       return { name: r.nom, p: r.projet };
@@ -5314,7 +5317,9 @@ body.lecteur #figNow{font-size:17px;min-height:26px}
 body.lecteur #board{cursor:default;max-height:calc(100vh - 175px);width:auto;max-width:100%;display:block;margin:0 auto}
 body.lecteur main{margin-top:2px}body.lecteur .boardlbl{margin:1px 0;font-size:9px}
 body.lecteur #board{max-height:none}
-body.pilote #bMute,body.pilote #sRate{display:none!important}`;
+body.pilote #stickyTransport,body.pilote #figNow,body.pilote .boardlbl,body.pilote #figList{display:none!important}
+body.pilote main{margin:0;padding:0 2px}body.pilote main > section > .card{padding:2px;border:0;box-shadow:none;background:transparent}
+body.pilote #prompteur{font-size:13px;height:22px;margin:0}`;
     document.head.appendChild(css);
     // lecture seule : on ne peut pas toucher les danseurs ; seules les touches de lecture marchent
     $a('board').addEventListener('pointerdown', e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
@@ -5330,6 +5335,9 @@ body.pilote #bMute,body.pilote #sRate{display:none!important}`;
       bL.style.cssText = started ? 'background:#1f8a5f;border-color:#1f8a5f;color:#fff' : 'background:#A8262F;border-color:#A8262F;color:#fff';
       bP.textContent = Horloge.playing || !started ? w[2] : w[3]; bP.disabled = !started; };
     const cmd = (action, t) => { try { parent.postMessage({ che: 'cmd', action, t }, '*'); } catch (_) {} };
+    const debloque = () => { const S = window.Choreo.Seq; if (!S) return;
+      [S.hasAudio && S.audio, S.hasVoix && S.voix].forEach(a => { if (a && a.paused) { const m = a.muted; a.muted = true; a.play().then(() => { a.pause(); a.muted = m; }).catch(() => { a.muted = m; }); } }); };
+    bL.addEventListener('pointerdown', debloque); bP.addEventListener('pointerdown', debloque);
     bL.onclick = () => { if (window.__pilote) { cmd('restart'); return; } if (!started) { started = true; Horloge.play(); }
       else { started = false; Horloge.pause(); Horloge.seek(0); Rendu.dirty = true; } setPlayLabel(); paint(); };
     bP.onclick = () => { if (window.__pilote) { cmd('toggle'); return; } if (!started) return; if (Horloge.playing) Horloge.pause(); else Horloge.play(); setPlayLabel(); paint(); };

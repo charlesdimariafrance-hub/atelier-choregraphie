@@ -1,0 +1,5 @@
+{
+  "headers": [
+    { "source": "/sons/(.*)", "headers": [ { "key": "Access-Control-Allow-Origin", "value": "*" } ] }
+  ]
+}
