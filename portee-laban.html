@@ -2208,9 +2208,12 @@ window.addEventListener('keydown',e=>{if(LECTEUR||e.target.closest&&e.target.clo
 if(LECTEUR)setTimeout(lecteurStart,0);
 // ── Carré de sélection : choisir plusieurs signes, les dupliquer (aussi en miroir) ou les effacer ──
 (function(){
-  const btn=$id('selBtn');let on=false,grp=[],start=null,box=null;
+  const btn=$id('selBtn');let on=false,grp=[],start=null,box=null,mv=null;
+  const Q=layout.measureH/4,snapQ=v=>Math.round(v/Q)*Q;
+  const hitEv=p=>events.find(ev=>grp.includes(ev.id)&&p.x>=xFor(ev)-3&&p.x<=xFor(ev)+ev.w+3&&p.y>=ev.bottom-ev.h-3&&p.y<=ev.bottom+3);
+  function moveGroup(d){const G=groupEvs();if(!G.length)return;const lo=Math.max(...G.map(e=>layout.top+e.h-e.bottom)),hi=Math.min(...G.map(e=>layout.bottom-e.bottom));d=Math.max(lo,Math.min(hi,d));G.forEach(e=>{e.bottom=mv?mv.b0[e.id]+d:e.bottom+d})}
   const status2=t=>{try{status(t)}catch(e){}};
-  const setOn=v=>{on=v;btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',on);document.body.classList.toggle('modeSelection',on);if(!on){grp=[];drawAll()}status2(on?'Sélection : tire un carré autour des signes. Ctrl+D dupliquer, M miroir, Suppr effacer, Échap fini.':'Sélection terminée.')};
+  const setOn=v=>{on=v;btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',on);document.body.classList.toggle('modeSelection',on);if(!on){grp=[];drawAll()}status2(on?'Sélection : tire un carré autour des signes, puis fais glisser le groupe (ou ↑ ↓). Ctrl+D dupliquer, M miroir, Suppr effacer, Échap fini.':'Sélection terminée.')};
   btn.onclick=()=>setOn(!on);
   const groupEvs=()=>events.filter(e=>grp.includes(e.id));
   const da=drawAll;drawAll=function(){da();if(!grp.length)return;const L=el('g',{},score);
@@ -2224,11 +2227,12 @@ if(LECTEUR)setTimeout(lecteurStart,0);
   function delGroup(){if(!grp.length)return;snapshot();events=events.filter(e=>!grp.includes(e.id));status2(grp.length+' signes effacés.');grp=[];drawAll()}
   $id('selDupBtn').onclick=()=>dupGroup(false);$id('selMirBtn').onclick=()=>dupGroup(true);
   window.addEventListener('pointerdown',e=>{if(!on||e.button!==0||!scoreWrap.contains(e.target))return;e.stopImmediatePropagation();e.preventDefault();
-    start=svgPoint(e);box=el('rect',{x:start.x,y:start.y,width:0,height:0,fill:'rgba(46,111,183,.08)',stroke:'#2e6fb7','stroke-width':1.2,'pointer-events':'none'},score);
+    const p0=svgPoint(e);if(grp.length&&hitEv(p0)){snapshot();mv={y:p0.y,b0:Object.fromEntries(groupEvs().map(ev=>[ev.id,ev.bottom]))};return}
+    start=p0;box=el('rect',{x:start.x,y:start.y,width:0,height:0,fill:'rgba(46,111,183,.08)',stroke:'#2e6fb7','stroke-width':1.2,'pointer-events':'none'},score);
     },true);
-  window.addEventListener('pointermove',e=>{if(!on||!start)return;e.stopImmediatePropagation();const p=svgPoint(e);
+  window.addEventListener('pointermove',e=>{if(on&&mv){e.stopImmediatePropagation();const p=svgPoint(e);moveGroup(e.altKey?p.y-mv.y:snapQ(p.y-mv.y));drawAll();return}if(!on||!start)return;e.stopImmediatePropagation();const p=svgPoint(e);
     box.setAttribute('x',Math.min(p.x,start.x));box.setAttribute('y',Math.min(p.y,start.y));box.setAttribute('width',Math.abs(p.x-start.x));box.setAttribute('height',Math.abs(p.y-start.y))},true);
-  const up=e=>{if(!on||!start)return;e.stopImmediatePropagation();const p=svgPoint(e);
+  const up=e=>{if(on&&mv){e.stopImmediatePropagation();mv=null;drawAll();status2('Groupe déplacé.');return}if(!on||!start)return;e.stopImmediatePropagation();const p=svgPoint(e);
     const x0=Math.min(p.x,start.x),x1=Math.max(p.x,start.x),y0=Math.min(p.y,start.y),y1=Math.max(p.y,start.y);start=null;
     const hit=events.filter(ev=>{const x=xFor(ev),y=ev.bottom-ev.h;return x<x1&&x+ev.w>x0&&y<y1&&ev.bottom>y0}).map(ev=>ev.id);
     grp=e.shiftKey?[...new Set([...grp,...hit])]:hit;selectedId=null;drawAll();status2(grp.length+' signe(s) sélectionné(s). Ctrl+D dupliquer, M miroir, Suppr effacer.')};
@@ -2239,6 +2243,7 @@ if(LECTEUR)setTimeout(lecteurStart,0);
     if(mod&&k==='d'){e.preventDefault();e.stopImmediatePropagation();dupGroup(false)}
     else if(!mod&&k==='m'){e.preventDefault();e.stopImmediatePropagation();dupGroup(true)}
     else if(k==='delete'||k==='backspace'){e.preventDefault();e.stopImmediatePropagation();delGroup()}
+    else if(k==='arrowup'||k==='arrowdown'){e.preventDefault();e.stopImmediatePropagation();snapshot();moveGroup((k==='arrowup'?-1:1)*(e.shiftKey?layout.measureH:Q));drawAll()}
     else if(k==='escape'){e.preventDefault();e.stopImmediatePropagation();setOn(false)}},true);
 })();
 
