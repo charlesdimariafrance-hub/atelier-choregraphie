@@ -221,6 +221,7 @@ body.lecteur #score,body.lecteur .signGroup{cursor:default!important}
 .trainFb{min-height:22px;font-size:14px;text-align:center;max-width:560px}.trainFb.ok{color:#1F6F43;font-weight:600}.trainFb.ko{color:var(--cd-wine);font-weight:600}
 .trainFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 16px;border-top:1px solid #D9DBE1;font-size:13px}
 @media (max-width:700px){.trainPop{inset:4px}.trainBar{padding:6px 8px}.trainChoice{font-size:12.5px;min-height:48px;gap:6px;padding:6px}}
+#selBtn.on{background:#2e6fb7;color:#fff}body.modeSelection .scoreWrap{cursor:crosshair}
 </style>
 </head>
 <body>
@@ -237,6 +238,7 @@ body.lecteur #score,body.lecteur .signGroup{cursor:default!important}
     <span class="sep"></span>
     <button id="lecteurLegend" class="lecteurOnly" title="Légende des signes (G) — Español: leyenda">Légende <span class="kbd">G</span></button>
     <button id="lecteurTrain" class="lecteurOnly" title="Apprendre à lire les signes (Maj+T) — Español: entrenamiento">Entraînement</button>
+    <button id="selBtn" aria-pressed="false" title="Carré de sélection : plusieurs signes — Español: cuadro de selección">⬚ Sélection</button>
     <button id="helpBtn" title="Aide — Español: ayuda">?</button>
     <button class="danger" id="delBtn" title="Supprimer le signe (Suppr) — Español: borrar el signo">Supprimer</button>
   </nav>
@@ -248,6 +250,8 @@ body.lecteur #score,body.lecteur .signGroup{cursor:default!important}
   <button id="drawBtn" title="Español: dibujar a mano alzada">✎ Dessin à main levée <span class="kbd">D</span></button>
   <button id="flipBtn" title="Español: invertir izquierda/derecha">⇄ Retourner le signe <span class="kbd">F</span></button>
   <button id="dupBtn" title="Español: duplicar el signo seleccionado">Dupliquer <span class="kbd">Ctrl+D</span></button>
+  <button id="selDupBtn" title="Español: duplicar la selección encima">Dupliquer la sélection <span class="kbd">Ctrl+D</span></button>
+  <button id="selMirBtn" title="Español: duplicar la selección en espejo">⇄ Copie en miroir <span class="kbd">M</span></button>
   <button id="gridBtn" title="Español: cuadrícula">Quadrillage</button>
   <button id="topViewBtn" title="Ouvrir l’éditeur vu du dessus, relié en direct — Español: abrir la vista desde arriba, en directo">Vue du dessus <span class="kbd">E</span></button>
   <button id="planBtn" title="Español: plano del lugar">Plan du lieu</button>
@@ -2202,6 +2206,42 @@ $id('exportLecteurBtn').onclick=exportLecteur;
 window.addEventListener('keydown',e=>{if(LECTEUR||e.target.closest&&e.target.closest('input,textarea,select'))return;
   if(e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='l'){e.preventDefault();e.stopImmediatePropagation();exportLecteur()}},true);
 if(LECTEUR)setTimeout(lecteurStart,0);
+// ── Carré de sélection : choisir plusieurs signes, les dupliquer (aussi en miroir) ou les effacer ──
+(function(){
+  const btn=$id('selBtn');let on=false,grp=[],start=null,box=null;
+  const status2=t=>{try{status(t)}catch(e){}};
+  const setOn=v=>{on=v;btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',on);document.body.classList.toggle('modeSelection',on);if(!on){grp=[];drawAll()}status2(on?'Sélection : tire un carré autour des signes. Ctrl+D dupliquer, M miroir, Suppr effacer, Échap fini.':'Sélection terminée.')};
+  btn.onclick=()=>setOn(!on);
+  const groupEvs=()=>events.filter(e=>grp.includes(e.id));
+  const da=drawAll;drawAll=function(){da();if(!grp.length)return;const L=el('g',{},score);
+    groupEvs().forEach(ev=>{const x=xFor(ev),y=ev.bottom-ev.h;el('rect',{x:x-3,y:y-3,width:ev.w+6,height:ev.h+6,fill:'rgba(46,111,183,.12)',stroke:'#2e6fb7','stroke-width':1.5,'stroke-dasharray':'4 3','pointer-events':'none'},L)})};
+  function mirror(n){const k=FLIP[n.key];if(k){n.key=k;if(signs[k].side)n.side=signs[k].side}else if(!signs[n.key].side)n.side=eventSide(n)==='L'?'R':'L'}
+  function dupGroup(mir){const G=groupEvs();if(!G.length)return;snapshot();
+    const top=Math.min(...G.map(e=>e.bottom-e.h)),bot=Math.max(...G.map(e=>e.bottom)),span=bot-top;
+    if(top-span<layout.top-1){status2('Pas assez de place au-dessus pour la copie.');undoStack.pop();return}
+    const ids=[];G.forEach(e=>{const n=JSON.parse(JSON.stringify(e));n.id='e'+(idSeq++);n.bottom=e.bottom-span;if(mir)mirror(n);events.push(n);ids.push(n.id)});
+    grp=ids;selectedId=null;drawAll();status2(G.length+' signes copiés au-dessus'+(mir?' en miroir.':'.'))}
+  function delGroup(){if(!grp.length)return;snapshot();events=events.filter(e=>!grp.includes(e.id));status2(grp.length+' signes effacés.');grp=[];drawAll()}
+  $id('selDupBtn').onclick=()=>dupGroup(false);$id('selMirBtn').onclick=()=>dupGroup(true);
+  window.addEventListener('pointerdown',e=>{if(!on||e.button!==0||!scoreWrap.contains(e.target))return;e.stopImmediatePropagation();e.preventDefault();
+    start=svgPoint(e);box=el('rect',{x:start.x,y:start.y,width:0,height:0,fill:'rgba(46,111,183,.08)',stroke:'#2e6fb7','stroke-width':1.2,'pointer-events':'none'},score);
+    },true);
+  window.addEventListener('pointermove',e=>{if(!on||!start)return;e.stopImmediatePropagation();const p=svgPoint(e);
+    box.setAttribute('x',Math.min(p.x,start.x));box.setAttribute('y',Math.min(p.y,start.y));box.setAttribute('width',Math.abs(p.x-start.x));box.setAttribute('height',Math.abs(p.y-start.y))},true);
+  const up=e=>{if(!on||!start)return;e.stopImmediatePropagation();const p=svgPoint(e);
+    const x0=Math.min(p.x,start.x),x1=Math.max(p.x,start.x),y0=Math.min(p.y,start.y),y1=Math.max(p.y,start.y);start=null;
+    const hit=events.filter(ev=>{const x=xFor(ev),y=ev.bottom-ev.h;return x<x1&&x+ev.w>x0&&y<y1&&ev.bottom>y0}).map(ev=>ev.id);
+    grp=e.shiftKey?[...new Set([...grp,...hit])]:hit;selectedId=null;drawAll();status2(grp.length+' signe(s) sélectionné(s). Ctrl+D dupliquer, M miroir, Suppr effacer.')};
+  window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',up,true);
+  document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+    if(!grp.length){return}
+    const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+    if(mod&&k==='d'){e.preventDefault();e.stopImmediatePropagation();dupGroup(false)}
+    else if(!mod&&k==='m'){e.preventDefault();e.stopImmediatePropagation();dupGroup(true)}
+    else if(k==='delete'||k==='backspace'){e.preventDefault();e.stopImmediatePropagation();delGroup()}
+    else if(k==='escape'){e.preventDefault();e.stopImmediatePropagation();setOn(false)}},true);
+})();
+
 </script>
 <script src="nuage.js"></script>
 <script>
