@@ -3451,7 +3451,7 @@ board.guiding,#board.guiding{cursor:crosshair}
       const PP = (fig.parts || []).filter(p => p.t >= 0 && p.t <= t + 1e-6), pc = PP.length ? PP[PP.length - 1] : null;
       const m = M.length ? M[M.length - 1] : null, txt = (pc ? partName(pc) + (m ? ' · ' : '') : '') + (m ? corrige(m.name) : '');
       if (prom) {
-        const PA = (fig.parts || []).filter(p => p.t >= 0), seq = all.map(x => ({ t: x.t, m: x })).concat(PA.map(p => ({ t: p.t - 1e-4, p }))).sort((a, b) => a.t - b.t);
+        const PA = (fig.parts || []).filter(p => p.t >= 0), seq = all.map(x => ({ t: x.t, m: x })).concat(PA.map(p => ({ t: p.t - 0.05, p }))).sort((a, b) => a.t - b.t);
         const row = prom.firstChild, g2 = JSON.stringify(seq.map(x => [x.t, x.m ? x.m.name : x.p.k + x.p.n]));
         if (row.dataset.sig !== g2) { row.dataset.sig = g2; row.innerHTML = ''; seq.forEach(x => { const sp = document.createElement('span'); sp.textContent = x.m ? corrige(x.m.name) : '❖ ' + partName(x.p); if (x.p) sp.dataset.part = 1; row.appendChild(sp); }); }
         const cur = seq.filter(x => x.t <= t + 1e-6), cx = cur.length ? cur[cur.length - 1] : null;
@@ -3468,7 +3468,7 @@ board.guiding,#board.guiding{cursor:crosshair}
         const g = JSON.stringify(all.map(x => [x.t, x.name]).concat((fig.parts || []).map(p => [p.t, p.k, p.n])));
         if (g !== sig) { sig = g; list.innerHTML = '<button type="button" class="x" aria-label="fermer">×</button><h4>Figures</h4>';
           list.querySelector('.x').onclick = () => list.classList.remove('open');
-          const items = all.map(x => ({ t: x.t, m: x })).concat((fig.parts || []).filter(p => p.t >= 0).map(p => ({ t: p.t - 1e-4, p }))).sort((a, b) => a.t - b.t);
+          const items = all.map(x => ({ t: x.t, m: x })).concat((fig.parts || []).filter(p => p.t >= 0).map(p => ({ t: p.t - 0.05, p }))).sort((a, b) => a.t - b.t);
           items.forEach(o => { if (o.p) { const h = document.createElement('h4'); h.textContent = partName(o.p); h.style.cssText = 'margin:12px 0 4px;color:var(--red,#A8262F);cursor:pointer';
               h.onclick = () => { Horloge.seek(o.p.t); Rendu.dirty = true; }; list.appendChild(h); return; }
             const x = o.m, b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.textContent = corrige(x.name); b.dataset.t = x.t;
