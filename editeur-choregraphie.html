@@ -3354,22 +3354,28 @@ board.guiding,#board.guiding{cursor:crosshair}
     el.style.cssText = 'text-align:center;font:600 15px var(--sans,system-ui);color:var(--ink,#18233A);min-height:22px;margin:2px 0 0;transition:opacity .3s';
     bw.appendChild(el);
     let last = null, sig = '', list = null;
-    if (window.__lecteur) {                                   // page de lecture : toute la liste des indications, celle en cours en couleur
-      list = document.createElement('div'); list.id = 'figList';
-      list.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;margin:6px 0 4px;font:13px var(--sans,system-ui)';
-      bw.appendChild(list);
+    if (window.__lecteur) {                                   // page de lecture : la liste des indications s'ouvre sur le côté (bouton ☰ Figures)
+      const st = document.createElement('style');
+      st.textContent = `#figList{position:fixed;top:0;right:0;bottom:0;width:min(300px,86vw);background:#fff;box-shadow:-4px 0 18px rgba(0,0,0,.18);z-index:60;overflow:auto;padding:14px 12px;transform:translateX(105%);transition:transform .25s}
+#figList.open{transform:none}#figList h4{margin:0 0 8px;font:700 15px var(--sans,system-ui)}#figList button.it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eee;background:none;padding:8px 6px;font:14px var(--sans,system-ui);color:var(--ink,#18233A);cursor:pointer}
+#figList button.it.on{background:var(--ink,#18233A);color:#fff;border-radius:4px}#figList .x{float:right;border:0;background:none;font-size:20px;cursor:pointer}`;
+      document.head.appendChild(st);
+      list = document.createElement('div'); list.id = 'figList'; document.body.appendChild(list);
+      const tr = document.querySelector('.transport'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn'; b.textContent = '☰ Figures'; b.title = 'Español: lista de las figuras';
+      b.onclick = () => list.classList.toggle('open'); if (tr) tr.appendChild(b);
     }
     const loop = () => { const t = Horloge.t(), all = (fig.marks || []).filter(m => m.name), M = all.filter(m => m.t <= t + 1e-6);
-      const m = M.length ? M[M.length - 1] : null, txt = m ? m.name : '';
-      if (txt !== last) { last = txt; el.textContent = txt; }
+      const m = M.length ? M[M.length - 1] : null, txt = m ? corrige(m.name) : '';
+      if (txt !== last) { last = txt; el.textContent = txt;
+        if (list) list.querySelectorAll('button.it').forEach(x => x.classList.toggle('on', m && x.dataset.t === String(m.t))); }
       if (list) {
         const g = JSON.stringify(all.map(x => [x.t, x.name]));
-        if (g !== sig) { sig = g; list.textContent = '';
-          all.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x.name; b.dataset.t = x.t;
-            b.style.cssText = 'border:1px solid var(--grid,#ddd);background:#fff;border-radius:12px;padding:2px 9px;cursor:pointer;font:inherit;color:var(--ink,#18233A)';
-            b.onclick = () => { Horloge.seek(x.t); Rendu.dirty = true; }; list.appendChild(b); }); }
-        const cur = m ? String(m.t) : null;
-        list.querySelectorAll('button').forEach(b => { const on = b.dataset.t === cur; b.style.background = on ? 'var(--ink,#18233A)' : '#fff'; b.style.color = on ? '#fff' : 'var(--ink,#18233A)'; });
+        if (g !== sig) { sig = g; list.innerHTML = '<button type="button" class="x" aria-label="fermer">×</button><h4>Figures</h4>';
+          list.querySelector('.x').onclick = () => list.classList.remove('open');
+          all.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.textContent = corrige(x.name); b.dataset.t = x.t;
+            b.onclick = () => { Horloge.seek(x.t); Rendu.dirty = true; }; list.appendChild(b); });
+          last = null; }
       }
       requestAnimationFrame(loop); };
     loop();
