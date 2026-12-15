@@ -3355,25 +3355,46 @@ board.guiding,#board.guiding{cursor:crosshair}
   function calStart() {
     const t = Horloge.t(), M = (fig.marks || []).filter(m => m.name);
     if (!fig.parts || !fig.parts.length) fig.parts = [1, 2, 3].flatMap(n => [{ t: 0, k: 'i', n }, { t: 0, k: 'c', n }]).map((p, i) => ({ ...p, t: -1 - i }));
-    cal = { M, P: fig.parts, mi: M.findIndex(m => m.t >= t - 1e-6), pi: fig.parts.findIndex(p => p.t >= t - 1e-6 || p.t < 0) };
+    cal = { M, P: fig.parts, mi: M.findIndex(m => m.t >= t - 1e-6), pi: fig.parts.findIndex(p => p.t >= t - 1e-6 || p.t < 0), hist: [] };
     if (cal.mi < 0) cal.mi = M.length; if (cal.pi < 0) cal.pi = cal.P.length;
     $('#bCal').classList.add('on'); calMsg();
     if (!Horloge.playing) { Horloge.play(); setPlayLabel(); }
   }
-  function calStop() { if (!cal) return; cal = null; $('#bCal').classList.remove('on'); fig.parts = (fig.parts || []).filter(p => p.t >= 0);
+  function calStop() { if (!cal) return; cal = null; $('#bCal').classList.remove('on'); const cb = document.getElementById('calBox'); if (cb) cb.remove(); fig.parts = (fig.parts || []).filter(p => p.t >= 0);
     fig.marks.sort((a, b) => a.t - b.t); fig.parts.sort((a, b) => a.t - b.t); Hist.commit(); msg(''); }
   function calMsg() {
     const m = cal.M[cal.mi], p = cal.P[cal.pi];
-    msg('G → ' + (m ? m.name : '—') + '   ·   P → ' + (p ? partName(p) : '—') + '   ·   Échap = fini', true);
+    msg('G → ' + (m ? m.name : '—') + '   ·   P → ' + (p ? partName(p) : '—') + '   ·   ← = retour   ·   Échap = fini', true);
+    /* la liste, toujours visible sous le plan : les 2 d'avant en gris, la prochaine en grand, puis les suivantes */
+    let box = document.getElementById('calBox');
+    if (!box) { box = document.createElement('div'); box.id = 'calBox';
+      box.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 8px;margin-bottom:6px;border:1px solid var(--grid,#ddd);border-radius:6px;background:#fff;font:13px var(--sans,system-ui)';
+      const st = document.getElementById('stickyTransport'); (st || $('#guideCard')).prepend(box); }
+    const esc = x => corrige(String(x)).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const prev = cal.M.slice(Math.max(0, cal.mi - 2), cal.mi).map(x => `<span style="color:#999;text-decoration:line-through">${esc(x.name)}</span>`).join(' ');
+    const nx = cal.M.slice(cal.mi + 1, cal.mi + 5).map(x => `<span style="color:#555">${esc(x.name)}</span>`).join(' · ');
+    box.innerHTML = `${prev} <b style="font-size:18px;color:#fff;background:#A8262F;border-radius:4px;padding:2px 10px">G : ${esc(m ? m.name : '— fini —')}</b> ${nx}
+      <span style="margin-left:auto;color:#A8262F;font-weight:600">P : ${esc(p ? partName(p) : '—')}</span>
+      <button type="button" class="btn small" id="calBack" title="Español: volver atrás">← Retour</button>
+      <button type="button" class="btn small" id="calEnd">✓ Fini</button>`;
+    box.querySelector('#calBack').onclick = calBack; box.querySelector('#calEnd').onclick = calStop;
+  }
+  /* ← : on annule le dernier G ou P et la musique recule un peu avant, pour le refaire */
+  function calBack() {
+    const h = cal && cal.hist.pop(); if (!h) return;
+    const arr = h.k === 'g' ? cal.M : cal.P, it = arr[h.i]; it.t = h.old;
+    if (h.k === 'g') cal.mi = h.i; else cal.pi = h.i;
+    Horloge.seek(Math.max(0, h.at - Temps.secToMeas(3, fig))); Rendu.dirty = true; calMsg();
   }
   window.addEventListener('keydown', e => {
     if (!cal || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 'g' || k === 'p') { e.preventDefault(); e.stopImmediatePropagation();
       const t = Math.round(Horloge.t() * 1000) / 1000;
-      if (k === 'g' && cal.M[cal.mi]) { cal.M[cal.mi].t = t; cal.mi++; }
-      if (k === 'p' && cal.P[cal.pi]) { cal.P[cal.pi].t = t; cal.pi++; }
+      if (k === 'g' && cal.M[cal.mi]) { cal.hist.push({ k, i: cal.mi, old: cal.M[cal.mi].t, at: t }); cal.M[cal.mi].t = t; cal.mi++; }
+      if (k === 'p' && cal.P[cal.pi]) { cal.hist.push({ k, i: cal.pi, old: cal.P[cal.pi].t, at: t }); cal.P[cal.pi].t = t; cal.pi++; }
       calMsg(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); calBack(); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); calStop(); }
   }, true);
   requestAnimationFrame(() => {
