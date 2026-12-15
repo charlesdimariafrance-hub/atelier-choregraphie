@@ -97,12 +97,12 @@ select,input[type=number],input[type=text]{border:1px solid var(--line);border-r
 /* SVG */
 #board text{font-family:var(--sans);pointer-events:none}
 .gridline{stroke:var(--grid);stroke-width:.25}
-.trail{fill:none;stroke-width:.35;opacity:.28;stroke-linejoin:round}
-.trail.sel{opacity:.75;stroke-width:.55}
+.trail{fill:none;stroke-width:.22;opacity:.14;stroke-linejoin:round}
+.trail.sel{opacity:.45;stroke-width:.35}
 .orbit{fill:none;stroke-width:.3;stroke-dasharray:1 .8;opacity:0}
 .show-orbits .orbit{opacity:.45}
 .orbit.sel{opacity:.9!important}
-.hide-trails .trail:not(.sel){display:none}
+.hide-trails .trail,.hide-trails #gKeys{display:none}
 .hide-names .lbl{display:none}
 .k-point:not(.selected) .lbl{display:none}
 .hide-points .k-point:not(.selected){display:none}
@@ -168,7 +168,7 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
     <div class="card">
       <div class="note" data-i18n="hint_board">Glissez un danseur sur le plan.</div>
       <div class="toggles">
-        <label><input type="checkbox" id="tTrails" checked> <span data-i18n="show_trails">Parcours</span></label>
+        <label><input type="checkbox" id="tTrails"> <span data-i18n="show_trails">Parcours</span></label>
         <label><input type="checkbox" id="tOrbits"> <span data-i18n="show_orbits">Orbites</span></label>
         <label><input type="checkbox" id="tNames" checked> <span data-i18n="show_names">Noms</span></label>
         <label><input type="checkbox" id="tPoints" checked> <span data-i18n="show_points">Repères</span></label>
