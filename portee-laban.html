@@ -1912,12 +1912,21 @@ const hasAudio=()=>!!musicAudio.getAttribute('src');
 const speedNow=()=>parseFloat(speedRange?.value||'1');
 const secOfT=T=>music.debut+(T-1)*60/music.bpm;
 const tOfSec=s=>1+(s-music.debut)*music.bpm/60;
+let PILOT=null;
 function musicNowT(){
+  if(PILOT)return tOfSec(PILOT.t+(PILOT.playing?(performance.now()-PILOT.at)/1000*PILOT.rate:0));
   if(music.on&&hasAudio())return tOfSec(musicAudio.currentTime);
   if(!musicClock)return musicPausedT??1;
   return musicClock.T0+(performance.now()-musicClock.t0)/1000*music.bpm/60*speedNow();
 }
 /* Métronome (Web Audio) : temps fort au début de chaque mesure */
+/* Bruit de pas quand le pied se pose : doux pour un petit appui, plus marqué pour un appui long ou bas. */
+const STEPSND={on:(()=>{try{return localStorage.getItem('cheondanse.laban.pas')!=='0'}catch(e){return true}})()};
+function stepSound(ev){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const d=Math.abs(timeFromY(ev.bottom-ev.h)-timeFromY(ev.bottom));
+  const vol=clamp(0.08+d*0.22+(ev.level==='low'?0.08:0),0.06,0.45),t=actx.currentTime,len=0.09,n=Math.floor(actx.sampleRate*len),buf=actx.createBuffer(1,n,actx.sampleRate),a=buf.getChannelData(0);
+  for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  const src=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();src.buffer=buf;f.type='lowpass';f.frequency.value=ev.side==='L'?700:820;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+len);src.connect(f);f.connect(g);g.connect(actx.destination);src.start(t)}catch(e){}}
 function tick(strong){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
   o.frequency.value=strong?1568:1046;g.gain.setValueAtTime(strong?.35:.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.08)}catch(_){}}
 function groupStartT(g){return timeFromY(g.bottom)}
@@ -1931,16 +1940,19 @@ function moveMusicHead(T){
   const r=scoreWrap.getBoundingClientRect(),P=score.createSVGPoint();P.x=0;P.y=y;const q=P.matrixTransform(score.getScreenCTM());
   {const target=r.top+r.height*0.6;if(q.y<target)scoreWrap.scrollTop+=q.y-target;}
 }
+let loopLastT=null;
 function musicLoop(){
   const T=musicNowT(),groups=musicGroups||[];
+  if(loopLastT!=null&&T<loopLastT-0.02){playIndex=-1;while(playIndex+1<groups.length&&groupStartT(groups[playIndex+1])<T-1e-6)playIndex++}
+  const goingOn=loopLastT!=null&&T>=loopLastT&&T-loopLastT<0.5;loopLastT=T;
   while(playIndex+1<groups.length&&groupStartT(groups[playIndex+1])<=T+1e-6)runNextStep(groups);
   planAnim=null;drawPlan(T);playY=yFromTime(T);
   const act=events.filter(ev=>timeFromY(ev.bottom)<=T+1e-6&&T<timeFromY(ev.bottom-ev.h)-1e-6).map(ev=>ev.id);
-  if(act.join()!==playEventIds.join()){playEventIds=act;playEventId=act[0]||null;drawAll()}
+  if(act.join()!==playEventIds.join()){if(goingOn&&STEPSND.on)act.filter(id=>!playEventIds.includes(id)).forEach(id=>{const ev=events.find(e=>e.id===id);if(ev&&(ev.col||0)===0&&!signs[ev.key].special&&!signs[ev.key].glyph)stepSound(ev)});playEventIds=act;playEventId=act[0]||null;drawAll()}
   moveMusicHead(T);
   const beat=Math.floor(T+1e-6);if(music.clic&&beat!==musicLastBeat&&beat>=1)tick((beat-1)%music.mesure===0);musicLastBeat=beat;
   const tEnd=Math.max(1,...events.map(ev=>timeFromY(ev.bottom-ev.h)));
-  if(T>tEnd+1||(music.on&&hasAudio()&&musicAudio.ended)){stopPlay();status('Lecture terminée.');return}
+  if(!PILOT&&(T>tEnd+1||(music.on&&hasAudio()&&musicAudio.ended))){stopPlay();status('Lecture terminée.');return}
 }
 const _playPartitionM=playPartition;
 playPartition=function(){
@@ -2235,8 +2247,33 @@ buildPalette();setActive('place');drawAll();setTimeout(()=>{ if(scoreWrap) score
 const urlQ=new URLSearchParams(location.search);
 const embeddedData=document.getElementById('partitionData');
 const LECTEUR=urlQ.has('lecteur')||!!embeddedData;
+function lecteurExtras(){
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  // bulle : courte explication du signe sous la souris
+  const tip=document.createElement('div');tip.id='lecTip';tip.style.cssText='position:fixed;z-index:9998;pointer-events:none;max-width:280px;background:rgba(0,38,84,.92);color:#fff;font:13px/1.35 system-ui,sans-serif;padding:6px 9px;border-radius:6px;display:none';document.body.appendChild(tip);
+  scoreWrap.addEventListener('mousemove',e=>{const p=svgPoint(e);const ev=events.find(v=>{const x=xFor(v);return p.x>=x-2&&p.x<=x+v.w+2&&p.y>=v.bottom-v.h-2&&p.y<=v.bottom+2});
+    if(!ev){tip.style.display='none';return}const es=signs[ev.key]&&signs[ev.key].es;tip.innerHTML=esc(playLabel(ev))+(es?`<br><i style="opacity:.8">${esc(es)}</i>`:'');tip.style.display='block';
+    tip.style.left=Math.min(innerWidth-290,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px'});
+  scoreWrap.addEventListener('mouseleave',()=>tip.style.display='none');
+  // molette : agrandir / réduire la partition (le défilement suit tout seul le trait vert)
+  scoreWrap.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
+  // bouton bruit de pas
+  const b=document.createElement('button');b.id='stepSndBtn';b.title='Bruit de pas — Español: sonido de pasos';const paint=()=>b.textContent=STEPSND.on?'👣 pas : oui':'👣 pas : non';paint();
+  b.onclick=()=>{STEPSND.on=!STEPSND.on;try{localStorage.setItem('cheondanse.laban.pas',STEPSND.on?'1':'0')}catch(e){}paint()};
+  const bar=document.querySelector('#speedRange')?.parentElement||document.body;bar.appendChild(b);
+  // piloté par le player (cuaderno) : { che:'sync', t: secondes de musique, playing, rate }
+  addEventListener('message',e=>{const d=e.data;if(!d||d.che!=='sync')return;
+    if(!PILOT){document.body.classList.add('pilote');try{musicAudio.pause()}catch(_){}}
+    PILOT={t:Math.max(0,+d.t||0),playing:!!d.playing,rate:+d.rate>0?+d.rate:1,at:performance.now()};
+    if(!musicRAF){musicGroups=orderedTimeGroups();playIndex=-1;loopLastT=null;playPaused=false;playTimer=-1;musicRAF=setInterval(musicLoop,16)}});
+  const toParent=m=>{try{parent!==window&&parent.postMessage(m,'*')}catch(_){}};
+  const pb=$id('playBtn'),ps=$id('pauseBtn');
+  if(pb)pb.addEventListener('click',e=>{if(PILOT){e.stopImmediatePropagation();toParent({che:'cmd',action:'play'})}},true);
+  if(ps)ps.addEventListener('click',e=>{if(PILOT){e.stopImmediatePropagation();toParent({che:'cmd',action:'pause'})}},true);
+  toParent({che:'pret'});
+}
 function lecteurStart(){
-  document.body.classList.add('lecteur');
+  document.body.classList.add('lecteur');lecteurExtras();
   document.querySelector('.brand span').textContent='lecteur';$id('sheet').classList.remove('palOpen');document.title='Lecteur Laban — Che, on danse!';
   setActive('place');selectedId=null;
   // Rien ne se modifie : pas de pose, pas de déplacement, pas d’épingle à glisser.
