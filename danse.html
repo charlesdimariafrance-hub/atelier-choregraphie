@@ -108,7 +108,7 @@ body.pilote header,body.pilote .apres,body.pilote footer{display:none}body.pilot
     const titre = traduit(info.nombre); $('nom').textContent = titre; document.title = titre;
     const lab = /^portee-laban/.test(info.tipo || '');
     localStorage.setItem('choreo.lang', lang);
-    $('lecteur').src = (lab ? 'portee-laban.html?lecteur=1&armoire=c:' : 'editeur-choregraphie.html?v=voix1&lecteur=c:') + encodeURIComponent(id);
+    $('lecteur').src = (lab ? 'portee-laban.html?lecteur=1&armoire=c:' : 'editeur-choregraphie.html?v=voix1&lecteur=c:') + encodeURIComponent(id) + '&lang=' + lang;
     const lien = base + '?d=' + id;
     $('lien').value = lien;
     $('code').value = `<iframe src="${lien}&integre=1" title="${info.nombre.replace(/"/g, '&quot;')}" style="width:100%;max-width:820px;height:1000px;border:0" allow="autoplay" loading="lazy"></iframe>`;

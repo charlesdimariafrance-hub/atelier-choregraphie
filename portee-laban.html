@@ -2283,7 +2283,7 @@ const EXPL={
    hook:{whole:'The whole foot touches the floor.',ball:'The ball of the foot touches the floor.',heel:'The heel touches the floor.'},cross:{front:'The foot crosses in front.',back:'The foot crosses behind.'},
    pin:{low:'Slightly lower (pin).',mid:'Intermediate position (pin).',high:'Slightly higher (pin).'},flex:['','Slightly bent.','Bent.','Very bent.'],
    dir:{rdForward:'forward',lgForward:'forward',rdBack:'backward',lgBack:'backward',rdSide:'to the right',lgSide:'to the left',rdDiagF:'diagonally forward left',lgDiagF:'diagonally forward right',rdDiagB:'diagonally back left',lgDiagB:'diagonally back right'}}};
-function explainSign(ev){let lg='fr';try{lg=(localStorage.getItem('choreo.lang')||'fr').slice(0,2)}catch(e){}const X=EXPL[lg]||EXPL.fr,sd=eventSide(ev),f=X[sd],k=ev.key,col=ev.col||0,out=[];
+function explainSign(ev){let lg='fr';try{lg=(new URLSearchParams(location.search).get('lang')||localStorage.getItem('choreo.lang')||'fr').slice(0,2)}catch(e){}const X=EXPL[lg]||EXPL.fr,sd=eventSide(ev),f=X[sd],k=ev.key,col=ev.col||0,out=[];
   const d=Math.round(Math.abs(timeFromY(ev.bottom-ev.h)-timeFromY(ev.bottom))*4)/4;
   if(k.startsWith('turn'))out.push(X.turn(X.tr[k==='turnR'?'R':'L'],X.q[ev.turn]||X.q[0.5],f));
   else if(col===0&&(k==='place'||X.dir[k])){out.push(k==='place'?X.supPlace(f):X.sup(f,X.dir[k]));out.push(X.lvS[ev.level||'mid'])}
