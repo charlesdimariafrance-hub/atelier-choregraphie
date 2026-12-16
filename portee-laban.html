@@ -1920,13 +1920,22 @@ function musicNowT(){
   return musicClock.T0+(performance.now()-musicClock.t0)/1000*music.bpm/60*speedNow();
 }
 /* Métronome (Web Audio) : temps fort au début de chaque mesure */
-/* Bruit de pas quand le pied se pose : doux pour un petit appui, plus marqué pour un appui long ou bas. */
-const STEPSND={on:(()=>{try{return localStorage.getItem('cheondanse.laban.pas')!=='0'}catch(e){return true}})()};
-function stepSound(ev){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const d=Math.abs(timeFromY(ev.bottom-ev.h)-timeFromY(ev.bottom));
-  const vol=clamp(0.08+d*0.22+(ev.level==='low'?0.08:0),0.06,0.45),t=actx.currentTime,len=0.09,n=Math.floor(actx.sampleRate*len),buf=actx.createBuffer(1,n,actx.sampleRate),a=buf.getChannelData(0);
-  for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
-  const src=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();src.buffer=buf;f.type='lowpass';f.frequency.value=ev.side==='L'?700:820;
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+len);src.connect(f);f.connect(g);g.connect(actx.destination);src.start(t)}catch(e){}}
+/* Bruitages (enregistrements Kenney « Impact Sounds », CC0) : pas sur parquet, réception de saut, frottement de tour.
+   Volume réglable ; un petit appui sonne plus doux qu'un appui long ou plié. */
+const STEPSND={vol:(()=>{try{const v=parseFloat(localStorage.getItem('cheondanse.laban.vol'));return Number.isFinite(v)?v:0.7}catch(e){return 0.7}})(),buf:{},loading:null};
+STEPSND.on=true;
+function loadStepSounds(){if(STEPSND.loading)return STEPSND.loading;actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const L={pas:[1,2,3,4,5],saut:[1,2,3],tour:[1,2,3]};
+  return STEPSND.loading=Promise.all(Object.entries(L).flatMap(([k,ns])=>ns.map(n=>fetch(`sons/pas/${k}${n}.mp3`).then(r=>r.arrayBuffer()).then(a=>actx.decodeAudioData(a)).then(b=>{(STEPSND.buf[k]=STEPSND.buf[k]||[]).push(b)}).catch(()=>{}))))}
+function playSnd(kind,vol,pan){try{if(!STEPSND.vol)return;loadStepSounds();if(actx.state==='suspended')actx.resume();const L=STEPSND.buf[kind];if(!L||!L.length)return;
+  const src=actx.createBufferSource(),g=actx.createGain();src.buffer=L[Math.floor(Math.random()*L.length)];src.playbackRate.value=0.94+Math.random()*0.12;
+  g.gain.value=clamp(vol*STEPSND.vol,0,1.2);let out=g;if(actx.createStereoPanner){const p=actx.createStereoPanner();p.pan.value=pan||0;g.connect(p);out=p}
+  src.connect(g);out.connect(actx.destination);src.start()}catch(e){}}
+function stepSound(ev,kind){const d=Math.abs(timeFromY(ev.bottom-ev.h)-timeFromY(ev.bottom)),pan=ev.side==='L'?-0.25:0.25;
+  if(kind==='saut')return playSnd('saut',0.9,pan);
+  if(String(ev.key).startsWith('turn'))return playSnd('tour',0.6+Math.min(0.4,d*0.3),pan);
+  playSnd('pas',clamp(0.35+d*0.35+(ev.level==='low'?0.15:0),0.3,1),pan)}
+let airSince=null,lastSup=[];
 function tick(strong){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
   o.frequency.value=strong?1568:1046;g.gain.setValueAtTime(strong?.35:.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.08)}catch(_){}}
 function groupStartT(g){return timeFromY(g.bottom)}
@@ -1948,7 +1957,12 @@ function musicLoop(){
   while(playIndex+1<groups.length&&groupStartT(groups[playIndex+1])<=T+1e-6)runNextStep(groups);
   planAnim=null;drawPlan(T);playY=yFromTime(T);
   const act=events.filter(ev=>timeFromY(ev.bottom)<=T+1e-6&&T<timeFromY(ev.bottom-ev.h)-1e-6).map(ev=>ev.id);
-  if(act.join()!==playEventIds.join()){if(goingOn&&STEPSND.on)act.filter(id=>!playEventIds.includes(id)).forEach(id=>{const ev=events.find(e=>e.id===id);if(ev&&(ev.col||0)===0&&!signs[ev.key].special&&!signs[ev.key].glyph)stepSound(ev)});playEventIds=act;playEventId=act[0]||null;drawAll()}
+  const isSup=id=>{const ev=events.find(e=>e.id===id);return ev&&(ev.col||0)===0&&!signs[ev.key].special&&!signs[ev.key].glyph};
+  const supNow=act.filter(isSup);if(!supNow.length){if(airSince==null&&lastSup.length)airSince=T}
+  if(goingOn){const fresh=supNow.filter(id=>!lastSup.includes(id)),landing=airSince!=null&&T-airSince>=0.12;
+    fresh.forEach((id,k)=>{const ev=events.find(e=>e.id===id);stepSound(ev,landing&&k===0?'saut':'pas')})}
+  if(!goingOn)airSince=null;lastSup=supNow;if(supNow.length)airSince=null;
+  if(act.join()!==playEventIds.join()){playEventIds=act;playEventId=act[0]||null;drawAll()}
   moveMusicHead(T);
   const beat=Math.floor(T+1e-6);if(music.clic&&beat!==musicLastBeat&&beat>=1)tick((beat-1)%music.mesure===0);musicLastBeat=beat;
   const tEnd=Math.max(1,...events.map(ev=>timeFromY(ev.bottom-ev.h)));
@@ -2247,20 +2261,54 @@ buildPalette();setActive('place');drawAll();setTimeout(()=>{ if(scoreWrap) score
 const urlQ=new URLSearchParams(location.search);
 const embeddedData=document.getElementById('partitionData');
 const LECTEUR=urlQ.has('lecteur')||!!embeddedData;
+const EXPL={
+ fr:{L:'gauche',R:'droit',Lf:'gauche',Rf:'droite',sup:(f,d)=>`Pas du pied ${f} ${d} : le poids passe sur ce pied.`,supPlace:f=>`Appui sur le pied ${f}, sur place : le poids passe sur ce pied, sans se déplacer.`,
+   ges:(f,d)=>`Geste de la jambe ${f} ${d}, sans prendre le poids.`,gesPlace:f=>`La jambe ${f} revient près de l’autre, sans prendre le poids.`,
+   lvS:{low:'Genou plié : le corps descend.',mid:'Jambe normale, pied à plat.',high:'Sur la demi-pointe : le corps monte.'},lvG:{low:'Vers le bas, près du sol.',mid:'À hauteur de hanche.',high:'Vers le haut.'},
+   dur:d=>`Durée : ${d} temps.`,turn:(dir,q,f)=>`Tour ${dir} : ${q} sur le pied ${f}.`,tr:{R:'à droite',L:'à gauche'},q:{0.25:'¼ de tour',0.5:'½ tour',0.75:'¾ de tour',1:'un tour complet'},
+   hook:{whole:'Le pied touche le sol à plat.',ball:'La demi-pointe touche le sol.',heel:'Le talon touche le sol.'},cross:{front:'Le pied croise devant.',back:'Le pied croise derrière.'},
+   pin:{low:'Un peu plus bas (épingle).',mid:'Position intermédiaire (épingle).',high:'Un peu plus haut (épingle).'},flex:['','Légèrement plié.','Plié.','Très plié.'],
+   dir:{rdForward:'en avant',lgForward:'en avant',rdBack:'en arrière',lgBack:'en arrière',rdSide:'vers la droite',lgSide:'vers la gauche',rdDiagF:'en diagonale avant gauche',lgDiagF:'en diagonale avant droite',rdDiagB:'en diagonale arrière gauche',lgDiagB:'en diagonale arrière droite'}},
+ es:{L:'izquierdo',R:'derecho',Lf:'izquierda',Rf:'derecha',sup:(f,d)=>`Paso del pie ${f} ${d}: el peso pasa a este pie.`,supPlace:f=>`Apoyo en el pie ${f}, en el sitio: el peso pasa a este pie, sin desplazarse.`,
+   ges:(f,d)=>`Gesto de la pierna ${f==='izquierdo'?'izquierda':'derecha'} ${d}, sin tomar el peso.`,gesPlace:f=>`La pierna ${f==='izquierdo'?'izquierda':'derecha'} vuelve junto a la otra, sin tomar el peso.`,
+   lvS:{low:'Rodilla flexionada: el cuerpo baja.',mid:'Pierna normal, pie plano.',high:'En media punta: el cuerpo sube.'},lvG:{low:'Hacia abajo, cerca del suelo.',mid:'A la altura de la cadera.',high:'Hacia arriba.'},
+   dur:d=>`Duración: ${d} tiempo(s).`,turn:(dir,q,f)=>`Giro ${dir}: ${q} sobre el pie ${f}.`,tr:{R:'a la derecha',L:'a la izquierda'},q:{0.25:'¼ de giro',0.5:'½ giro',0.75:'¾ de giro',1:'un giro completo'},
+   hook:{whole:'El pie toca el suelo plano.',ball:'La media punta toca el suelo.',heel:'El talón toca el suelo.'},cross:{front:'El pie cruza por delante.',back:'El pie cruza por detrás.'},
+   pin:{low:'Un poco más bajo (alfiler).',mid:'Posición intermedia (alfiler).',high:'Un poco más alto (alfiler).'},flex:['','Ligeramente flexionado.','Flexionado.','Muy flexionado.'],
+   dir:{rdForward:'hacia adelante',lgForward:'hacia adelante',rdBack:'hacia atrás',lgBack:'hacia atrás',rdSide:'hacia la derecha',lgSide:'hacia la izquierda',rdDiagF:'en diagonal adelante izquierda',lgDiagF:'en diagonal adelante derecha',rdDiagB:'en diagonal atrás izquierda',lgDiagB:'en diagonal atrás derecha'}},
+ en:{L:'left',R:'right',Lf:'left',Rf:'right',sup:(f,d)=>`Step on the ${f} foot ${d}: the weight goes onto this foot.`,supPlace:f=>`Support on the ${f} foot, in place: the weight goes onto this foot without travelling.`,
+   ges:(f,d)=>`${f[0].toUpperCase()+f.slice(1)} leg gesture ${d}, without taking weight.`,gesPlace:f=>`The ${f} leg closes beside the other, without taking weight.`,
+   lvS:{low:'Knee bent: the body lowers.',mid:'Normal leg, flat foot.',high:'On half-toe: the body rises.'},lvG:{low:'Downward, near the floor.',mid:'At hip height.',high:'Upward.'},
+   dur:d=>`Duration: ${d} beat(s).`,turn:(dir,q,f)=>`Turn ${dir}: ${q} on the ${f} foot.`,tr:{R:'to the right',L:'to the left'},q:{0.25:'a quarter turn',0.5:'a half turn',0.75:'three quarters',1:'a full turn'},
+   hook:{whole:'The whole foot touches the floor.',ball:'The ball of the foot touches the floor.',heel:'The heel touches the floor.'},cross:{front:'The foot crosses in front.',back:'The foot crosses behind.'},
+   pin:{low:'Slightly lower (pin).',mid:'Intermediate position (pin).',high:'Slightly higher (pin).'},flex:['','Slightly bent.','Bent.','Very bent.'],
+   dir:{rdForward:'forward',lgForward:'forward',rdBack:'backward',lgBack:'backward',rdSide:'to the right',lgSide:'to the left',rdDiagF:'diagonally forward left',lgDiagF:'diagonally forward right',rdDiagB:'diagonally back left',lgDiagB:'diagonally back right'}}};
+function explainSign(ev){let lg='fr';try{lg=(localStorage.getItem('choreo.lang')||'fr').slice(0,2)}catch(e){}const X=EXPL[lg]||EXPL.fr,sd=eventSide(ev),f=X[sd],k=ev.key,col=ev.col||0,out=[];
+  const d=Math.round(Math.abs(timeFromY(ev.bottom-ev.h)-timeFromY(ev.bottom))*4)/4;
+  if(k.startsWith('turn'))out.push(X.turn(X.tr[k==='turnR'?'R':'L'],X.q[ev.turn]||X.q[0.5],f));
+  else if(col===0&&(k==='place'||X.dir[k])){out.push(k==='place'?X.supPlace(f):X.sup(f,X.dir[k]));out.push(X.lvS[ev.level||'mid'])}
+  else if(col===1&&(k==='place'||X.dir[k])){out.push(k==='place'?X.gesPlace(f):X.ges(f,X.dir[k]));if(k!=='place')out.push(X.lvG[ev.level||'mid'])}
+  else return null;
+  if(ev.cross)out.push(X.cross[ev.cross]);if(ev.hook&&X.hook[ev.hook])out.push(X.hook[ev.hook]);if(ev.pin)out.push(X.pin[String(ev.pin).split(':')[0]]||'');if(ev.flex)out.push(X.flex[ev.flex]||'');
+  if(d>0)out.push(X.dur(String(d).replace('.',lg==='en'?'.':',')));return out.filter(Boolean).join(' ')}
 function lecteurExtras(){
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // bulle : courte explication du signe sous la souris
   const tip=document.createElement('div');tip.id='lecTip';tip.style.cssText='position:fixed;z-index:9998;pointer-events:none;max-width:280px;background:rgba(0,38,84,.92);color:#fff;font:13px/1.35 system-ui,sans-serif;padding:6px 9px;border-radius:6px;display:none';document.body.appendChild(tip);
   scoreWrap.addEventListener('mousemove',e=>{const p=svgPoint(e);const ev=events.find(v=>{const x=xFor(v);return p.x>=x-2&&p.x<=x+v.w+2&&p.y>=v.bottom-v.h-2&&p.y<=v.bottom+2});
-    if(!ev){tip.style.display='none';return}const es=signs[ev.key]&&signs[ev.key].es;tip.innerHTML=esc(playLabel(ev))+(es?`<br><i style="opacity:.8">${esc(es)}</i>`:'');tip.style.display='block';
+    if(!ev){tip.style.display='none';return}const ex=explainSign(ev);tip.innerHTML='<b>'+esc(playLabel(ev))+'</b>'+(ex?'<br>'+esc(ex):'');tip.style.display='block';
     tip.style.left=Math.min(innerWidth-290,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px'});
   scoreWrap.addEventListener('mouseleave',()=>tip.style.display='none');
+  scoreWrap.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0];scoreWrap.dispatchEvent(new MouseEvent('mousemove',{clientX:t.clientX,clientY:t.clientY}));clearTimeout(tip._t);tip._t=setTimeout(()=>tip.style.display='none',3500)},{passive:true});
   // molette : agrandir / réduire la partition (le défilement suit tout seul le trait vert)
   scoreWrap.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
   // bouton bruit de pas
-  const b=document.createElement('button');b.id='stepSndBtn';b.title='Bruit de pas — Español: sonido de pasos';const paint=()=>b.textContent=STEPSND.on?'👣 pas : oui':'👣 pas : non';paint();
-  b.onclick=()=>{STEPSND.on=!STEPSND.on;try{localStorage.setItem('cheondanse.laban.pas',STEPSND.on?'1':'0')}catch(e){}paint()};
-  const bar=document.querySelector('#speedRange')?.parentElement||document.body;bar.appendChild(b);
+  const b=document.createElement('label');b.id='stepSndBtn';b.title='Volume des pas — Español: volumen de los pasos';b.style.cssText='display:inline-flex;align-items:center;gap:6px;font-weight:700';
+  b.innerHTML='<span>👣</span><input type="range" min="0" max="1" step="0.05" style="width:110px" aria-label="Volume des pas">';const r=b.querySelector('input');r.value=STEPSND.vol;
+  r.oninput=()=>{STEPSND.vol=+r.value;try{localStorage.setItem('cheondanse.laban.vol',r.value)}catch(e){}loadStepSounds();playSnd('pas',0.6,0)};
+  const tb=document.querySelector('footer.transport');tb.insertBefore(b,$id('playBox'));
+  const st=document.createElement('style');st.textContent='body.lecteur #stopBtn,body.lecteur #musicBtn,body.lecteur #speedControl{display:none!important}';document.head.appendChild(st);
+  ['pointerdown','touchstart','keydown'].forEach(t=>addEventListener(t,()=>loadStepSounds(),{once:true,capture:true}));
   // piloté par le player (cuaderno) : { che:'sync', t: secondes de musique, playing, rate }
   addEventListener('message',e=>{const d=e.data;if(!d||d.che!=='sync')return;
     if(!PILOT){document.body.classList.add('pilote');try{musicAudio.pause()}catch(_){}}
