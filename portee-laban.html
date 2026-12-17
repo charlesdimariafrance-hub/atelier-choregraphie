@@ -1937,11 +1937,12 @@ function playSnd(kind,vol,pan){try{if(!STEPSND.vol)return;loadStepSounds();if(ac
   g.gain.value=clamp(vol*STEPSND.vol,0,1.2);let out=g;if(actx.createStereoPanner){const p=actx.createStereoPanner();p.pan.value=pan||0;g.connect(p);out=p}
   src.connect(g);out.connect(actx.destination);src.start()}catch(e){}}
 const inFrame=(()=>{try{return parent!==window}catch(e){return true}})();
-function emitSnd(k,v,pan){if(PILOT&&inFrame){try{parent.postMessage({che:'pas',kind:k,vol:v,pan},'*')}catch(e){}return}playSnd(k,v,pan)}
+function emitSnd(k,v,pan,dur){if(PILOT&&inFrame){try{parent.postMessage({che:'pas',kind:k,vol:v,pan,dur:dur||0},'*')}catch(e){}return}playSnd(k,v,pan)}
 function stepSound(ev,kind){const d=Math.abs(timeFromY(ev.bottom-ev.h)-timeFromY(ev.bottom)),pan=ev.side==='L'?-0.25:0.25;
-  if(kind==='saut')return emitSnd('saut',1,pan);
-  if(String(ev.key).startsWith('turn'))return emitSnd('tour',0.75+Math.min(0.25,d*0.2),pan);
-  emitSnd('pas',clamp(0.55+d*0.3+(ev.level==='low'?0.1:0),0.5,1),pan)}
+  const ds=d*60/((music&&music.bpm)||100)/((PILOT&&PILOT.rate)||1);
+  if(kind==='saut')return emitSnd('saut',1,pan,ds);
+  if(String(ev.key).startsWith('turn'))return emitSnd('tour',0.75+Math.min(0.25,d*0.2),pan,ds);
+  emitSnd('pas',clamp(0.55+d*0.3+(ev.level==='low'?0.1:0),0.5,1),pan,ds)}
 /* Texte court du signe en cours (cases d'explication de la page de comparaison) */
 const SHORT={fr:{place:'sur place',air:'en l’air',turn:(r,q)=>`tour ${q} ${r}`,R:'à droite',L:'à gauche',q:{0.25:'¼',0.5:'½',0.75:'¾',1:'complet'},
   sup:{L:'Appui gauche',R:'Appui droit'},leg:{L:'Jambe gauche',R:'Jambe droite'},close:'se ferme',lift:'se lève',torso:'Tronc',arm:{L:'Bras gauche',R:'Bras droit'},head:'Tête',
