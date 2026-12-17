@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Branles en notation Laban — Che, on danse !</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#002654;--wine:#8e1b2b;--blue:#2e6fb7;--paper:#fbf8f1;--line:#d9d2c3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--paper);color:var(--navy);font:14px/1.35 'Work Sans',system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit}
+/* cases d'explication */
+.boxes{padding:8px 10px 4px;display:grid;gap:6px}
+.row1{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:33.4%;margin:0 auto}
+.bx{border:1px solid var(--line);border-radius:14px;padding:5px 9px;min-height:50px;background:#fff;transition:background .35s,color .35s,border-color .35s}
+.bx b{display:block;font-size:10.5px;font-weight:700;letter-spacing:.02em;opacity:.7}
+.bx span{display:block;font-size:13px;line-height:1.2;animation:none}
+.bx.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.bx.on b{opacity:.85}
+.bx.on span{animation:inn .35s ease}
+.bx.air{background:#e8f3ec;border-color:#2e9e5b;color:#1d6b3d}
+@keyframes inn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* scène : la danse choisie au centre, les autres en miniatures à droite */
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;padding:4px 10px;min-height:0}
+.big{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;min-height:0}
+.minis{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0}
+.card{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.card iframe,.big iframe{border:0;display:block;background:transparent}
+.big iframe{width:100%;height:100%}
+.minis .card{height:190px;flex:none}
+.minis .card iframe{width:300%;height:300%;transform:scale(.3333);transform-origin:0 0;pointer-events:none}
+.card .nm,.big .nm{position:absolute;left:0;right:0;bottom:0;background:rgba(0,38,84,.85);color:#fff;font-size:11px;font-weight:600;padding:3px 6px;line-height:1.2}
+.big .nm{top:0;bottom:auto;right:auto;border-bottom-right-radius:8px;font-size:12px}
+.card .hit{position:absolute;inset:0;background:transparent;border:0;cursor:pointer}
+.card:hover{border-color:var(--blue)}
+body.all .stage{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+body.all .minis{display:contents}
+body.all .minis .card{height:auto;min-height:0}
+body.all .minis .card iframe{width:100%;height:100%;transform:none;pointer-events:auto}
+body.all .minis .card .hit{inset:0 0 auto 0;height:22px;bottom:auto}
+body.all .card .nm{top:0;bottom:auto}
+/* commandes */
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:6px 10px 8px;border-top:1px solid var(--line);background:#fff}
+.ctl button{min-height:38px;min-width:42px;border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:8px;font-weight:700;cursor:pointer;padding:0 10px}
+.ctl button.play{background:var(--wine);border-color:var(--wine);color:#fff}
+.ctl button:focus-visible,.card .hit:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ctl label{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.ctl input[type=range]{width:110px;accent-color:var(--wine)}
+.ctl .t{font-variant-numeric:tabular-nums;color:#555}
+.ctl .lang{margin-left:auto;display:flex;gap:4px}
+.ctl .lang button{min-width:34px;min-height:30px;font-size:12px}
+.ctl .lang button.on{background:var(--navy);color:#fff}
+@media(max-width:700px){.row1{grid-template-columns:repeat(3,minmax(0,1fr))}.row2{width:66%}.stage{grid-template-columns:minmax(0,1fr) 96px}.minis .card{height:130px}.minis .card iframe{width:400%;height:400%;transform:scale(.25)}}
+</style></head><body>
+<section class="boxes" aria-live="polite">
+  <div class="row1">
+    <div class="bx" id="b-armL"><b>Bras gauche</b><span>—</span></div>
+    <div class="bx" id="b-legL"><b>Jambe gauche</b><span>—</span></div>
+    <div class="bx" id="b-supL"><b>Appui gauche</b><span>—</span></div>
+    <div class="bx" id="b-supR"><b>Appui droit</b><span>—</span></div>
+    <div class="bx" id="b-legR"><b>Jambe droite</b><span>—</span></div>
+    <div class="bx" id="b-armR"><b>Bras droit</b><span>—</span></div>
+  </div>
+  <div class="row2">
+    <div class="bx" id="b-torso"><b>Tronc</b><span>—</span></div>
+    <div class="bx" id="b-head"><b>Tête</b><span>—</span></div>
+  </div>
+</section>
+<main class="stage" id="stage"><div class="big" id="big"></div><div class="minis" id="minis"></div></main>
+<footer class="ctl">
+  <button class="play" id="play" title="Lecture / pause (Espace)">▶</button>
+  <button id="restart" title="Revenir au début">⟲</button>
+  <span class="t" id="t">0:00</span>
+  <label title="Vitesse"><span id="lSpeed">Vitesse</span><input type="range" id="speed" min="0.5" max="1.5" step="0.05" value="1"><span id="speedV">100 %</span></label>
+  <label title="Volume des pas"><span>👣</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
+  <button id="all" title="Voir toutes les danses côte à côte">Tout voir</button>
+  <div class="lang"><button data-l="fr">FR</button><button data-l="es">ES</button><button data-l="en">EN</button></div>
+</footer>
+<script>
+{
+const q=new URLSearchParams(location.search);
+const DEF=[['7d2ae31c-c135-49b5-974b-594b22a4aa6a','Branle double','Branle doble','Double branle'],['f064bdb3-c5d0-49fa-bcfb-744dc58bd6c5','Branle simple','Branle simple','Single branle'],
+  ['8b1ef20a-b298-4bd6-85ee-edb2e04e48aa','Branle du Haut-Barrois','Branle del Haut-Barrois','Haut-Barrois branle'],['888d0ab1-2f1b-4012-a444-8c62667a3955','Branle gai','Branle gai','Gay branle'],
+  ['45d2f2a1-1cdc-4425-9eef-a51d0d73ca88','Ornements (4)','Ornamentos (4)','Ornaments (4)']];
+let lang=(q.get('lang')||(()=>{try{return localStorage.getItem('choreo.lang')}catch(e){return null}})()||'fr').slice(0,2);if(!['fr','es','en'].includes(lang))lang='fr';
+const ids=(q.get('d')||'').split(',').map(x=>x.trim()).filter(Boolean);
+const LIST=ids.length?ids.map(id=>DEF.find(d=>d[0]===id)||[id,'Danse','Danza','Dance']):DEF;
+let sel=Math.max(0,LIST.findIndex(d=>d[0]===q.get('sel')));
+const name=d=>d[{fr:1,es:2,en:3}[lang]];
+const T={fr:{armL:'Bras gauche',legL:'Jambe gauche',supL:'Appui gauche',supR:'Appui droit',legR:'Jambe droite',armR:'Bras droit',torso:'Tronc',head:'Tête',speed:'Vitesse',all:'Tout voir',one:'Une danse',air:'en l’air'},
+  es:{armL:'Brazo izquierdo',legL:'Pierna izquierda',supL:'Apoyo izquierdo',supR:'Apoyo derecho',legR:'Pierna derecha',armR:'Brazo derecho',torso:'Tronco',head:'Cabeza',speed:'Velocidad',all:'Ver todo',one:'Una danza',air:'en el aire'},
+  en:{armL:'Left arm',legL:'Left leg',supL:'Left support',supR:'Right support',legR:'Right leg',armR:'Right arm',torso:'Torso',head:'Head',speed:'Speed',all:'See all',one:'One dance',air:'in the air'}};
+const $=id=>document.getElementById(id),BOX=['armL','legL','supL','supR','legR','armR','torso','head'];
+const cards=LIST.map((d,i)=>{const c=document.createElement('div');c.className='card';const f=document.createElement('iframe');f.title=name(d);f.setAttribute('allow','autoplay');
+  f.src=`portee-laban.html?lecteur=1&armoire=c:${encodeURIComponent(d[0])}&lang=${lang}`;const nm=document.createElement('div');nm.className='nm';nm.textContent=name(d);
+  const hit=document.createElement('button');hit.className='hit';hit.setAttribute('aria-label',name(d));hit.onclick=()=>choose(i);c.append(f,nm,hit);return {c,f,nm,end:null}});
+function layout(){const big=$('big'),mn=$('minis');document.body.style.setProperty('--n',LIST.length);
+  if(document.body.classList.contains('all')){big.hidden=true;cards.forEach((k,i)=>{k.c.style.outline=i===sel?'2px solid var(--blue)':'';mn.append(k.c)})}
+  else{big.hidden=false;cards.forEach((k,i)=>{k.c.style.outline='';if(i===sel){if(k.c.parentNode!==big)big.append(k.c)}else if(k.c.parentNode!==mn)mn.append(k.c)})}
+  cards.forEach((k,i)=>{k.c.className=(i===sel&&!document.body.classList.contains('all'))?'':'card';if(i===sel&&!document.body.classList.contains('all'))k.c.style.cssText='position:absolute;inset:0'; else k.c.style.position=''})}
+function choose(i){sel=i;layout();clearBoxes();send(true)}
+/* horloge propre (pas de synchronisation avec un autre lecteur) */
+let playing=false,base=0,at=performance.now(),rate=1,timer=0;
+const now=()=>base+(playing?(performance.now()-at)/1000*rate:0);
+function send(force){const t=now(),msg={che:'sync',t,playing,rate};cards.forEach(k=>{try{k.f.contentWindow.postMessage(msg,'*')}catch(e){}});
+  const m=Math.floor(t/60),s=Math.floor(t%60);$('t').textContent=`${m}:${String(s).padStart(2,'0')}`}
+function tickLoop(){const e=cards[sel].end;if(playing&&e&&now()>e+0.4){base=0;at=performance.now();clearBoxes()}send()}
+setInterval(tickLoop,200);
+function setPlay(p){base=now();at=performance.now();playing=p;$('play').textContent=p?'❚❚':'▶';if(p)unlock();send(true)}
+$('play').onclick=()=>setPlay(!playing);
+$('restart').onclick=()=>{base=0;at=performance.now();clearBoxes();send(true)};
+$('speed').oninput=e=>{base=now();at=performance.now();rate=+e.target.value;$('speedV').textContent=Math.round(rate*100)+' %';send(true)};
+addEventListener('keydown',e=>{if(e.key===' '&&e.target.tagName!=='INPUT'){e.preventDefault();setPlay(!playing)}});
+$('all').onclick=()=>{document.body.classList.toggle('all');$('all').textContent=document.body.classList.contains('all')?T[lang].one:T[lang].all;layout()};
+/* bruitages : joués ici, seulement pour la danse choisie */
+let ac=null;const BUF={};
+function unlock(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const L={pas:5,saut:3,tour:3};
+  for(const k in L)for(let n=1;n<=L[k];n++)fetch(`sons/pas/${k}${n}.mp3?v=2`).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>(BUF[k]=BUF[k]||[]).push(b)).catch(()=>{})}
+  if(ac.state==='suspended')ac.resume()}
+function snd(k,v,pan){const vol=+$('vol').value;if(!ac||!vol||!BUF[k]||!BUF[k].length)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=BUF[k][Math.floor(Math.random()*BUF[k].length)];
+  s.playbackRate.value=0.96+Math.random()*0.08;g.gain.value=Math.min(1.6,v*vol*1.4);let o=g;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan||0;g.connect(p);o=p}s.connect(g);o.connect(ac.destination);s.start();
+  if(k==='saut'){const s2=ac.createBufferSource(),g2=ac.createGain();s2.buffer=BUF.saut[Math.floor(Math.random()*BUF.saut.length)];g2.gain.value=g.gain.value*0.8;s2.connect(g2);g2.connect(ac.destination);s2.start(ac.currentTime+0.045)}}
+$('vol').oninput=()=>{unlock();try{localStorage.setItem('cheondanse.comparer.vol',$('vol').value)}catch(e){}snd('pas',0.8,0)};
+try{const v=localStorage.getItem('cheondanse.comparer.vol');if(v!=null)$('vol').value=v}catch(e){}
+/* cases d'explication */
+function clearBoxes(){BOX.forEach(b=>{const e=$('b-'+b);e.className='bx';e.querySelector('span').textContent='—'})}
+function setBoxes(items,air){const seen={};items.forEach(it=>{if(!$('b-'+it.box))return;seen[it.box]=(seen[it.box]?seen[it.box]+' · ':'')+it.txt});
+  BOX.forEach(b=>{const e=$('b-'+b),sp=e.querySelector('span');let txt=seen[b]||'',cls='bx'+(txt?' on':'');
+    if(!txt&&air&&(b==='supL'||b==='supR')){txt=T[lang].air;cls='bx air'}if(sp.textContent!==(txt||'—')){sp.textContent=txt||'—';e.className=cls}})}
+addEventListener('message',e=>{const d=e.data;if(!d||!d.che)return;const i=cards.findIndex(k=>k.f.contentWindow===e.source);if(i<0)return;
+  if(d.che==='info')cards[i].end=d.endSec;
+  if(d.che==='pret')send(true);
+  if(i!==sel)return;
+  if(d.che==='pas')snd(d.kind,d.vol||0.8,d.pan||0);
+  if(d.che==='etat')setBoxes(d.items||[],!!d.air)});
+/* langue */
+function texts(){document.documentElement.lang=lang;BOX.forEach(b=>$('b-'+b).querySelector('b').textContent=T[lang][b]);$('lSpeed').textContent=T[lang].speed;
+  $('all').textContent=document.body.classList.contains('all')?T[lang].one:T[lang].all;document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
+  cards.forEach((k,i)=>{k.nm.textContent=name(LIST[i]);k.f.title=name(LIST[i])})}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{if(b.dataset.l===lang)return;lang=b.dataset.l;try{localStorage.setItem('choreo.lang',lang)}catch(e){}
+  texts();cards.forEach((k,i)=>{k.end=null;k.f.src=`portee-laban.html?lecteur=1&armoire=c:${encodeURIComponent(LIST[i][0])}&lang=${lang}`})});
+texts();layout();
+}
+</script>
+</body></html>

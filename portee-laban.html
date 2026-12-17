@@ -205,7 +205,7 @@ body.lecteur #selBtn{display:none!important}
 /* piloté par le player : seulement la partition, le trait vert, le plan et le volume des pas */
 body.pilote header.bar,body.pilote #trainPop,body.pilote .legendPop,body.pilote #playBtn,body.pilote #pauseBtn,body.pilote #stopBtn,
 body.pilote #playBox,body.pilote #status,body.pilote #selectHint,body.pilote #lecteurLegend,body.pilote #lecteurTrain{display:none!important}
-body.pilote footer.transport{justify-content:flex-end;min-height:0;padding:4px 10px}
+body.pilote #stepSndBtn{display:none!important}body.pilote footer.transport{display:none!important;justify-content:flex-end;min-height:0;padding:4px 10px}
 /* Entraînement */
 .trainPop{position:absolute;z-index:62;inset:10px;display:none;flex-direction:column;background:var(--white);border:1px solid var(--cd-navy);border-radius:2px;box-shadow:var(--shadow);overflow:hidden}
 .trainPop.open{display:flex}
@@ -1936,10 +1936,31 @@ function playSnd(kind,vol,pan){try{if(!STEPSND.vol)return;loadStepSounds();if(ac
   const src=actx.createBufferSource(),g=actx.createGain();src.buffer=L[Math.floor(Math.random()*L.length)];src.playbackRate.value=0.94+Math.random()*0.12;
   g.gain.value=clamp(vol*STEPSND.vol,0,1.2);let out=g;if(actx.createStereoPanner){const p=actx.createStereoPanner();p.pan.value=pan||0;g.connect(p);out=p}
   src.connect(g);out.connect(actx.destination);src.start()}catch(e){}}
+const inFrame=(()=>{try{return parent!==window}catch(e){return true}})();
+function emitSnd(k,v,pan){if(PILOT&&inFrame){try{parent.postMessage({che:'pas',kind:k,vol:v,pan},'*')}catch(e){}return}playSnd(k,v,pan)}
 function stepSound(ev,kind){const d=Math.abs(timeFromY(ev.bottom-ev.h)-timeFromY(ev.bottom)),pan=ev.side==='L'?-0.25:0.25;
-  if(kind==='saut')return playSnd('saut',0.9,pan);
-  if(String(ev.key).startsWith('turn'))return playSnd('tour',0.6+Math.min(0.4,d*0.3),pan);
-  playSnd('pas',clamp(0.35+d*0.35+(ev.level==='low'?0.15:0),0.3,1),pan)}
+  if(kind==='saut')return emitSnd('saut',1,pan);
+  if(String(ev.key).startsWith('turn'))return emitSnd('tour',0.75+Math.min(0.25,d*0.2),pan);
+  emitSnd('pas',clamp(0.55+d*0.3+(ev.level==='low'?0.1:0),0.5,1),pan)}
+/* Texte court du signe en cours (cases d'explication de la page de comparaison) */
+const SHORT={fr:{place:'sur place',air:'en l’air',turn:(r,q)=>`tour ${q} ${r}`,R:'à droite',L:'à gauche',q:{0.25:'¼',0.5:'½',0.75:'¾',1:'complet'},
+  sup:{L:'Appui gauche',R:'Appui droit'},leg:{L:'Jambe gauche',R:'Jambe droite'},close:'se ferme',lift:'se lève',torso:'Tronc',arm:{L:'Bras gauche',R:'Bras droit'},head:'Tête',
+  lvS:{low:'plié',mid:'',high:'sur demi-pointe'},lvG:{low:'bas',mid:'à mi-hauteur',high:'haut'},cross:{front:'croisé devant',back:'croisé derrière'}},
+ es:{place:'en el sitio',air:'en el aire',turn:(r,q)=>`giro ${q} ${r}`,R:'a la derecha',L:'a la izquierda',q:{0.25:'¼',0.5:'½',0.75:'¾',1:'completo'},
+  sup:{L:'Apoyo izquierdo',R:'Apoyo derecho'},leg:{L:'Pierna izquierda',R:'Pierna derecha'},close:'se cierra',lift:'se levanta',torso:'Tronco',arm:{L:'Brazo izquierdo',R:'Brazo derecho'},head:'Cabeza',
+  lvS:{low:'flexionado',mid:'',high:'en media punta'},lvG:{low:'baja',mid:'a media altura',high:'alta'},cross:{front:'cruzado delante',back:'cruzado detrás'}},
+ en:{place:'in place',air:'in the air',turn:(r,q)=>`${q} turn ${r}`,R:'to the right',L:'to the left',q:{0.25:'¼',0.5:'½',0.75:'¾',1:'full'},
+  sup:{L:'Left support',R:'Right support'},leg:{L:'Left leg',R:'Right leg'},close:'closes',lift:'lifts',torso:'Torso',arm:{L:'Left arm',R:'Right arm'},head:'Head',
+  lvS:{low:'bent',mid:'',high:'on half-toe'},lvG:{low:'low',mid:'mid height',high:'high'},cross:{front:'crossed in front',back:'crossed behind'}}};
+function shortSign(ev){let lg='fr';try{lg=(new URLSearchParams(location.search).get('lang')||localStorage.getItem('choreo.lang')||'fr').slice(0,2)}catch(e){}
+  const X=SHORT[lg]||SHORT.fr,E=EXPL[lg]||EXPL.fr,sd=eventSide(ev),k=ev.key,col=ev.col||0,dir=k==='place'?X.place:(E.dir[k]||'');
+  if(k.startsWith('turn'))return {box:'sup'+sd,title:X.sup[sd],txt:X.turn(X[k==='turnR'?'R':'L'],X.q[ev.turn]||'½')};
+  if(col===0)return {box:'sup'+sd,title:X.sup[sd],txt:[dir,X.lvS[ev.level||'mid'],ev.cross?X.cross[ev.cross]:''].filter(Boolean).join(' · ')};
+  if(col===1)return {box:'leg'+sd,title:X.leg[sd],txt:k==='place'?X.close:[X.lift,dir,X.lvG[ev.level||'mid']].filter(Boolean).join(' · ')};
+  if(col===2)return {box:'torso',title:X.torso,txt:playLabel(ev)};
+  if(col===3)return {box:'arm'+sd,title:X.arm[sd],txt:playLabel(ev)};
+  return {box:'head',title:X.head,txt:playLabel(ev)}}
+function postEtat(act,air){if(!(PILOT&&inFrame))return;try{parent.postMessage({che:'etat',air,items:act.map(id=>events.find(e=>e.id===id)).filter(Boolean).filter(ev=>!signs[ev.key].special&&!signs[ev.key].glyph).map(shortSign)},'*')}catch(e){}}
 let airSince=null,lastSup=[];
 function tick(strong){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
   o.frequency.value=strong?1568:1046;g.gain.setValueAtTime(strong?.35:.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.08)}catch(_){}}
@@ -1967,7 +1988,7 @@ function musicLoop(){
   if(goingOn){const fresh=supNow.filter(id=>!lastSup.includes(id)),landing=airSince!=null&&T-airSince>=0.12;
     fresh.forEach((id,k)=>{const ev=events.find(e=>e.id===id);stepSound(ev,landing&&k===0?'saut':'pas')})}
   if(!goingOn)airSince=null;lastSup=supNow;if(supNow.length)airSince=null;
-  if(act.join()!==playEventIds.join()){playEventIds=act;playEventId=act[0]||null;drawAll()}
+  if(act.join()!==playEventIds.join()||(!supNow.length)!==window._lastAir){window._lastAir=!supNow.length;postEtat(act,!supNow.length&&airSince!=null);if(act.join()!==playEventIds.join()){playEventIds=act;playEventId=act[0]||null;drawAll()}}
   moveMusicHead(T);
   const beat=Math.floor(T+1e-6);if(music.clic&&beat!==musicLastBeat&&beat>=1)tick((beat-1)%music.mesure===0);musicLastBeat=beat;
   const tEnd=Math.max(1,...events.map(ev=>timeFromY(ev.bottom-ev.h)));
@@ -2331,6 +2352,7 @@ function lecteurExtras(){
   addEventListener('message',e=>{const d=e.data;if(!d||d.che!=='sync')return;
     if(!PILOT){document.body.classList.add('pilote');try{musicAudio.pause()}catch(_){}document.querySelectorAll('#trainPop,.legendPop').forEach(x=>{x.hidden=true;x.classList.remove('open')});setTimeout(drawAll,50)}
     PILOT={t:Math.max(0,+d.t||0),playing:!!d.playing,rate:+d.rate>0?+d.rate:1,at:performance.now()};
+    if(!window._infoSent&&events.length&&inFrame){window._infoSent=true;const tEnd=Math.max(...events.map(e=>timeFromY(e.bottom-e.h)));let a=0,b=3600;for(let i=0;i<40;i++){const m=(a+b)/2;if(tOfSec(m)<tEnd)a=m;else b=m}try{parent.postMessage({che:'info',endSec:b,tEnd},'*')}catch(_){}}
     if(!musicRAF){musicGroups=orderedTimeGroups();playIndex=-1;loopLastT=null;playPaused=false;playTimer=-1;musicRAF=setInterval(musicLoop,16)}});
   const toParent=m=>{try{parent!==window&&parent.postMessage(m,'*')}catch(_){}};
   const pb=$id('playBtn'),ps=$id('pauseBtn');
