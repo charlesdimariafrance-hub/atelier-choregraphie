@@ -205,7 +205,7 @@ body.lecteur #selBtn{display:none!important}
 /* piloté par le player : seulement la partition, le trait vert, le plan et le volume des pas */
 body.pilote header.bar,body.pilote #trainPop,body.pilote .legendPop,body.pilote #playBtn,body.pilote #pauseBtn,body.pilote #stopBtn,
 body.pilote #playBox,body.pilote #status,body.pilote #selectHint,body.pilote #lecteurLegend,body.pilote #lecteurTrain{display:none!important}
-body.pilote #stepSndBtn{display:none!important}body.pilote footer.transport{display:none!important;justify-content:flex-end;min-height:0;padding:4px 10px}
+body.pilote #stepSndBtn{display:none!important}body.pilote .scoreWrap{scrollbar-width:none}body.pilote .scoreWrap::-webkit-scrollbar{display:none}body.pilote main,body.pilote .app{padding:0!important;margin:0!important}body.pilote footer.transport{display:none!important;justify-content:flex-end;min-height:0;padding:4px 10px}
 /* Entraînement */
 .trainPop{position:absolute;z-index:62;inset:10px;display:none;flex-direction:column;background:var(--white);border:1px solid var(--cd-navy);border-radius:2px;box-shadow:var(--shadow);overflow:hidden}
 .trainPop.open{display:flex}
@@ -1963,7 +1963,8 @@ function shortSign(ev){let lg='fr';try{lg=(new URLSearchParams(location.search).
 function fitDance(){try{const tA=Math.min(...events.map(e=>timeFromY(e.bottom)))-0.4,tB=Math.max(...events.map(e=>timeFromY(e.bottom-e.h)))+0.6,r=scoreWrap.getBoundingClientRect();
   const span=Math.abs(yFromTime(tB)-yFromTime(tA))*score.getScreenCTM().d;if(span>0){setZoom(Math.max(0.3,Math.min(3,zoom*(r.height*0.78)/span)))}
   const center=()=>{const P=score.createSVGPoint();P.x=0;P.y=(yFromTime(tA)+yFromTime(tB))/2;const q=P.matrixTransform(score.getScreenCTM());scoreWrap.scrollTop+=q.y-(r.top+r.height/2)};
-  requestAnimationFrame(()=>{center();requestAnimationFrame(center)});window.FIT=true}catch(e){}}
+  const cx=()=>{const P=score.createSVGPoint();P.x=layout.axes[0];P.y=0;const q=P.matrixTransform(score.getScreenCTM());scoreWrap.scrollLeft+=q.x-(r.left+r.width/2)};
+  requestAnimationFrame(()=>{center();cx();requestAnimationFrame(()=>{center();cx()})});window.FIT=true}catch(e){}}
 /* Lignes de texte courtes : Appui · Autre pied · Bras gauche · Bras droit · Tête · Tronc */
 const ETW={fr:{G:'Gauche',D:'Droite',saut:'Saut',both:'Gauche · Droite',dir:{place:'',fwd:'devant',back:'derrière',side:'sur le côté',diagF:'devant ¾',diagB:'derrière ¾'},close:'fermé',
    sup:{low:'plié',mid:'',high:'demi-pointe'},gest:{low:'bas',mid:'à mi-hauteur',high:'haut'},pinS:{low:'⅓ bas',mid:'',high:'⅓ haut'},pinG:{low:'un peu plus bas',mid:'',high:'très haut'},
@@ -2361,8 +2362,9 @@ function lecteurExtras(){
     scoreWrap.classList.add('grabbing');try{scoreWrap.setPointerCapture(e.pointerId)}catch(_){}},true);
   window.addEventListener('pointermove',e=>{if(!g||!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});window.MANUAL_UNTIL=performance.now()+2500;
     const v=[...P.values()];if(g.t==='pinch'&&v.length>=2){const m=mid(v[0],v[1]);setZoom(g.z0*dist(v[0],v[1])/Math.max(10,g.d0),m.x,m.y);scoreWrap.scrollLeft-=m.x-g.last.x;scoreWrap.scrollTop-=m.y-g.last.y;g.last=m}
-    else if(g.t==='pan'){scoreWrap.scrollLeft-=e.clientX-g.last.x;scoreWrap.scrollTop-=e.clientY-g.last.y;g.last={x:e.clientX,y:e.clientY}}},true);
-  const upP=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);const v=[...P.values()];g=v.length===1?{t:'pan',last:v[0]}:v.length?g:null;if(!g)scoreWrap.classList.remove('grabbing')};
+    else if(g.t==='pan'){const dx=e.clientX-g.last.x;g.moved=(g.moved||0)+Math.abs(dx)+Math.abs(e.clientY-g.last.y);if(PILOT&&inFrame){try{parent.postMessage({che:'panx',dx},'*')}catch(_){}}else scoreWrap.scrollLeft-=dx;scoreWrap.scrollTop-=e.clientY-g.last.y;g.last={x:e.clientX,y:e.clientY}}},true);
+  const upP=e=>{if(!P.has(e.pointerId))return;if(g&&g.t==='pan'&&(g.moved||0)<6&&PILOT&&inFrame&&P.size===1){const T=timeFromY(svgPoint(e).y);let a=0,b=3600;for(let i=0;i<40;i++){const m=(a+b)/2;if(tOfSec(m)<T)a=m;else b=m}try{parent.postMessage({che:'seek',sec:Math.max(0,b)},'*')}catch(_){}}
+    if(g&&g.t==='pan'&&PILOT&&inFrame){try{parent.postMessage({che:'panend'},'*')}catch(_){}}P.delete(e.pointerId);const v=[...P.values()];g=v.length===1?{t:'pan',last:v[0]}:v.length?g:null;if(!g)scoreWrap.classList.remove('grabbing')};
   window.addEventListener('pointerup',upP,true);window.addEventListener('pointercancel',upP,true);
   // bouton bruit de pas
   const b=document.createElement('label');b.id='stepSndBtn';b.title='Volume des pas — Español: volumen de los pasos';b.style.cssText='display:inline-flex;align-items:center;gap:6px;font-weight:700';
