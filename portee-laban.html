@@ -199,7 +199,7 @@ body.lecteur #newBtn,body.lecteur #loadBtn,body.lecteur #saveBtn,body.lecteur #s
 body.lecteur #helpBtn,body.lecteur #delBtn,body.lecteur #musicBtn,body.lecteur .palettePop,body.lecteur .signPop,body.lecteur .ddMenu,body.lecteur .musicPop,
 body.lecteur .planCtl button,body.lecteur .lgNote{display:none!important}
 body.lecteur .brand span{background:var(--cd-wine);color:#fff}
-body.lecteur .scoreWrap{touch-action:pan-x pan-y}
+body.lecteur .scoreWrap{touch-action:none;cursor:grab}body.lecteur .scoreWrap.grabbing{cursor:grabbing}
 body.lecteur #score,body.lecteur .signGroup{cursor:default!important}
 body.lecteur #selBtn{display:none!important}
 /* piloté par le player : seulement la partition, le trait vert, le plan et le volume des pas */
@@ -1952,7 +1952,7 @@ function moveMusicHead(T){
   score.querySelectorAll('text.playHead').forEach(t=>{t.setAttribute('y',y-6);t.textContent=barBeatText(T)});
   if(timeCountBox)timeCountBox.innerHTML='<span>Temps :</span> '+barBeatText(T);
   const r=scoreWrap.getBoundingClientRect(),P=score.createSVGPoint();P.x=0;P.y=y;const q=P.matrixTransform(score.getScreenCTM());
-  {const target=r.top+r.height*0.6;if(q.y<target)scoreWrap.scrollTop+=q.y-target;}
+  if(performance.now()>=(window.MANUAL_UNTIL||0)){const target=r.top+r.height*0.6;if(q.y<target)scoreWrap.scrollTop+=q.y-target;}
 }
 let loopLastT=null;
 function musicLoop(){
@@ -2306,7 +2306,20 @@ function lecteurExtras(){
   scoreWrap.addEventListener('mouseleave',()=>tip.style.display='none');
   scoreWrap.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0];scoreWrap.dispatchEvent(new MouseEvent('mousemove',{clientX:t.clientX,clientY:t.clientY}));clearTimeout(tip._t);tip._t=setTimeout(()=>tip.style.display='none',3500)},{passive:true});
   // molette : agrandir / réduire la partition (le défilement suit tout seul le trait vert)
-  scoreWrap.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
+  // molette de souris = agrandir ; deux doigts sur le pavé tactile = déplacer (Ctrl+molette / pincer sur le pavé = zoom, déjà géré)
+  scoreWrap.addEventListener('wheel',e=>{if(e.ctrlKey)return;const pad=e.deltaMode===0&&(Math.abs(e.deltaY)<40||!Number.isInteger(e.deltaY)||e.deltaX!==0);
+    if(pad){window.MANUAL_UNTIL=performance.now()+2500;return}e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
+  // main : tirer l'image pour se déplacer ; deux doigts : pincer pour agrandir ou réduire
+  const P=new Map();let g=null;const inWrap=e=>e.target.closest&&e.target.closest('.scoreWrap');
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+  window.addEventListener('pointerdown',e=>{if(!inWrap(e)||(e.pointerType==='mouse'&&e.button!==0))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const v=[...P.values()];if(v.length>=2)g={t:'pinch',d0:dist(v[0],v[1]),z0:zoom,last:mid(v[0],v[1])};else g={t:'pan',last:{x:e.clientX,y:e.clientY}};
+    scoreWrap.classList.add('grabbing');try{scoreWrap.setPointerCapture(e.pointerId)}catch(_){}},true);
+  window.addEventListener('pointermove',e=>{if(!g||!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});window.MANUAL_UNTIL=performance.now()+2500;
+    const v=[...P.values()];if(g.t==='pinch'&&v.length>=2){const m=mid(v[0],v[1]);setZoom(g.z0*dist(v[0],v[1])/Math.max(10,g.d0),m.x,m.y);scoreWrap.scrollLeft-=m.x-g.last.x;scoreWrap.scrollTop-=m.y-g.last.y;g.last=m}
+    else if(g.t==='pan'){scoreWrap.scrollLeft-=e.clientX-g.last.x;scoreWrap.scrollTop-=e.clientY-g.last.y;g.last={x:e.clientX,y:e.clientY}}},true);
+  const upP=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);const v=[...P.values()];g=v.length===1?{t:'pan',last:v[0]}:v.length?g:null;if(!g)scoreWrap.classList.remove('grabbing')};
+  window.addEventListener('pointerup',upP,true);window.addEventListener('pointercancel',upP,true);
   // bouton bruit de pas
   const b=document.createElement('label');b.id='stepSndBtn';b.title='Volume des pas — Español: volumen de los pasos';b.style.cssText='display:inline-flex;align-items:center;gap:6px;font-weight:700';
   b.innerHTML='<span>👣</span><input type="range" min="0" max="1" step="0.05" style="width:110px" aria-label="Volume des pas">';const r=b.querySelector('input');r.value=STEPSND.vol;
