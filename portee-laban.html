@@ -201,6 +201,11 @@ body.lecteur .planCtl button,body.lecteur .lgNote{display:none!important}
 body.lecteur .brand span{background:var(--cd-wine);color:#fff}
 body.lecteur .scoreWrap{touch-action:pan-x pan-y}
 body.lecteur #score,body.lecteur .signGroup{cursor:default!important}
+body.lecteur #selBtn{display:none!important}
+/* piloté par le player : seulement la partition, le trait vert, le plan et le volume des pas */
+body.pilote header.bar,body.pilote #trainPop,body.pilote .legendPop,body.pilote #playBtn,body.pilote #pauseBtn,body.pilote #stopBtn,
+body.pilote #playBox,body.pilote #status,body.pilote #selectHint,body.pilote #lecteurLegend,body.pilote #lecteurTrain{display:none!important}
+body.pilote footer.transport{justify-content:flex-end;min-height:0;padding:4px 10px}
 /* Entraînement */
 .trainPop{position:absolute;z-index:62;inset:10px;display:none;flex-direction:column;background:var(--white);border:1px solid var(--cd-navy);border-radius:2px;box-shadow:var(--shadow);overflow:hidden}
 .trainPop.open{display:flex}
@@ -2311,7 +2316,7 @@ function lecteurExtras(){
   ['pointerdown','touchstart','keydown'].forEach(t=>addEventListener(t,()=>loadStepSounds(),{once:true,capture:true}));
   // piloté par le player (cuaderno) : { che:'sync', t: secondes de musique, playing, rate }
   addEventListener('message',e=>{const d=e.data;if(!d||d.che!=='sync')return;
-    if(!PILOT){document.body.classList.add('pilote');try{musicAudio.pause()}catch(_){}}
+    if(!PILOT){document.body.classList.add('pilote');try{musicAudio.pause()}catch(_){}document.querySelectorAll('#trainPop,.legendPop').forEach(x=>{x.hidden=true;x.classList.remove('open')});setTimeout(drawAll,50)}
     PILOT={t:Math.max(0,+d.t||0),playing:!!d.playing,rate:+d.rate>0?+d.rate:1,at:performance.now()};
     if(!musicRAF){musicGroups=orderedTimeGroups();playIndex=-1;loopLastT=null;playPaused=false;playTimer=-1;musicRAF=setInterval(musicLoop,16)}});
   const toParent=m=>{try{parent!==window&&parent.postMessage(m,'*')}catch(_){}};
