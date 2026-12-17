@@ -2009,7 +2009,7 @@ function musicLoop(){
   planAnim=null;drawPlan(T);playY=yFromTime(T);
   const act=events.filter(ev=>timeFromY(ev.bottom)<=T+1e-6&&T<timeFromY(ev.bottom-ev.h)-1e-6).map(ev=>ev.id);
   const isSup=id=>{const ev=events.find(e=>e.id===id);return ev&&(ev.col||0)===0&&!signs[ev.key].special&&!signs[ev.key].glyph};
-  const supNow=act.filter(isSup);if(!supNow.length){if(airSince==null&&lastSup.length)airSince=T}
+  const supNow=act.filter(isSup);if(!supNow.length){if(airSince==null&&lastSup.length){airSince=T;if(goingOn){const nx=events.filter(e=>(e.col||0)===0&&!signs[e.key].special&&!signs[e.key].glyph).map(e=>timeFromY(e.bottom)).filter(t=>t>T).sort((a,b)=>a-b)[0];if(nx!=null&&nx-T>=0.12)emitSnd('envol',0.9,0,(nx-T)*60/((music&&music.bpm)||100)/((PILOT&&PILOT.rate)||1))}}}
   if(goingOn){const fresh=supNow.filter(id=>!lastSup.includes(id)),landing=airSince!=null&&T-airSince>=0.12;
     fresh.forEach((id,k)=>{const ev=events.find(e=>e.id===id);stepSound(ev,landing&&k===0?'saut':'pas')})}
   if(!goingOn)airSince=null;lastSup=supNow;if(supNow.length)airSince=null;
