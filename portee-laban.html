@@ -1941,6 +1941,7 @@ function emitSnd(k,v,pan,dur){if(PILOT&&inFrame){try{parent.postMessage({che:'pa
 function stepSound(ev,kind){const d=Math.abs(timeFromY(ev.bottom-ev.h)-timeFromY(ev.bottom)),pan=ev.side==='L'?-0.25:0.25;
   const ds=d*60/((music&&music.bpm)||100)/((PILOT&&PILOT.rate)||1);
   if(kind==='saut')return emitSnd('saut',1,pan,ds);
+  if(kind==='appel')return emitSnd('appel',1,pan,ds);
   if(String(ev.key).startsWith('turn'))return emitSnd('tour',0.75+Math.min(0.25,d*0.2),pan,ds);
   emitSnd('pas',clamp(0.55+d*0.3+(ev.level==='low'?0.1:0),0.5,1),pan,ds)}
 /* Texte court du signe en cours (cases d'explication de la page de comparaison) */
@@ -2009,9 +2010,12 @@ function musicLoop(){
   planAnim=null;drawPlan(T);playY=yFromTime(T);
   const act=events.filter(ev=>timeFromY(ev.bottom)<=T+1e-6&&T<timeFromY(ev.bottom-ev.h)-1e-6).map(ev=>ev.id);
   const isSup=id=>{const ev=events.find(e=>e.id===id);return ev&&(ev.col||0)===0&&!signs[ev.key].special&&!signs[ev.key].glyph};
-  const supNow=act.filter(isSup);if(!supNow.length){if(airSince==null&&lastSup.length){airSince=T;if(goingOn){const nx=events.filter(e=>(e.col||0)===0&&!signs[e.key].special&&!signs[e.key].glyph).map(e=>timeFromY(e.bottom)).filter(t=>t>T).sort((a,b)=>a-b)[0];if(nx!=null&&nx-T>=0.12)emitSnd('envol',0.9,0,(nx-T)*60/((music&&music.bpm)||100)/((PILOT&&PILOT.rate)||1))}}}
+  const supNow=act.filter(isSup);if(!supNow.length){if(airSince==null&&lastSup.length)airSince=T}
   if(goingOn&&(!PILOT||PILOT.playing)){const fresh=supNow.filter(id=>!lastSup.includes(id)),landing=airSince!=null&&T-airSince>=0.12;
-    fresh.forEach((id,k)=>{const ev=events.find(e=>e.id===id);stepSound(ev,landing&&k===0?'saut':'pas')})}
+    const SUP=events.filter(e=>e.axis===0&&(e.col||0)===0&&!signs[e.key].special&&!signs[e.key].glyph);
+    fresh.forEach((id,k)=>{const ev=events.find(e=>e.id===id),end=timeFromY(ev.bottom-ev.h);
+      const cover=SUP.some(o=>o!==ev&&timeFromY(o.bottom)<end-1e-4&&timeFromY(o.bottom-o.h)>end+1e-4),nx=SUP.filter(o=>o!==ev&&timeFromY(o.bottom)>=end-1e-4).map(o=>timeFromY(o.bottom)).sort((a,b)=>a-b)[0];
+      const appel=!cover&&nx!=null&&nx-end>=0.12;stepSound(ev,appel?'appel':(landing&&k===0?'saut':'pas'))})}
   if(!goingOn)airSince=null;lastSup=(PILOT&&!PILOT.playing)?[]:supNow;if(supNow.length)airSince=null;
   if(act.join()!==playEventIds.join()||(!supNow.length)!==window._lastAir){window._lastAir=!supNow.length;postEtat(act,!supNow.length&&airSince!=null);if(act.join()!==playEventIds.join()){playEventIds=act;playEventId=act[0]||null;drawAll()}}
   moveMusicHead(T);
