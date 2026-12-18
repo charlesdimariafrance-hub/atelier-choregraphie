@@ -52,7 +52,7 @@ button,select,input{font:inherit}
 .work{position:fixed;left:-3000px;top:0;width:900px;height:900px;visibility:hidden;border:0}
 @media(max-width:600px){.lines{grid-template-columns:repeat(2,minmax(0,1fr))}.ctl input[type=range]{width:70px}}
 </style></head><body>
-<div class="top"><select id="pick" aria-label="Danse"></select><button class="mini" id="sonType" title="Type de son">♪ pieds nus</button><button class="mini" id="tutoBtn" title="Apprendre les signes">🎓 Tuto</button><div class="lang"><button data-l="fr">FR</button><button data-l="es">ES</button><button data-l="en">EN</button></div></div>
+<div class="top"><select id="pick" aria-label="Danse"></select><button class="mini" id="sonType" title="Type de son">♪ pieds nus</button><button class="mini" id="cdBtn" title="Minuterie avant de commencer">⏱ minuterie</button><button class="mini" id="tutoBtn" title="Apprendre les signes">🎓 Tuto</button><div class="lang"><button data-l="fr">FR</button><button data-l="es">ES</button><button data-l="en">EN</button></div></div>
 <section class="lines" aria-live="polite">
   <div class="ln"><b id="h-appui">Appui</b><span id="s-appui"></span></div>
   <div class="ln"><b id="h-autre">Autre pied</b><span id="s-autre"></span></div>
@@ -144,10 +144,11 @@ function frame(){const k=C[sel];if(!k.svg)return;try{const W=k.w.contentWindow,T
   if(act!==k.act){k.act=act;const S=new Set(act.split(','));k.svg.querySelectorAll('.signGroup').forEach(g=>g.classList.toggle('act',S.has(g.dataset.id)))}}catch(e){}}
 (function loop(){frame();requestAnimationFrame(loop)})();
 function paint(){const L=TX[lang];$('play').textContent=playing?L.back:L.play;$('play').classList.toggle('back',playing);$('pause').disabled=!started;$('pause').textContent=playing||!started?L.pause:L.resume}
-let cd=null;
+let cd=null,CD=(()=>{try{return localStorage.getItem('cheondanse.comparer.minuterie')!=='0'}catch(e){return true}})();
 function beep(t,hi){const o=ac.createOscillator(),G=ac.createGain();o.frequency.value=hi?1320:880;G.gain.setValueAtTime(0.0001,t);G.gain.exponentialRampToValueAtTime(0.5,t+0.005);G.gain.exponentialRampToValueAtTime(0.0001,t+0.09);o.connect(G);G.connect(bus);o.start(t);o.stop(t+0.1)}
 $('play').onclick=()=>{unlock();if(cd){clearTimeout(cd);cd=null}playing=false;base=0;at=performance.now();clear();started=true;paint();send();
-  const step=0.6/rate,t0=ac?ac.currentTime+0.05:0;for(let n=0;n<5;n++){if(ac)beep(t0+n*step,n===4)}
+  if(!CD){base=0;at=performance.now();playing=true;paint();send();return}
+  const step=0.3/rate,t0=ac?ac.currentTime+0.05:0;for(let n=0;n<5;n++){if(ac)beep(t0+n*step,n===4)}
   let n=5;$('t').textContent='5';const tick=()=>{n--;if(n>0){$('t').textContent=String(n);cd=setTimeout(tick,step*1000)}else{cd=null;base=0;at=performance.now();playing=true;paint();send()}};cd=setTimeout(tick,step*1000)};
 $('pause').onclick=()=>{base=now();at=performance.now();playing=!playing;if(playing)unlock();paint();send()};
 $('speed').oninput=e=>{base=now();at=performance.now();rate=+e.target.value;$('speedV').textContent=Math.round(rate*100)+' %';send()};
@@ -171,7 +172,7 @@ function whoosh(gain,dur){const t=ac.currentTime,len=Math.max(0.25,Math.min(0.7,
 /* pas : un peu plus long quand l'appui est lent, un peu plus court quand il est rapide (sans exagérer) */
 let SET=(()=>{try{return localStorage.getItem('cheondanse.comparer.sons')||'nus'}catch(e){return 'nus'}})();
 const K=(a,b)=>SET==='perc'&&BUF[b]&&BUF[b].length?b:a;
-function foot(pan,g,dur){const k=pan<0?K('gauche','pG'):K('droit','pD');if(!BUF[k]||!BUF[k].length)return;const r=Math.max(0.86,Math.min(1.12,1-(dur-0.6)*0.12))*(pan<0?1.06:0.95);
+function foot(pan,g,dur){const k=pan<0?K('gauche','pG'):K('droit','pD');if(!BUF[k]||!BUF[k].length)return;const r=Math.max(0.8,Math.min(1.12,1-(dur-0.6)*0.16))*(pan<0?1.06:0.95);
   const s=ac.createBufferSource(),G=ac.createGain(),t=ac.currentTime;s.buffer=BUF[k][0];s.playbackRate.value=r;G.gain.setValueAtTime(g,t);
   if(dur<0.3){const L=Math.max(0.12,dur+0.06);G.gain.setValueAtTime(g,t+L*0.7);G.gain.linearRampToValueAtTime(0.0001,t+L)}
   let o=G;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;G.connect(p);o=p}s.connect(G);o.connect(bus);s.start(t)}
@@ -200,8 +201,9 @@ function texts(){document.documentElement.lang=lang;const L=TX[lang];SL.forEach(
   $('pick').innerHTML=LIST.map((d,i)=>`<option value="${i}">${name(d).replace(/[<&]/g,'')}</option>`).join('');$('pick').value=String(sel);
   C.forEach((k,i)=>k.col.querySelector('.nm span').textContent=name(LIST[i]));document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang))}
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{if(b.dataset.l===lang)return;lang=b.dataset.l;try{localStorage.setItem('choreo.lang',lang)}catch(e){}texts();paintSon();TOP=null;loadAll()});
-const ST={fr:{nus:'♪ pieds nus',perc:'♪ percussions',tuto:'🎓 Tuto',lecon:'Leçon',ex:'Exercices et points'},es:{nus:'♪ pies descalzos',perc:'♪ percusión',tuto:'🎓 Tutorial',lecon:'Lección',ex:'Ejercicios y puntos'},en:{nus:'♪ barefoot',perc:'♪ drums',tuto:'🎓 Tutorial',lecon:'Lesson',ex:'Exercises & points'}};
-function paintSon(){const L=ST[lang];$('sonType').textContent=L[SET];$('tutoBtn').textContent=L.tuto;$('tLecon').textContent=L.lecon;$('tEx').textContent=L.ex}
+const ST={fr:{cd:'minuterie',nus:'♪ pieds nus',perc:'♪ percussions',tuto:'🎓 Tuto',lecon:'Leçon',ex:'Exercices et points'},es:{cd:'cuenta atrás',nus:'♪ pies descalzos',perc:'♪ percusión',tuto:'🎓 Tutorial',lecon:'Lección',ex:'Ejercicios y puntos'},en:{cd:'count-in',nus:'♪ barefoot',perc:'♪ drums',tuto:'🎓 Tutorial',lecon:'Lesson',ex:'Exercises & points'}};
+function paintSon(){const L=ST[lang];$('cdBtn').textContent=(CD?'⏱ ':'⏱̶ ')+L.cd+(CD?'':' ✕');$('cdBtn').style.opacity=CD?1:.6;$('sonType').textContent=L[SET];$('tutoBtn').textContent=L.tuto;$('tLecon').textContent=L.lecon;$('tEx').textContent=L.ex}
+$('cdBtn').onclick=()=>{CD=!CD;try{localStorage.setItem('cheondanse.comparer.minuterie',CD?'1':'0')}catch(e){}paintSon()};
 $('sonType').onclick=()=>{SET=SET==='nus'?'perc':'nus';try{localStorage.setItem('cheondanse.comparer.sons',SET)}catch(e){}paintSon();unlock();setTimeout(()=>snd('pas',1,-0.25,0.3),60)};
 const tsrc=m=>`portee-laban.html?lecteur=1&armoire=c:${encodeURIComponent(LIST[sel][0])}&lang=${lang}&tuto=${m}`;
 function tuto(m){$('tuto').classList.add('open');$('tLecon').classList.toggle('on',m==='lecon');$('tEx').classList.toggle('on',m!=='lecon');$('tFrame').src=tsrc(m)}
