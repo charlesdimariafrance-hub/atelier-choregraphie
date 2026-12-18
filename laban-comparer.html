@@ -12,6 +12,10 @@ button,select,input{font:inherit}
 .top{display:flex;align-items:center;gap:6px;padding:1px 4px 0}
 .top select{flex:1;font-size:14px;font-weight:600;color:var(--navy);border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff}
 .lang{display:flex;gap:3px}
+.mini{border:0;background:none;color:#9a7b4f;font-size:11px;font-weight:600;cursor:pointer;padding:2px 4px;white-space:nowrap}.mini:hover{color:var(--navy)}
+.tuto{position:fixed;inset:0;z-index:20;background:rgba(251,248,241,.97);display:none;flex-direction:column}.tuto.open{display:flex}
+.tuto .tb{display:flex;gap:6px;align-items:center;padding:4px 6px}.tuto .tb button{border:1px solid #c9c2b4;background:#fff;color:var(--navy);border-radius:6px;font-size:12px;font-weight:600;padding:3px 10px;cursor:pointer}
+.tuto .tb button.on{background:var(--navy);color:#fff}.tuto .tb .x{margin-left:auto}.tuto iframe{flex:1;border:0;width:100%}
 .lang button{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:6px;font-size:11px;font-weight:700;padding:2px 6px;cursor:pointer}
 .lang button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .lines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px;padding:1px 6px}
@@ -48,7 +52,7 @@ button,select,input{font:inherit}
 .work{position:fixed;left:-3000px;top:0;width:900px;height:900px;visibility:hidden;border:0}
 @media(max-width:600px){.lines{grid-template-columns:repeat(2,minmax(0,1fr))}.ctl input[type=range]{width:70px}}
 </style></head><body>
-<div class="top"><select id="pick" aria-label="Danse"></select><div class="lang"><button data-l="fr">FR</button><button data-l="es">ES</button><button data-l="en">EN</button></div></div>
+<div class="top"><select id="pick" aria-label="Danse"></select><button class="mini" id="sonType" title="Type de son">♪ pieds nus</button><button class="mini" id="tutoBtn" title="Apprendre les signes">🎓 Tuto</button><div class="lang"><button data-l="fr">FR</button><button data-l="es">ES</button><button data-l="en">EN</button></div></div>
 <section class="lines" aria-live="polite">
   <div class="ln"><b id="h-appui">Appui</b><span id="s-appui"></span></div>
   <div class="ln"><b id="h-autre">Autre pied</b><span id="s-autre"></span></div>
@@ -56,7 +60,7 @@ button,select,input{font:inherit}
   <div class="ln"><b id="h-tete">Tête</b><span id="s-tete"></span></div>
   <div class="ln"><b id="h-tronc">Tronc</b><span id="s-tronc"></span></div>
 </section>
-<main class="strip" id="strip"></main><div class="tip" id="tip"></div>
+<main class="strip" id="strip"></main><div class="tuto" id="tuto"><div class="tb"><button id="tLecon" class="on">Leçon</button><button id="tEx">Exercices et points</button><button class="x" id="tClose">✕</button></div><iframe id="tFrame" title="Tuto"></iframe></div><div class="tip" id="tip"></div>
 <footer class="ctl">
   <button class="play" id="play">Reproduire</button>
   <button id="pause" disabled>Pause</button>
@@ -148,7 +152,7 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;i
 /* bruitages : pas sur parquet (talon puis pointe quand l'appui est long), saut plus aigu à deux pieds, tour en frottement */
 let ac=null,bus=null;const BUF={};
 /* les fichiers sont téléchargés tout de suite, décodés au premier clic : le premier pas sonne déjà */
-const RAW={gauche:['gauche'],droit:['droit'],appel:['appel'],frottement:['frottement'],bois:[1,2,3,4,5].map(n=>'bois'+n),tour:[1,2,3].map(n=>'tour'+n)};const PRE={};
+const RAW={gauche:['gauche'],droit:['droit'],appel:['appel'],frottement:['frottement'],pG:['perc-gauche'],pD:['perc-droit'],pAppel:['perc-saut'],pTour:['perc-tour'],bois:[1,2,3,4,5].map(n=>'bois'+n),tour:[1,2,3].map(n=>'tour'+n)};const PRE={};
 for(const k in RAW)PRE[k]=Promise.all(RAW[k].map(f=>fetch(`sons/pas/${f}.mp3?v=6`).then(r=>r.arrayBuffer()).catch(()=>null)));
 function unlock(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;comp.connect(ac.destination);
   bus=ac.createGain();bus.connect(comp);for(const k in PRE)PRE[k].then(L=>L.forEach(a=>a&&ac.decodeAudioData(a.slice(0)).then(b=>(BUF[k]=BUF[k]||[]).push(b)).catch(()=>{})))}
@@ -160,15 +164,18 @@ function whoosh(gain,dur){const t=ac.currentTime,len=Math.max(0.25,Math.min(0.7,
   f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(1600,t+len*0.5);f.frequency.exponentialRampToValueAtTime(500,t+len);
   const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+len*0.45);g.gain.exponentialRampToValueAtTime(0.0001,t+len);s.connect(f);f.connect(g);g.connect(bus);s.start(t);s.stop(t+len)}
 /* pas : un peu plus long quand l'appui est lent, un peu plus court quand il est rapide (sans exagérer) */
-function foot(pan,g,dur){const k=pan<0?'gauche':'droit';if(!BUF[k]||!BUF[k].length)return;const r=Math.max(0.86,Math.min(1.12,1-(dur-0.6)*0.12));
+let SET=(()=>{try{return localStorage.getItem('cheondanse.comparer.sons')||'nus'}catch(e){return 'nus'}})();
+const K=(a,b)=>SET==='perc'&&BUF[b]&&BUF[b].length?b:a;
+function foot(pan,g,dur){const k=pan<0?K('gauche','pG'):K('droit','pD');if(!BUF[k]||!BUF[k].length)return;const r=Math.max(0.86,Math.min(1.12,1-(dur-0.6)*0.12))*(pan<0?1.06:0.95);
   const s=ac.createBufferSource(),G=ac.createGain(),t=ac.currentTime;s.buffer=BUF[k][0];s.playbackRate.value=r;G.gain.setValueAtTime(g,t);
   if(dur<0.3){const L=Math.max(0.12,dur+0.06);G.gain.setValueAtTime(g,t+L*0.7);G.gain.linearRampToValueAtTime(0.0001,t+L)}
   let o=G;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;G.connect(p);o=p}s.connect(G);o.connect(bus);s.start(t)}
 function snd(k,v,pan,dur){const vol=+$('vol').value;if(!ac||!vol)return;const g=vol*vol*3.2*Math.max(0.7,v);dur=dur||0.3;
-  if(k==='appel')one('appel',g,pan,1);                                                                          // pied d'appel du saut
+  if(k==='appel')one(K('appel','pAppel'),g,pan,1);                                                                          // pied d'appel du saut
   else if(k==='saut')foot(pan,g*1.35,dur);                                                                       // réception : plus fort             // on retombe
+  else if(k==='tour'&&SET==='perc'&&BUF.pTour){one('pTour',g,pan,pan<0?1.08:0.93)}
   else if(k==='tour'){if(!BUF.frottement)return;const b=BUF.frottement[0],src=ac.createBufferSource(),G=ac.createGain(),t=ac.currentTime,L=Math.max(0.25,Math.min(b.duration,dur));   // tour : frottement pendant toute la durée du tour
-    src.buffer=b;G.gain.setValueAtTime(0.0001,t);G.gain.linearRampToValueAtTime(g*0.9,t+0.04);G.gain.setValueAtTime(g*0.9,t+Math.max(0.05,L-0.12));G.gain.linearRampToValueAtTime(0.0001,t+L);
+    src.buffer=b;src.playbackRate.value=pan<0?1.07:0.94;G.gain.setValueAtTime(0.0001,t);G.gain.linearRampToValueAtTime(g*0.9,t+0.04);G.gain.setValueAtTime(g*0.9,t+Math.max(0.05,L-0.12));G.gain.linearRampToValueAtTime(0.0001,t+L);
     let o=G;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;G.connect(p);o=p}src.connect(G);o.connect(bus);src.start(t);src.stop(t+L+0.02)}
   else foot(pan,g,dur)}                                                                  // pas : pied gauche / pied droit (enregistrement réel)                             // pas : bois, gauche plus aigu, droite plus grave
 $('vol').oninput=()=>{unlock();try{localStorage.setItem('cheondanse.comparer.vol',$('vol').value)}catch(e){}snd('pas',1,-0.25,0.3)};
@@ -187,8 +194,14 @@ addEventListener('message',e=>{const i=C.findIndex(k=>k.w.contentWindow===e.sour
 function texts(){document.documentElement.lang=lang;const L=TX[lang];SL.forEach(k=>$('h-'+k).textContent=L[k]);$('lSpeed').textContent=L.speed;$('lSon').textContent=L.son;paint();
   $('pick').innerHTML=LIST.map((d,i)=>`<option value="${i}">${name(d).replace(/[<&]/g,'')}</option>`).join('');$('pick').value=String(sel);
   C.forEach((k,i)=>k.col.querySelector('.nm span').textContent=name(LIST[i]));document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang))}
-document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{if(b.dataset.l===lang)return;lang=b.dataset.l;try{localStorage.setItem('choreo.lang',lang)}catch(e){}texts();TOP=null;loadAll()});
-texts();setPad();mark();loadAll();requestAnimationFrame(()=>{setPad();strip.scrollTop=strip.scrollHeight;mark()});
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{if(b.dataset.l===lang)return;lang=b.dataset.l;try{localStorage.setItem('choreo.lang',lang)}catch(e){}texts();paintSon();TOP=null;loadAll()});
+const ST={fr:{nus:'♪ pieds nus',perc:'♪ percussions',tuto:'🎓 Tuto',lecon:'Leçon',ex:'Exercices et points'},es:{nus:'♪ pies descalzos',perc:'♪ percusión',tuto:'🎓 Tutorial',lecon:'Lección',ex:'Ejercicios y puntos'},en:{nus:'♪ barefoot',perc:'♪ drums',tuto:'🎓 Tutorial',lecon:'Lesson',ex:'Exercises & points'}};
+function paintSon(){const L=ST[lang];$('sonType').textContent=L[SET];$('tutoBtn').textContent=L.tuto;$('tLecon').textContent=L.lecon;$('tEx').textContent=L.ex}
+$('sonType').onclick=()=>{SET=SET==='nus'?'perc':'nus';try{localStorage.setItem('cheondanse.comparer.sons',SET)}catch(e){}paintSon();unlock();setTimeout(()=>snd('pas',1,-0.25,0.3),60)};
+const tsrc=m=>`portee-laban.html?lecteur=1&armoire=c:${encodeURIComponent(LIST[sel][0])}&lang=${lang}&tuto=${m}`;
+function tuto(m){$('tuto').classList.add('open');$('tLecon').classList.toggle('on',m==='lecon');$('tEx').classList.toggle('on',m!=='lecon');$('tFrame').src=tsrc(m)}
+$('tutoBtn').onclick=()=>{if(playing)$('pause').click();tuto('lecon')};$('tLecon').onclick=()=>tuto('lecon');$('tEx').onclick=()=>tuto('ex');$('tClose').onclick=()=>{$('tuto').classList.remove('open');$('tFrame').src='about:blank'};
+texts();paintSon();setPad();mark();loadAll();requestAnimationFrame(()=>{setPad();strip.scrollTop=strip.scrollHeight;mark()});
 }
 </script>
 </body></html>

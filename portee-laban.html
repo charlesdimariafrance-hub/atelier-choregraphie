@@ -2392,6 +2392,7 @@ function lecteurExtras(){
 }
 function lecteurStart(){
   document.body.classList.add('lecteur');lecteurExtras();
+  {const tu=new URLSearchParams(location.search).get('tuto');if(tu){document.body.classList.add('tuto');setTimeout(()=>{try{tu==='lecon'?openLegend():openTraining()}catch(e){}},1200)}}
   document.querySelector('.brand span').textContent='lecteur';$id('sheet').classList.remove('palOpen');document.title='Lecteur Laban — Che, on danse!';
   setActive('place');selectedId=null;
   // Rien ne se modifie : pas de pose, pas de déplacement, pas d’épingle à glisser.
