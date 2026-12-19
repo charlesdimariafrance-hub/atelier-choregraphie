@@ -135,7 +135,7 @@ $('pick').onchange=e=>activate(+e.target.value);
 let started=false,playing=false,base=0,at=performance.now(),rate=1;
 const now=()=>base+(playing?(performance.now()-at)/1000*rate:0);
 function send(){const t=now();try{C[sel].w.contentWindow.postMessage({che:'sync',t,playing,rate},'*')}catch(e){}$('t').textContent=`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`}
-setInterval(()=>{const e=C[sel].end;if(playing&&e&&now()>e+0.6){base=0;at=performance.now();clear()}send();
+setInterval(()=>{const e=C[sel].end;if(playing&&e&&now()>e+0.6){base=0;at=performance.now();FIRST={done:false};clear()}send();
   C.forEach((k,i)=>{if(!k.ready&&i!==sel)try{k.w.contentWindow.postMessage({che:'sync',t:0,playing:false,rate},'*')}catch(_){}})},200);
 function frame(){const k=C[sel];if(!k.svg)return;try{const W=k.w.contentWindow,T=W.eval(`tOfSec(${now()})`),y=W.eval(`yFromTime(${T})`);
   k.line.setAttribute('y1',y);k.line.setAttribute('y2',y);k.line.style.display=started?'':'none';
