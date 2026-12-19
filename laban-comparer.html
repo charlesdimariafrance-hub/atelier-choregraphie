@@ -141,15 +141,17 @@ function frame(){const k=C[sel];if(!k.svg)return;try{const W=k.w.contentWindow,T
   k.line.setAttribute('y1',y);k.line.setAttribute('y2',y);k.line.style.display=started?'':'none';
   if(started&&strip.scrollHeight>strip.clientHeight+2&&performance.now()>(window.MAN||0)){const q=new DOMPoint(0,y).matrixTransform(k.svg.getScreenCTM()),r=strip.getBoundingClientRect();if(q.y<r.top+r.height*0.12||q.y>r.top+r.height*0.9)strip.scrollTop+=q.y-(r.top+r.height*0.6)}
   const act=started?W.eval(`events.filter(ev=>ev.axis===0&&timeFromY(ev.bottom)<=${T}+1e-6&&${T}<timeFromY(ev.bottom-ev.h)-1e-6).map(ev=>ev.id).join(',')`):'';
+  if(playing&&FIRST&&!FIRST.done&&act){FIRST.done=true;FIRST.until=performance.now()+250;try{const f=JSON.parse(W.eval(`(()=>{const L=events.filter(ev=>ev.axis===0&&ev.col===0&&timeFromY(ev.bottom)<=${T}+1e-6&&${T}<timeFromY(ev.bottom-ev.h)-1e-6);const ev=L[0]||events.find(e=>e.id==='${act.split(',')[0]}');const d=Math.abs(timeFromY(ev.bottom-ev.h)-timeFromY(ev.bottom))*60/((music&&music.bpm)||100);return JSON.stringify({s:ev.side,d})})()`));snd('pas',1,f.s==='L'?-0.25:0.25,f.d/rate)}catch(e){snd('pas',1,-0.25,0.4)}}
   if(act!==k.act){k.act=act;const S=new Set(act.split(','));k.svg.querySelectorAll('.signGroup').forEach(g=>g.classList.toggle('act',S.has(g.dataset.id)))}}catch(e){}}
 (function loop(){frame();requestAnimationFrame(loop)})();
 function paint(){const L=TX[lang];$('play').textContent=playing?L.back:L.play;$('play').classList.toggle('back',playing);$('pause').disabled=!started;$('pause').textContent=playing||!started?L.pause:L.resume}
+var FIRST=null;function go(){base=0;at=performance.now();FIRST={done:false};playing=true;paint();send()}
 let cd=null,CD=(()=>{try{return localStorage.getItem('cheondanse.comparer.minuterie')!=='0'}catch(e){return true}})();
 function beep(t,hi){const o=ac.createOscillator(),G=ac.createGain();o.frequency.value=hi?1320:880;G.gain.setValueAtTime(0.0001,t);G.gain.exponentialRampToValueAtTime(0.5,t+0.005);G.gain.exponentialRampToValueAtTime(0.0001,t+0.09);o.connect(G);G.connect(bus);o.start(t);o.stop(t+0.1)}
 $('play').onclick=()=>{unlock();if(cd){clearTimeout(cd);cd=null}playing=false;base=0;at=performance.now();clear();started=true;paint();send();
-  if(!CD){base=0;at=performance.now();playing=true;paint();send();return}
-  const step=0.3/rate,t0=ac?ac.currentTime+0.05:0;for(let n=0;n<5;n++){if(ac)beep(t0+n*step,n===4)}
-  let n=5;$('t').textContent='5';const tick=()=>{n--;if(n>0){$('t').textContent=String(n);cd=setTimeout(tick,step*1000)}else{cd=null;base=0;at=performance.now();playing=true;paint();send()}};cd=setTimeout(tick,step*1000)};
+  if(!CD){go();return}
+  const step=0.45/rate;let n=5;const tick=()=>{if(ac)beep(ac.currentTime+0.01,n===1);$('t').textContent=String(n);n--;cd=setTimeout(n>0?tick:()=>{cd=null;go()},step*1000)};
+  (ac&&ac.state!=='running'?ac.resume():Promise.resolve()).then(()=>{cd=setTimeout(tick,30)})};
 $('pause').onclick=()=>{base=now();at=performance.now();playing=!playing;if(playing)unlock();paint();send()};
 $('speed').oninput=e=>{base=now();at=performance.now();rate=+e.target.value;$('speedV').textContent=Math.round(rate*100)+' %';send()};
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key===' '){e.preventDefault();(started?$('pause'):$('play')).click()}
@@ -194,6 +196,7 @@ addEventListener('message',e=>{const i=C.findIndex(k=>k.w.contentWindow===e.sour
   if(d.che==='pret'){try{e.source.postMessage({che:'sync',t:0,playing:false,rate},'*')}catch(_){}}
   if(d.che==='info'){C[i].end=d.endSec;setTimeout(()=>build(i),150)}
   if(i!==sel)return;
+  if(d.che==='pas'&&FIRST&&!FIRST.done&&(d.kind==='pas'||d.kind==='saut')){FIRST.done=true;FIRST.until=performance.now()+250}else if(d.che==='pas'&&FIRST&&FIRST.until&&performance.now()<FIRST.until&&(d.kind==='pas'||d.kind==='saut'))return;
   if(d.che==='pas')snd(d.kind,d.vol||0.8,d.pan||0,d.dur);
   if(d.che==='etat2'){const s=d.slots||{};put('appui',s.appui||'',/^(Saut|Salto|Jump)$/.test(s.appui||'')?'saut':'');put('autre',s.autre||'');
     put('bras',[s.brasG,s.brasD].filter(Boolean).join('  ·  '));put('tete',s.tete||'');put('tronc',s.tronc||'')}});
