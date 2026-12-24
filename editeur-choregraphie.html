@@ -2711,7 +2711,8 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
     if (DR.map.size && Math.abs(DR.t - t) > 1e-6) DR.map.clear();
     DR.t = t;
     const cp = inst && inst.copy ? inst : null;
-    kd = { n, cp, t, start, q0: cp ? Modele.unplace(fig, cp, start, t) : start, p0: Object.assign({}, Modele.computeAll(fig, t).get(n.id)), moved: false };
+    kd = { n, cp, t, start, q0: cp ? Modele.unplace(fig, cp, start, t) : start, p0: Object.assign({}, Modele.computeAll(fig, t).get(n.id)), moved: false,
+      suite: cp || !window.Choreo.suiveurs ? [] : window.Choreo.suiveurs(n).map(m => ({ id: m.id, p0: Object.assign({}, Modele.computeAll(fig, t).get(m.id)) })) };
     try { board.setPointerCapture(e.pointerId); } catch (_) {}
   }, true);
   board.addEventListener('pointermove', e => {
@@ -2722,6 +2723,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
     kd.moved = true;
     const q = kd.cp ? Modele.unplace(fig, kd.cp, p, kd.t) : p, cl = v => Math.max(0, Math.min(100, v));
     DR.map.set(kd.n.id, { x: cl(kd.p0.x + q.x - kd.q0.x), y: cl(kd.p0.y + q.y - kd.q0.y) });
+    for (const o of kd.suite) DR.map.set(o.id, { x: cl(o.p0.x + q.x - kd.q0.x), y: cl(o.p0.y + q.y - kd.q0.y) });
     Rendu.dirty = true; status();
   }, true);
   const endKd = e => { if (!kd) return; e.stopImmediatePropagation(); kd = null; status(); };
@@ -2954,7 +2956,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
   const r2 = v => Math.round(v * 100) / 100, cl = v => Math.max(0, Math.min(100, v));
   const clone = o => JSON.parse(JSON.stringify(o));
   const STR = {
-    fr: { cp_from: 'De la mesure', cp_to: 'à', cp_at: 'commence à la mesure', cp_len: 'pendant', cp_all: 'tout', gd_title: 'Guider un danseur', gd_go: 'Guider', gd_stop: 'Arrêter',
+    fr: { cp_from: 'De la mesure', cp_to: 'à', cp_at: 'commence à la mesure', cp_len: 'pendant', cp_all: 'tout', gd_couple: 'Bouger le couple', gd_title: 'Guider un danseur', gd_go: 'Guider', gd_stop: 'Arrêter',
       gd_hint: 'Choisis le moment de départ, touche ● Guider, puis appuie sur un danseur et promène-le : la musique joue tant que tu tiens. Lâche pour garder le trajet. Trois prises sur chaque danseur : point rouge (pointe du nez) = il va où il regarde ; point doré (derrière, le dos) = on le tient par le dos, il recule ; point bleu foncé (le corps) = il garde son regard, pour les pas de côté.',
       gd_armed: 'Appuie sur un danseur et promène-le…', gd_rec: '● Enregistrement — {name} — lâche pour garder', gd_saved: 'Trajet de {name} gardé : mesures {a} à {b}',
       gd_short: 'Trop court : rien n’a été changé.', gd_nez: 'par la tête : il regarde où il va', gd_dos: 'par le dos : il recule', gd_corps: 'par le corps : il garde son regard',
@@ -2962,7 +2964,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       cp_hint: 'Glisse le rond rouge pour placer le départ ; tourne avec le curseur.', cp_go: 'Copier', cp_sym: 'Symétrie centrale à partir d’ici', cp_symdone: '{name} fait la symétrie centrale de {src} à partir de la mesure {m}', cp_done: 'Trajet copié sur {name}', cp_pick: 'Choisis le danseur qui reçoit le trajet.',
       vx_go: 'Dire les figures', vx_stop: 'Arrêter la voix', vx_dl: 'Ma voix', vx_hint: 'La musique se coupe et les danseurs bougent en silence : dis le nom de chaque figure quand tu la vois commencer. Chaque phrase devient un repère à ce moment-là.',
       vx_no: 'Ce navigateur ne sait pas écrire la voix : utilise Edge ou Chrome.', vx_on: '🎙 J’écoute…', vx_mic: 'Micro refusé.' },
-    es: { cp_from: 'Del compás', cp_to: 'al', cp_at: 'empieza en el compás', cp_len: 'durante', cp_all: 'todo', gd_title: 'Guiar a un bailarín', gd_go: 'Guiar', gd_stop: 'Parar',
+    es: { cp_from: 'Del compás', cp_to: 'al', cp_at: 'empieza en el compás', cp_len: 'durante', cp_all: 'todo', gd_couple: 'Mover la pareja', gd_title: 'Guiar a un bailarín', gd_go: 'Guiar', gd_stop: 'Parar',
       gd_hint: 'Elige el momento de inicio, toca ● Guiar, luego mantén apretado un bailarín y llévalo: la música suena mientras lo sostienes. Suelta para guardar el recorrido.',
       gd_armed: 'Aprieta un bailarín y llévalo…', gd_rec: '● Grabando — {name} — suelta para guardar', gd_saved: 'Recorrido de {name} guardado: compases {a} a {b}',
       gd_short: 'Demasiado corto: no se cambió nada.', gd_nez: 'por la cabeza: mira hacia donde va', gd_dos: 'por el inicio de la nariz: va hacia su espalda', gd_corps: 'por el cuerpo: mantiene la mirada',
@@ -2970,7 +2972,7 @@ details#advanced>summary{cursor:pointer;font-weight:600;color:var(--ink);padding
       cp_hint: 'Arrastra el círculo rojo para ubicar el inicio; gira con el cursor.', cp_go: 'Copiar', cp_sym: 'Simetría central desde aquí', cp_symdone: '{name} hace la simetría central de {src} desde el compás {m}', cp_done: 'Recorrido copiado en {name}', cp_pick: 'Elige el bailarín que recibe el recorrido.',
       vx_go: 'Decir las figuras', vx_stop: 'Parar la voz', vx_dl: 'Mi voz', vx_hint: 'Habla mientras suena la música: cada frase se vuelve una marca en el momento en que la dijiste.',
       vx_no: 'Este navegador no puede escribir la voz: usa Edge o Chrome.', vx_on: '🎙 Escucho…', vx_mic: 'Micrófono rechazado.' },
-    en: { cp_from: 'From bar', cp_to: 'to', cp_at: 'starts at bar', cp_len: 'for', cp_all: 'all', gd_title: 'Lead a dancer', gd_go: 'Lead', gd_stop: 'Stop',
+    en: { cp_from: 'From bar', cp_to: 'to', cp_at: 'starts at bar', cp_len: 'for', cp_all: 'all', gd_couple: 'Move the couple', gd_title: 'Lead a dancer', gd_go: 'Lead', gd_stop: 'Stop',
       gd_hint: 'Pick the start time, press ● Lead, then hold a dancer and walk it around: the music plays while you hold. Release to keep the path.',
       gd_armed: 'Hold a dancer and walk it…', gd_rec: '● Recording — {name} — release to keep', gd_saved: 'Path of {name} kept: bars {a} to {b}',
       gd_short: 'Too short: nothing changed.', gd_nez: 'by the head: it looks where it goes', gd_dos: 'by the start of the nose: it goes backwards', gd_corps: 'by the body: it keeps its gaze',
@@ -3090,6 +3092,25 @@ board.guiding,#board.guiding{cursor:crosshair}
   let msgT = 0;
   function msg(txt, keep) { const m = $('#gdMsg'); m.textContent = txt || ''; clearTimeout(msgT); if (txt && !keep) msgT = setTimeout(() => { m.textContent = armed ? T('gd_armed') : ''; }, 3500); }
 
+  /* ---------------- BOUGER LE COUPLE ----------------
+     Bouton allumé : on attrape l'un des deux, l'autre suit. Les danseurs choisis dans « Qui »
+     (Ctrl-clic, ☝ Choisir, touches 1 à 6) se déplacent aussi ensemble, bouton allumé ou non. */
+  let parCouple = false; try { parCouple = localStorage.getItem('choreo.parCouple') === '1'; } catch (_) {}
+  const bCouple = document.createElement('button');
+  bCouple.type = 'button'; bCouple.id = 'bCouple'; bCouple.className = 'btn small'; bCouple.title = 'Español: mover la pareja: agarrar a uno, el otro lo sigue';
+  bCouple.innerHTML = '👫 <span data-i18n="gd_couple">' + T('gd_couple') + '</span>';
+  document.querySelector('.drawbar').prepend(bCouple);
+  const showCouple = () => { bCouple.classList.toggle('dark', parCouple); bCouple.setAttribute('aria-pressed', String(parCouple)); };
+  bCouple.onclick = () => { parCouple = !parCouple; showCouple(); try { localStorage.setItem('choreo.parCouple', parCouple ? '1' : '0'); } catch (_) {} };
+  showCouple();
+  function followers(n) {
+    const Q = window.Choreo.Mouv && window.Choreo.Mouv.QS;
+    return fig.nodes.filter(m => isPion(m) && m.id !== n.id && ((parCouple && m.num === n.num) || (Q && Q.has(n.id) && Q.has(m.id))));
+  }
+  window.Choreo.suiveurs = followers;
+  const turnAbout = (p, off, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), k = Math.sin(a); return { x: cl(p.x + off.x * c - off.y * k), y: cl(p.y + off.x * k + off.y * c) }; };
+  const followSample = (o, s0, h0) => { const d = s0.h - h0; return Object.assign({ t: s0.t, h: ((o.h0 + d) % 360 + 360) % 360 }, turnAbout(s0, o.off, d)); };
+
   /* ---------------- 1. GUIDER ---------------- */
   let armed = false, rec = null, lastRec = null;
   /* Un danseur qui bouge par orbite ou par tracé (ex. fait ailleurs) : on relève tout son mouvement
@@ -3148,11 +3169,24 @@ board.guiding,#board.guiding{cursor:crosshair}
     const I0 = Rendu.instById.get(n.id), Q0 = I0 && Modele.placeAll(fig, [I0], t0).get(n.id), rot0 = Q0 && Number.isFinite(Q0.rot) ? Q0.rot : (n.rot || 0);
     rec = { n, t0, off: { x: P.x - start.x, y: P.y - start.y }, before, after, saved: clone(n.keys || null), savedLoop: fig.loop,
             nez, pos: { x: P.x, y: P.y }, samples: [{ t: t0, x: P.x, y: P.y, h: rot0 }], lastT: t0, h: rot0, pid: e.pointerId, line: null };
+    rec.h0 = rot0;
+    rec.suite = followers(n).map(m => {                        // le partenaire (ou les danseurs choisis) garde sa place à côté
+      ensureKeys(m);
+      const I = Rendu.instById.get(m.id), q = Modele.placeAll(fig, [I], t0).get(m.id), hm = Number.isFinite(q.rot) ? q.rot : (m.rot || 0);
+      const o = { n: m, saved: clone(m.keys || null), off: { x: q.x - P.x, y: q.y - P.y }, h0: hm,
+        before: (m.keys || []).filter(k => k.t < t0 - 1e-3).map(k => clone(k)), after: (m.keys || []).filter(k => k.t > t0 + 1e-3).map(k => clone(k)) };
+      const M0 = Modele.computeAll(fig, 0).get(m.id);
+      if (!o.before.length && t0 > 1e-3) o.before.push({ t: 0, x: r2(M0.x), y: r2(M0.y) });
+      const f = { facing: m.facing }; if (m.facing === 'fixe') f.rot = m.rot; if (m.vis) f.vis = m.vis.slice(); if (m.wall) f.wall = m.wall;
+      if (o.before.length && !o.before.some(k => k.f)) o.before[0].f = f;
+      return o;
+    });
+    for (const o of rec.suite) o.n.keys = o.before.concat([{ t: t0, x: r2(P.x + o.off.x), y: r2(P.y + o.off.y), f: { facing: 'fixe', rot: Math.round(o.h0) } }]);
     rec.line = mk('polyline', { class: 'gd-live' }, gLive);
     try { board.setPointerCapture(e.pointerId); } catch (_) {}
     n.keys = before.concat([{ t: t0, x: r2(P.x), y: r2(P.y), f: { facing: 'fixe', rot: Math.round(rot0) } }]);
     if (!Horloge.playing) { Horloge.play(); setPlayLabel(); }
-    msg(T('gd_rec', { name: n.label }) + ' · ' + T({ tete: 'gd_nez', dos: 'gd_dos', corps: 'gd_corps' }[nez]), true);
+    msg(T('gd_rec', { name: [n, ...rec.suite.map(o => o.n)].map(m => m.label).join(' + ') }) + ' · ' + T({ tete: 'gd_nez', dos: 'gd_dos', corps: 'gd_corps' }[nez]), true);
     requestAnimationFrame(tick);
   }, true);
 
@@ -3186,6 +3220,10 @@ board.guiding,#board.guiding{cursor:crosshair}
     const K = rec.before.concat(rec.samples.map(s => ({ t: s.t, x: s.x, y: s.y, f: { facing: 'fixe', rot: s.h } })));
     K.push({ t: t + 1e-4, x: p.x, y: p.y, f: { facing: 'fixe', rot: rec.h } });
     rec.n.keys = K;
+    for (const o of rec.suite) {
+      const S = rec.samples.concat([{ t: t + 1e-4, x: p.x, y: p.y, h: rec.h }]).map(q => followSample(o, q, rec.h0));
+      o.n.keys = o.before.concat(S.map(q => ({ t: q.t, x: q.x, y: q.y, f: { facing: 'fixe', rot: q.h } })));
+    }
     rec.line.setAttribute('points', rec.samples.map(s => s.x.toFixed(2) + ',' + s.y.toFixed(2)).join(' '));
     Rendu.dirty = true;
     return true;
@@ -3215,18 +3253,23 @@ board.guiding,#board.guiding{cursor:crosshair}
     const S = r.samples, t1 = S[S.length - 1].t;
     if (t1 - r.t0 < 1 / 8 && S.length < 4) {                  // simple clic : on remet tout comme avant
       if (r.saved) r.n.keys = r.saved; else delete r.n.keys;
+      for (const o of r.suite) { if (o.saved) o.n.keys = o.saved; else delete o.n.keys; }
       fig.loop = r.savedLoop; Horloge.seek(r.t0); Rendu.dirty = true; arm(true); msg(T('gd_short')); return;
     }
     const kept = simplify(S).map(s => ({ t: Math.round(s.t * 1000) / 1000, x: r2(s.x), y: r2(s.y), f: { facing: 'fixe', rot: Math.round(s.h) } }));
     const rest = r.after.filter(k => k.t > t1 + 1e-3);
     r.n.keys = r.before.concat(kept, rest);
+    for (const o of r.suite) {
+      const F = simplify(S.map(q => followSample(o, q, r.h0))).map(q => ({ t: Math.round(q.t * 1000) / 1000, x: r2(q.x), y: r2(q.y), f: { facing: 'fixe', rot: Math.round(q.h) } }));
+      o.n.keys = o.before.concat(F, o.after.filter(k => k.t > t1 + 1e-3));
+    }
     if (fig.loop < Math.ceil(t1 - 1e-6)) fig.loop = Math.ceil(t1 - 1e-6);
     const id = r.n.id;
     setFigure(clone(fig)); select(id); Hist.commit();
     lastRec = { t0: r.t0, depth: Hist.past.length };          // Ctrl+Z juste après : on revient aussi au moment du départ
     Horloge.seek(Math.min(t1, fig.loop - 1e-4)); Rendu.dirty = true;
     arm(true);                                                 // Guider reste allumé pour le danseur suivant
-    msg(T('gd_saved', { name: r.n.label, a: fmtNum(Math.floor(r.t0) + 1), b: fmtNum(Math.ceil(t1)) }));
+    msg(T('gd_saved', { name: [r.n, ...r.suite.map(o => o.n)].map(m => m.label).join(' + '), a: fmtNum(Math.floor(r.t0) + 1), b: fmtNum(Math.ceil(t1)) }));
   }
   const endRec = e => { if (!rec) return; e.stopPropagation(); e.stopImmediatePropagation(); finish(); };
   document.addEventListener('pointerup', endRec, true);
@@ -4353,7 +4396,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   <h3>1. Placer et mémoriser</h3>
   <ol>
     <li>Mettez la barre du temps sur une mesure (ex. mesure 1).</li>
-    <li>Glissez les danseurs où vous voulez.</li>
+    <li>Glissez les danseurs où vous voulez. <b>👫 Bouger le couple</b> allumé : on attrape l'un des deux, l'autre suit.</li>
     <li>Appuyez sur <b>◆ Mémoriser</b> (Entrée). Rien n'est gardé sans ce bouton.</li>
     <li>Allez à une autre mesure, déplacez, mémorisez encore : le trajet entre les deux se fait tout seul.</li>
   </ol>
