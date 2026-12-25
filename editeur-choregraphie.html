@@ -5419,6 +5419,11 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
   const putDanse = d => tx('readwrite', st => st.put(d));
   const SONS = { '0a219cbf-209e-4830-8a88-cb23e71a4d07': { musique: 'sons/pavane-musique.mp3', voix: 'sons/pavane-voix.mp3' } };
   async function load(id, onprog) {          // id local, ou « c:UUID » pour l'armoire commune
+    const modele = /^m:([a-z0-9-]+)$/.exec(id);          // « m:nom » : une danse publiée avec le site, dans modeles/
+    if (modele) {
+      const r = await fetch('modeles/' + modele[1] + '.json'); if (!r.ok) return null;
+      const p = await r.json(); return { name: p.list[0].name, p };
+    }
     if (id.startsWith('c:')) {
       /* danses publiques dont le son est rangé en fichiers légers sur le site : chargement bien plus rapide */
       let tracks = SONS[id.slice(2)];

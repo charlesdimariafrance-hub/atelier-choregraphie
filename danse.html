@@ -100,15 +100,23 @@ body.pilote header,body.pilote .apres,body.pilote footer{display:none}body.pilot
     for (const [re, t] of MOTS) s = s.replace(re, t[lang] || t.fr);
     return s.replace(/\s*[-–—]\s*/g, ' — ').replace(/ — $/, '').trim();
   }
+  /* danses publiées avec le site (modeles/), sans passer par l'armoire */
+  const MODELES = {
+    'm:contredanse-les-sauvages': { fr: 'Contredanse « Les Sauvages »', es: 'Contradanza «Les Sauvages»', en: 'Contredanse “Les Sauvages”' },
+    'm:bourree-du-berry': { fr: 'Bourrée du Berry', es: 'Bourrée du Berry', en: 'Bourrée du Berry' }
+  };
   let info = null;
   async function load() {
     if (!id) { $('nom').textContent = TXT[lang].none; return; }
+    const modele = MODELES[id];
+    if (!info && modele) info = { nombre: modele[lang] || modele.fr, tipo: '' };
+    else if (modele) info.nombre = modele[lang] || modele.fr;
     if (!info) { try { const r = await window.Nuage.liste(); info = (r.danzas || []).find(d => d.id === id && d.publica) || null; } catch (_) { info = null; } }
     if (!info) { $('nom').textContent = TXT[lang].none; $('lecteur').hidden = true; $('partage').hidden = true; return; }
     const titre = traduit(info.nombre); $('nom').textContent = titre; document.title = titre;
     const lab = /^portee-laban/.test(info.tipo || '');
     localStorage.setItem('choreo.lang', lang);
-    $('lecteur').src = (lab ? 'portee-laban.html?lecteur=1&armoire=c:' : 'editeur-choregraphie.html?v=voix1&lecteur=c:') + encodeURIComponent(id) + '&lang=' + lang;
+    $('lecteur').src = (lab ? 'portee-laban.html?lecteur=1&armoire=c:' : 'editeur-choregraphie.html?v=voix1&lecteur=' + (modele ? '' : 'c:')) + encodeURIComponent(id) + '&lang=' + lang;
     const lien = base + '?d=' + id;
     $('lien').value = lien;
     $('code').value = `<iframe src="${lien}&integre=1" title="${info.nombre.replace(/"/g, '&quot;')}" style="width:100%;max-width:820px;height:1000px;border:0" allow="autoplay" loading="lazy"></iframe>`;
