@@ -3145,6 +3145,11 @@ board.guiding,#board.guiding{cursor:crosshair}
   const musicMeas = () => { const a = window.Choreo.Seq && window.Choreo.Seq.hasAudio && window.Choreo.Seq.audio; return a && a.duration ? Temps.secToMeas(a.duration, fig) : 0; };
   const heading = (a, b) => (Math.atan2(b.x - a.x, -(b.y - a.y)) * 180 / Math.PI + 360) % 360;
 
+  /* choisir un danseur ouvre des panneaux au-dessus du plan : on garde le plan immobile sous la souris */
+  function planImmobile(y0) {
+    const d = board.getBoundingClientRect().top - y0;
+    if (Math.abs(d) > 0.5) window.scrollBy({ top: d, behavior: 'instant' });
+  }
   document.addEventListener('pointerdown', e => {
     if (rec || e.button > 0 || !board.contains(e.target)) return;
     const gp = e.target.closest('[data-gid]'); if (!armed && !gp) return;       // les 3 points guident toujours
@@ -3153,7 +3158,10 @@ board.guiding,#board.guiding{cursor:crosshair}
     const inst = Rendu.instById && Rendu.instById.get(gid), n = inst ? inst.src : byId(gid);
     if (!isPion(n)) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-    if (selId !== n.id) select(n.id);
+    if (selId !== n.id) {
+      const y0 = board.getBoundingClientRect().top; select(n.id); planImmobile(y0);
+      requestAnimationFrame(() => planImmobile(y0));
+    }
     Modele.DRAFT.map.clear();
     ensureKeys(n);                                              // danseur fait d'une autre façon (orbite, tracé) : on le passe en images-clés, sans rien changer à son mouvement
     const t0 = Horloge.t(), P = Modele.computeAll(fig, t0).get(n.id), start = svgPoint(e);
@@ -3198,8 +3206,12 @@ board.guiding,#board.guiding{cursor:crosshair}
   }, true);
 
   function sample() {
-    const t = Horloge.t();
-    if (t < rec.lastT - 1e-6) return false;                  // la boucle est repartie au début : fin
+    let t = Horloge.t();
+    if (rec.lastT - t > Math.min(4, fig.loop / 2)) return false;   // la boucle est repartie au début : fin
+    if (t < rec.lastT - 1e-6) {                              // la musique recale l'horloge un peu en arrière : on ne lâche pas le danseur
+      t = Math.max(t, rec.t0);
+      while (rec.samples.length > 1 && rec.samples[rec.samples.length - 1].t >= t - 1e-6) rec.samples.pop();
+    }
     const L = fig.loop, mm = musicMeas();
     if (t > L - 0.5 && (!mm || L < mm - 1e-3)) fig.loop = mm ? Math.min(Math.ceil(mm), L + 4) : L + 4;   // on allonge tant que la musique continue
     /* tenu par le nez (ou par le dos) comme par une poignée : on tourne la poignée autour du corps → il tourne sur place ;
