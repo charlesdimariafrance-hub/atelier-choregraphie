@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diagramme — Che, on danse !</title>
+<!--
+  Nouvelle page de l'Atelier : le plan, et le strict minimum de boutons.
+  RÈGLE ABSOLUE : tant qu'on tient un danseur, lui seul est redessiné (voir « GUIDER »).
+  Le format du fichier est celui de l'éditeur (cheondanse-projet-1) ; ce que la page ne connaît pas est gardé tel quel.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18233A;--red:#A8262F;--gold:#D9B26A;--board:#fbfaf6;--grid:#ebe5d8;--line:#D5DCE6;--mist:#EDF1F6;--muted:#5A6880;--text:#22304A;
+  --sans:"Work Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bas:44px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;font:14px var(--sans);color:var(--text);background:var(--mist);user-select:none;-webkit-user-select:none;
+  display:grid;grid-template:minmax(0,1fr) var(--bas) / minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"g plan d" "t t t"}
+#gauche{grid-area:g;align-items:flex-end}
+#droite{grid-area:d;align-items:flex-start}
+.cote{min-width:0;min-height:0;overflow:hidden;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.cote>*{width:100%;max-width:210px}
+#plan{grid-area:plan;display:block;height:calc(100vh - var(--bas) - 6px);height:calc(100dvh - var(--bas) - 6px);aspect-ratio:1;max-width:calc(100vw - 260px);margin:6px 0 0;align-self:center;
+  background:var(--board);border:1.5px solid var(--ink);border-radius:12px;touch-action:none}
+#temps{grid-area:t;display:flex;align-items:center;gap:12px;padding:0 14px}
+#barre{flex:1;min-width:0;height:28px;margin:0;accent-color:var(--red);cursor:pointer}
+#ou{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+button{font:600 15px/1.25 var(--sans);color:var(--text);background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:46px;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+button:hover{border-color:var(--ink)}
+button:focus-visible,#barre:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+#lire{background:var(--ink);border-color:var(--ink);color:#fff;font-size:18px;min-height:58px}
+#danses{display:flex;flex-direction:column;gap:5px}
+#danses button{font-weight:400;font-size:14px;width:100%;min-height:42px;padding:8px 12px}
+#danses button[aria-pressed=true]{font-weight:600;border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+#mot{font-size:13px;line-height:1.35;color:var(--muted);min-height:3.6em;margin:0}
+#plan text{font-family:var(--sans);pointer-events:none}
+.quad{stroke:var(--grid);stroke-width:.25}
+.bord{font-size:1.7px;letter-spacing:.3px;fill:var(--muted);text-anchor:middle}
+.num{font-size:2.2px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.lbl{font-size:1.9px;fill:var(--muted);text-anchor:middle}
+.pion{cursor:grab}
+.tenu .pion{cursor:grabbing}
+#fil{fill:none;stroke:var(--red);stroke-width:.4;opacity:.6;stroke-linejoin:round}
+@media (orientation:portrait),(max-width:700px) and (max-aspect-ratio:1/1){
+  body{grid-template:auto minmax(0,1fr) var(--bas) auto / minmax(0,1fr);grid-template-areas:"g" "plan" "t" "d"}
+  #plan{width:auto;height:auto;max-width:calc(100vw - 12px);max-height:100%;justify-self:center;width:calc(100vw - 12px)}
+  .cote{flex-direction:row;align-items:stretch!important}.cote>*{max-width:none;width:auto;flex:1}
+  #danses{flex:3;display:grid;grid-template-columns:1fr 1fr}#mot{min-height:0}}
+</style>
+</head>
+<body>
+<div class="cote" id="gauche">
+  <button type="button" id="ouvrir" data-t="ouvrir"></button>
+  <div id="danses"></div>
+  <input type="file" id="fichier" accept=".json,application/json" hidden>
+</div>
+<svg id="plan" viewBox="0 0 100 100" role="img" data-ta="plan">
+  <!-- Public en haut : le plan est tourné d'un demi-tour, comme dans l'éditeur ; les données ne changent pas. -->
+  <g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><polyline id="fil"/><g id="pions"></g></g>
+  <text class="bord" x="50" y="2.6" data-t="public"></text><text class="bord" x="50" y="98.8" data-t="fond"></text>
+</svg>
+<div class="cote" id="droite">
+  <button type="button" id="lire" disabled></button>
+  <button type="button" id="annuler" data-t="annuler" disabled></button>
+  <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
+  <p id="mot" role="status"></p>
+</div>
+<div id="temps"><input type="range" id="barre" min="0" max="1" step="0.001" value="0" data-ta="barre" disabled><span id="ou"></span></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+
+/* ================= TEXTES (la langue choisie sur le site) ================= */
+const LANG = (() => { try { const l = localStorage.getItem('choreo.lang'); return ['fr', 'es', 'en'].includes(l) ? l : 'fr'; } catch (_) { return 'fr'; } })();
+const TXT = {
+  ouvrir: ['Ouvrir mon fichier', 'Abrir mi archivo', 'Open my file'], lire: ['▶ Lire', '▶ Reproducir', '▶ Play'], pause: ['❚❚ Pause', '❚❚ Pausa', '❚❚ Pause'],
+  annuler: ['Annuler', 'Deshacer', 'Undo'], enregistrer: ['Enregistrer', 'Guardar', 'Save'], public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'],
+  plan: ['Plan de la danse', 'Plano de la danza', 'Dance floor plan'], barre: ['Barre du temps', 'Barra de tiempo', 'Time bar'], mesure: ['mesure', 'compás', 'bar'],
+  mauvais: ['Ce fichier n’est pas un fichier de danses de l’Atelier.', 'Este archivo no es un archivo de danzas del Atelier.', 'This is not a dance file from the Atelier.'],
+  fin: ['La danse est finie ici. Recule la barre du temps.', 'La danza termina aquí. Retrocede la barra de tiempo.', 'The dance ends here. Move the time bar back.'],
+  remplacer: ['Ton travail n’est pas enregistré. Ouvrir quand même un autre fichier ?', 'Tu trabajo no está guardado. ¿Abrir otro archivo de todos modos?', 'Your work is not saved. Open another file anyway?'],
+  fait: ['Fichier enregistré dans tes téléchargements.', 'Archivo guardado en tus descargas.', 'File saved to your downloads.']
+};
+const T = k => TXT[k][{ fr: 0, es: 1, en: 2 }[LANG]];
+document.documentElement.lang = LANG;
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t));
+document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', T(e.dataset.ta)));
+const dire = s => { $('#mot').textContent = s || ''; };
+
+/* ================= MODÈLE (copié de l'éditeur, sans changement) ================= */
+const Modele = (() => {
+  const TAU = Math.PI * 2, D2R = Math.PI / 180;
+  const COUPLE_COLORS = ['#146fc7', '#f6a31a', '#1f8a5f', '#8a3ffc', '#d1495b', '#00838f'];
+  const EXTRA_COLORS = ['#D9B26A', '#18233A', '#9aa0ad'];
+  const DEFAULTS = { label: '', parent: null, cx: 50, cy: 50, radius: 10, speed: 0.25, phase: 0,
+    shape: 'cercle', ratio: 0.6, tilt: 0, facing: 'centre', rot: 0, kind: 'H', num: 1, color: COUPLE_COLORS[0], size: 2.2 };
+
+  const newId = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const frac = x => x - Math.floor(x);
+
+  function normNode(n) {
+    const o = Object.assign({}, DEFAULTS, n);
+    for (const k of ['cx','cy','radius','speed','phase','ratio','tilt','rot','num','size']) { o[k] = +o[k]; if (!Number.isFinite(o[k])) o[k] = DEFAULTS[k]; }
+    // tracé libre : liste de points [x, y] normalisés (rayon = échelle)
+    const okPath = Array.isArray(o.path) && o.path.length >= 2 && o.path.every(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]));
+    if (okPath) { o.path = o.path.map(p => [+p[0], +p[1]]); o.closed = !!o.closed && o.path.length >= 3; } else { delete o.path; delete o.closed; }
+    if (!['cercle','ellipse','huit','ligne','carre','rect','triangle','trace'].includes(o.shape) || (o.shape === 'trace' && !okPath)) o.shape = 'cercle';
+    if (!['H','D','astre','point'].includes(o.kind)) o.kind = 'H';
+    if (!['centre','exterieur','marche','fixe','public','fond','mur','groupe'].includes(o.facing)) o.facing = 'centre';
+    // images-clés : positions mémorisées {t (mesures), x, y, path? = chemin tracé pour arriver ici}
+    if (Array.isArray(o.keys)) {
+      o.keys = o.keys.filter(k => k && Number.isFinite(+k.t) && Number.isFinite(+k.x) && Number.isFinite(+k.y)).map(k => {
+        const r = { t: +k.t, x: +k.x, y: +k.y };
+        if (k.f && typeof k.f === 'object' && typeof k.f.facing === 'string') { r.f = { facing: k.f.facing }; if (Number.isFinite(+k.f.rot)) r.f.rot = +k.f.rot; if (Array.isArray(k.f.vis)) r.f.vis = k.f.vis.map(String); if (k.f.wall) r.f.wall = String(k.f.wall); }
+        if (Array.isArray(k.path) && k.path.length >= 2) r.path = k.path.map(q => [+q[0], +q[1]]);
+        return r; }).sort((a, b) => a.t - b.t);
+      if (!o.keys.length) delete o.keys;
+    } else delete o.keys;
+    if (o.facing === 'mur' && !o.wall) o.facing = 'centre';
+    // répétition / symétrie (groupe) : facultative
+    if (o.repeat && typeof o.repeat === 'object') {
+      const r = o.repeat, num = (v, d) => Number.isFinite(+v) ? +v : d;
+      o.repeat = {
+        sym: ['rotation', 'miroir', 'both', 'parallele'].includes(r.sym) ? r.sym : 'rotation',
+        count: Math.max(2, Math.min(24, Math.round(num(r.count, 4)))),
+        axis: ['vertical', 'horizontal', 'diag1', 'diag2', 'libre'].includes(r.axis) ? r.axis : 'vertical',
+        ang: num(r.ang, 90), sx: num(r.sx, 12), sy: num(r.sy, 0), drawn: !!r.drawn,
+        center: r.center ? String(r.center) : null, cx: num(r.cx, 50), cy: num(r.cy, 50),
+        delay: num(r.delay, 0), recolor: r.recolor !== false, alt: !!r.alt
+      };
+    } else delete o.repeat;
+    o.label = String(o.label ?? '');
+    o.parent = o.parent ? String(o.parent) : null;
+    o.id = String(o.id || newId());
+    return o;
+  }
+  const METER_BEATS = { '2/4': 2, '3/4': 3, '4/4': 4, '6/8': 2, '9/8': 3, '12/8': 4 };
+  function normFigure(f) {
+    const meter = METER_BEATS[f.meter] ? f.meter : '2/4';
+    const fig = { formatVersion: 'orbites-1', name: String(f.name || 'Figure'), bpm: +f.bpm || 120, meter,
+      loop: Math.max(1, Math.round(+f.loop || 8)), nodes: (f.nodes || []).map(normNode) };
+    const seen = new Set();                       // ids uniques
+    fig.nodes.forEach(n => { while (seen.has(n.id)) n.id = newId(); seen.add(n.id); });
+    fig.nodes.forEach(n => { if (n.parent && (!seen.has(n.parent) || n.parent === n.id)) n.parent = null; });
+    fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => { const o = { t: Math.max(0, +m.t), name: String(m.name || '') }; if (Number.isFinite(+m.vs)) o.vs = +m.vs; if (Number.isFinite(+m.ve)) o.ve = +m.ve; if (m.vr) o.vr = +m.vr; return o; }).sort((a, b) => a.t - b.t);
+    fig.parts = (Array.isArray(f.parts) ? f.parts : []).filter(p => p && Number.isFinite(+p.t)).map(p => ({ t: Math.max(0, +p.t), k: p.k === 'c' ? 'c' : 'i', n: Math.max(1, +p.n | 0) })).sort((a, b) => a.t - b.t);
+    fig.groups = (Array.isArray(f.groups) ? f.groups : []).filter(g => g && Array.isArray(g.ids)).map(g => ({ name: String(g.name || ''), ids: g.ids.map(String).filter(id => seen.has(id)) }));
+    return fig;
+  }
+
+  /** Angle sur l'orbite au temps t (mesures). -π/2 : phase 0 = vers le fond. */
+  const angleAt = (n, t) => TAU * (n.phase + n.speed * t) - Math.PI / 2;
+
+  /* ---- Tracé libre : courbe de Catmull-Rom (= Bézier cubiques raccordées)
+     passant par les points du tracé, parcourue à vitesse constante grâce à
+     une table de longueurs d'arc calculée une seule fois par tracé. ---- */
+  const lutCache = new WeakMap();
+  function catmull(p0, p1, p2, p3, u) {
+    const u2 = u * u, u3 = u2 * u, f = j => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * u + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * u3);
+    return [f(0), f(1)];
+  }
+  function traceLUT(n) {
+    let lut = lutCache.get(n.path);
+    if (lut) return lut;
+    const P = n.path, m = P.length, closed = !!n.closed;
+    const get = i => closed ? P[((i % m) + m) % m] : P[Math.max(0, Math.min(m - 1, i))];
+    const segs = closed ? m : m - 1, per = Math.max(4, Math.ceil(400 / segs));
+    const pts = [];
+    for (let i = 0; i < segs; i++) for (let k = 0; k < per; k++) pts.push(catmull(get(i - 1), get(i), get(i + 1), get(i + 2), k / per));
+    pts.push(closed ? pts[0].slice() : P[m - 1].slice());
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    lut = { pts, cum, len: cum[cum.length - 1] || 1e-9 };
+    lutCache.set(P, lut);
+    return lut;
+  }
+  /** Fraction de chemin parcourue pour une fraction de tour u :
+      fermé = on tourne ; ouvert = aller-retour avec arrêt doux aux extrémités. */
+  const traceS = (n, u) => n.closed ? frac(u) : (1 - Math.cos(TAU * u)) / 2;
+  function tracePoint(n, s) {
+    const { pts, cum, len } = traceLUT(n), target = s * len;
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= target) lo = mid; else hi = mid; }
+    const seg = cum[hi] - cum[lo] || 1, f = Math.min(1, Math.max(0, (target - cum[lo]) / seg));
+    return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f];
+  }
+  /** Enregistre un tracé (points relatifs au centre, en unités de piste) dans le noeud. */
+  function setPath(n, pts, closed) {
+    const R = Math.max(1e-3, ...pts.map(p => Math.hypot(p[0], p[1])));
+    n.path = pts.map(p => [Math.round(p[0] / R * 1e4) / 1e4, Math.round(p[1] / R * 1e4) / 1e4]);
+    n.closed = !!closed && pts.length >= 3;
+    n.radius = Math.round(R * 100) / 100; n.tilt = 0; n.shape = 'trace';
+  }
+  /** Le centre d'un tracé change (nouveau parent) : on décale le chemin pour qu'il reste en place. */
+  function shiftPath(n, dx, dy) {
+    const a = (n.tilt || 0) * D2R, c = Math.cos(a), s = Math.sin(a), r = n.radius;
+    setPath(n, n.path.map(([x, y]) => [(x * c - y * s) * r + dx, (x * s + y * c) * r + dy]), n.closed);
+  }
+
+  /** Déplacement par rapport au parent pour un angle donné, selon la forme. */
+  /* polygones : départ en haut (0,-1), même sens que le cercle */
+  const SQR = [[0, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]], TRI = [[0, -1], [0.866, 0.5], [-0.866, 0.5]];
+  function polyAt(V, u) {
+    const L = [], m = V.length; let tot = 0;
+    for (let i = 0; i < m; i++) { const a = V[i], b = V[(i + 1) % m], d = Math.hypot(b[0] - a[0], b[1] - a[1]); L.push(d); tot += d; }
+    let s = u * tot;
+    for (let i = 0; i < m; i++) {
+      if (s <= L[i] || i === m - 1) { const a = V[i], b = V[(i + 1) % m], k = L[i] ? Math.min(1, s / L[i]) : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+      s -= L[i];
+    }
+    return V[0];
+  }
+  function shapeOffset(n, th) {
+    const r = n.radius, q = n.ratio;
+    let x, y;
+    switch (n.shape) {
+      case 'trace': {
+        const p = tracePoint(n, traceS(n, (th + Math.PI / 2) / TAU));
+        x = p[0] * r; y = p[1] * r; break;
+      }
+      case 'ellipse': x = r * Math.cos(th); y = r * q * Math.sin(th); break;
+      case 'huit':    x = r * Math.cos(th); y = r * q * Math.sin(2 * th); break;   // lemniscate de Gerono
+      case 'ligne':   x = r * Math.cos(th); y = 0; break;                          // va-et-vient doux
+      case 'carre': case 'rect': case 'triangle': {                              // polygones : vitesse constante sur le contour
+        const p = polyAt(n.shape === 'triangle' ? TRI : n.shape === 'rect' ? SQR.map(v => [v[0], v[1] * q]) : SQR, frac((th + Math.PI / 2) / TAU));
+        x = p[0] * r; y = p[1] * r; break;
+      }
+      default:        x = r * Math.cos(th); y = r * Math.sin(th);
+    }
+    if (!n.tilt) return { x, y };
+    const a = n.tilt * D2R, c = Math.cos(a), s = Math.sin(a);
+    return { x: x * c - y * s, y: x * s + y * c };
+  }
+
+  /** Positions de tous les noeuds au temps t. Chaque entrée garde aussi le centre (bx, by). */
+  /* ---- IMAGES-CLÉS ----------------------------------------------------
+     Un noeud qui a « keys » suit ses positions mémorisées (coordonnées de la piste) :
+     entre deux images-clés, courbe douce (Catmull-Rom) ou chemin tracé à la main.
+     DRAFT = positions déplacées mais pas encore mémorisées (seulement à l'instant DRAFT.t). */
+  const DRAFT = { t: 0, map: new Map() };
+  const pathLUT = new WeakMap();
+  function pathAt(pts, u) {
+    let L = pathLUT.get(pts);
+    if (!L) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); L = { cum, len: cum[cum.length - 1] }; pathLUT.set(pts, L); }
+    const s = Math.max(0, Math.min(1, u)) * L.len;
+    let i = 1; while (i < pts.length - 1 && L.cum[i] < s) i++;
+    const d = (L.cum[i] - L.cum[i - 1]) || 1, f = (s - L.cum[i - 1]) / d;
+    return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
+  }
+  /** Coupe un chemin à la fraction u de sa longueur → [avant, après]. */
+  function splitPath(pts, u) {
+    const m = pathAt(pts, u), L = pathLUT.get(pts), s = u * L.len, a = [], b = [m];
+    pts.forEach((q, i) => { (L.cum[i] < s ? a : b).push(q); });
+    a.push(m); if (b.length < 2) b.push(m.slice());
+    return [a, b];
+  }
+  function keyPos(n, t) {
+    const K = n.keys, last = K[K.length - 1];
+    if (t <= K[0].t) return K[0];
+    if (t >= last.t) return last;
+    let i = 0; while (i < K.length - 2 && t >= K[i + 1].t) i++;
+    const a = K[i], b = K[i + 1], u = (t - a.t) / ((b.t - a.t) || 1);
+    if (b.path) { const q = pathAt(b.path, u); return { x: q[0], y: q[1] }; }
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) return a;
+    const p0 = K[i - 1] || a, p3 = K[i + 2] || b, u2 = u * u, u3 = u2 * u;
+    const cr = (P0, P1, P2, P3) => 0.5 * (2 * P1 + (P2 - P0) * u + (2 * P0 - 5 * P1 + 4 * P2 - P3) * u2 + (3 * P1 - P0 - 3 * P2 + P3) * u3);
+    return { x: cr(p0.x, a.x, b.x, p3.x), y: cr(p0.y, a.y, b.y, p3.y) };
+  }
+
+  function computeAll(fig, t) {
+    const idx = new Map(fig.nodes.map(n => [n.id, n]));
+    const out = new Map();
+    const useDraft = DRAFT.map.size && Math.abs(t - DRAFT.t) < 1e-6;
+    const visit = (n, depth) => {
+      let p = out.get(n.id);
+      if (p) return p;
+      const par = n.parent ? idx.get(n.parent) : null;
+      const dr = useDraft ? DRAFT.map.get(n.id) : null;
+      if (dr || n.keys) {
+        const q = dr || keyPos(n, t), b = (par && depth < 40) ? visit(par, depth + 1) : q;
+        p = { x: q.x, y: q.y, bx: b.x, by: b.y }; out.set(n.id, p); return p;
+      }
+      const base = (par && depth < 40) ? visit(par, depth + 1) : { x: n.cx, y: n.cy };
+      const o = shapeOffset(n, angleAt(n, t));
+      p = { x: base.x + o.x, y: base.y + o.y, bx: base.x, by: base.y };
+      out.set(n.id, p);
+      return p;
+    };
+    fig.nodes.forEach(n => visit(n, 0));
+    return out;
+  }
+
+  /** Cap en degrés (0 = fond, 90 = droite), comme la « rayita » du site. */
+  function bearing(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if (dx * dx + dy * dy < 1e-9) return null;
+    return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+  }
+  function facingOf(n, p, pNext) {
+    let r = null;
+    if (n.facing === 'centre') r = bearing(p, { x: p.bx, y: p.by });
+    else if (n.facing === 'exterieur') r = bearing({ x: p.bx, y: p.by }, p);
+    else if (n.facing === 'marche' && pNext) r = bearing(p, pNext);
+    else if (n.facing === 'fixe') r = n.rot;
+    else if (n.facing === 'fond') r = 0;
+    else if (n.facing === 'public') r = 180;
+    return r == null ? n.rot : r;
+  }
+
+  /** Un noeud boucle proprement si speed × longueur de boucle est entier. */
+  const loopsClean = (n, L) => Math.abs(n.speed * L - Math.round(n.speed * L)) < 1e-6;
+
+  function descendants(fig, id) {
+    const set = new Set(), stack = [id];
+    while (stack.length) { const cur = stack.pop(); for (const n of fig.nodes) if (n.parent === cur && !set.has(n.id)) { set.add(n.id); stack.push(n.id); } }
+    return set;
+  }
+
+  /** Règle rayon + phase pour que le noeud passe par le point p au temps t (sans saut). */
+  function keepPlace(n, p, base, t) {
+    const dx = p.x - base.x, dy = p.y - base.y, a = -(n.tilt || 0) * D2R;
+    const ux = dx * Math.cos(a) - dy * Math.sin(a), uy = dx * Math.sin(a) + dy * Math.cos(a);
+    let th, r;
+    if (n.shape === 'trace') {
+      // tracé : le danseur glisse le long de son chemin jusqu'au point le plus proche
+      const { pts, cum, len } = traceLUT(n), lx = ux / (n.radius || 1), ly = uy / (n.radius || 1);
+      let best = 0, bd = Infinity;
+      pts.forEach((q, i) => { const d = (q[0] - lx) ** 2 + (q[1] - ly) ** 2; if (d < bd) { bd = d; best = i; } });
+      const s = cum[best] / len, u = n.closed ? s : Math.acos(Math.max(-1, Math.min(1, 1 - 2 * s))) / TAU;
+      n.phase = Math.round(frac(u - n.speed * t) * 3600) / 3600;
+      return;
+    }
+    if (n.shape === 'cercle') { th = Math.atan2(uy, ux); r = Math.hypot(ux, uy); }
+    else if (n.shape === 'ellipse') { const q = n.ratio || 1; th = Math.atan2(uy / q, ux); r = Math.hypot(ux, uy / q); }
+    else { n.radius = Math.round(Math.max(0.5, Math.hypot(ux, uy)) * 2) / 2; return; }
+    n.radius = Math.round(r * 10) / 10;
+    if (r > 0.05) n.phase = Math.round(frac((th + Math.PI / 2) / TAU - n.speed * t) * 3600) / 3600;
+  }
+
+  /** Change le centre d'un noeud (nouveau parent ou point fixe) sans le faire sauter.
+      p = position actuelle, oldBase/newBase = ancien et nouveau centre au même instant t. */
+  function moveBase(n, p, oldBase, newBase, t) {
+    if (n.shape === 'trace') shiftPath(n, oldBase.x - newBase.x, oldBase.y - newBase.y);
+    else keepPlace(n, p, newBase, t);
+  }
+
+  /* ---- GROUPES / SYMETRIES ----------------------------------------------
+     Un noeud qui a « repeat » est la source d'un groupe : lui et tout ce qui
+     tourne autour de lui (son « motif ») est recopié par rotation et/ou miroir
+     autour d'un centre. Les copies ne sont pas stockées : elles sont
+     recalculées à chaque image à partir de l'original (fonction pure du temps).
+     Les groupes peuvent s'emboîter (ex. H → D par rotation autour du couple,
+     puis le couple × 4 autour du centre). Matrices 2×2 = [a, b, c, d]. */
+  const AXES = { vertical: 90, horizontal: 0, diag1: 45, diag2: 135 };
+  const matRot = a => [Math.cos(a), -Math.sin(a), Math.sin(a), Math.cos(a)];      // sens horaire à l'écran
+  const matMul = (A, B) => [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3]];
+  const matMirror = axisDeg => { const a = 2 * axisDeg * D2R; return [Math.cos(a), Math.sin(a), Math.sin(a), -Math.cos(a)]; };
+
+  /** Les copies d'un groupe : j = numéro de copie (0 = l'original, non listé). */
+  const axisDeg = rep => rep.axis === 'libre' ? rep.ang : AXES[rep.axis];
+  function groupOps(rep) {
+    // copies parallèles : même mouvement, même direction, décalées de (sx, sy) à chaque copie
+    if (rep.sym === 'parallele') { const ops = []; for (let r = 1; r < rep.count; r++) ops.push({ M: [1, 0, 0, 1], j: r, mir: false, tx: r * rep.sx, ty: r * rep.sy }); return ops; }
+    const N = rep.sym === 'miroir' ? 1 : rep.count, ops = [];
+    if (rep.sym !== 'miroir') for (let r = 1; r < N; r++) ops.push({ M: matRot(TAU * r / N), j: r, mir: false });
+    if (rep.sym !== 'rotation') { const Mm = matMirror(axisDeg(rep)); for (let r = 0; r < N; r++) ops.push({ M: matMul(matRot(TAU * r / N), Mm), j: r + N, mir: true }); }
+    return ops;
+  }
+
+  /** Liste de tout ce qu'on dessine : les noeuds réels + leurs copies. */
+  function instances(fig) {
+    const idx = new Map(fig.nodes.map(n => [n.id, n]));
+    const depth = n => { let d = 0, p = n; while (p.parent && idx.has(p.parent) && d < 40) { p = idx.get(p.parent); d++; } return d; };
+    const isPion = k => k === 'H' || k === 'D';
+    const inst = fig.nodes.map(n => ({ id: n.id, src: n, ops: [], kind: n.kind, num: n.num, color: n.color, label: n.label, copy: false }));
+    // les groupes les plus profonds d'abord, pour que les groupes englobants recopient aussi leurs copies
+    const sources = fig.nodes.filter(n => n.repeat).sort((a, b) => depth(b) - depth(a));
+    for (const g of sources) {
+      const rep = g.repeat, sub = descendants(fig, g.id); sub.add(g.id);
+      const center = rep.center && idx.has(rep.center) && !sub.has(rep.center) ? rep.center : null;
+      const members = inst.filter(i => sub.has(i.src.id));
+      const nums = members.filter(i => isPion(i.kind)).map(i => i.num);
+      const span = nums.length ? Math.max(...nums) - Math.min(...nums) + 1 : 1;
+      for (const op of groupOps(rep)) {
+        const step = rep.alt ? Math.floor(op.j / 2) : op.j, flip = rep.alt && op.j % 2 === 1;
+        for (const m of members) {
+          let kind = m.kind;
+          if (flip && isPion(kind)) kind = kind === 'H' ? 'D' : 'H';
+          const num = m.num + (rep.recolor ? step * span : 0);
+          const color = rep.recolor && isPion(kind) ? COUPLE_COLORS[((num - 1) % 6 + 6) % 6] : m.color;
+          let label = m.label;
+          const hd = /^([HD])(\d+)$/.exec(label);
+          if (hd) label = (isPion(kind) ? kind : hd[1]) + num;
+          else if (rep.recolor && /\d+$/.test(label)) label = label.replace(/\d+$/, String(num));
+          inst.push({ id: m.id + '~' + g.id + '.' + op.j, src: m.src, kind, num, color, label, copy: true,
+            ops: [...m.ops, { g: g.id, center, cx: rep.cx, cy: rep.cy, M: op.M, tx: op.tx || 0, ty: op.ty || 0, delay: rep.delay * step }] });
+        }
+      }
+    }
+    return inst;
+  }
+
+  /** Positions (et regard) de toutes les instances au temps t. */
+  /** Regard au temps t : la dernière image-clé qui porte un regard (f) l'emporte sur le réglage du danseur. */
+  function facingAt(n, t) {
+    if (!n.keys) return n;
+    let f = null, ta = 0, g = null, tb = 0;
+    for (const k of n.keys) { if (k.f) { if (k.t <= t + 1e-6) { f = k.f; ta = k.t; } else { g = k.f; tb = k.t; break; } } }
+    if (!f) return n;
+    const o = Object.create(n); o.facing = f.facing; if (f.rot != null) o.rot = f.rot; o.vis = f.vis; o.wall = f.wall;
+    // regard fixe suivi d'un autre regard fixe : on tourne progressivement de l'un à l'autre (par le plus court)
+    if (f.facing === 'fixe' && g && g.facing === 'fixe' && f.rot != null && g.rot != null && tb > ta) {
+      const d = ((g.rot - f.rot) % 360 + 540) % 360 - 180;
+      o.rot = (f.rot + d * Math.min(1, Math.max(0, (t - ta) / (tb - ta))) + 360) % 360;
+    }
+    return o;
+  }
+  function placeAll(fig, inst, t) {
+    const cache = new Map();
+    const at = tt => { const k = tt.toFixed(6); let v = cache.get(k); if (!v) { v = computeAll(fig, tt); cache.set(k, v); } return v; };
+    const res = new Map();
+    for (const i of inst) {
+      const tt = t - i.ops.reduce((s, o) => s + o.delay, 0), PA = at(tt), p0 = PA.get(i.src.id);
+      let x = p0.x, y = p0.y, bx = p0.bx, by = p0.by;
+      const S = facingAt(i.src, tt);
+      let pn = S.facing === 'marche' ? at(tt + 0.02).get(i.src.id) : null;
+      if (pn && Math.hypot(pn.x - p0.x, pn.y - p0.y) < 1e-4) {
+        pn = null;
+        for (const dt of [0.125, 0.25, 0.5, 1, 2, 4, 8]) { const f = at(tt + dt).get(i.src.id); if (Math.hypot(f.x - p0.x, f.y - p0.y) > 1e-3) { pn = f; break; } }
+        if (!pn) for (const dt of [0.125, 0.25, 0.5, 1, 2, 4, 8]) { const b = at(tt - dt).get(i.src.id); if (Math.hypot(b.x - p0.x, b.y - p0.y) > 1e-3) { pn = { x: 2 * p0.x - b.x, y: 2 * p0.y - b.y }; break; } }
+      }
+      const r0 = facingOf(S, p0, pn) * D2R;
+      let dx = Math.sin(r0), dy = -Math.cos(r0);
+      for (const o of i.ops) {                       // du groupe le plus intérieur au plus extérieur
+        const c = o.center ? PA.get(o.center) : { x: o.cx, y: o.cy }, M = o.M;
+        let ux = x - c.x, uy = y - c.y; x = c.x + M[0] * ux + M[1] * uy; y = c.y + M[2] * ux + M[3] * uy;
+        ux = bx - c.x; uy = by - c.y; bx = c.x + M[0] * ux + M[1] * uy; by = c.y + M[2] * ux + M[3] * uy;
+        if (o.tx || o.ty) { x += o.tx || 0; y += o.ty || 0; bx += o.tx || 0; by += o.ty || 0; }
+        const ndx = M[0] * dx + M[1] * dy, ndy = M[2] * dx + M[3] * dy; dx = ndx; dy = ndy;
+      }
+      let rot = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+      // regard absolu (public, fond, mur) : il ne tourne pas avec les copies du groupe
+      const fc = S.facing;
+      if (fc === 'fond') rot = 0;
+      else if (fc === 'public') rot = 180;
+      else if (fc === 'mur') {
+        const w = fig.nodes.find(m => m.id === S.wall && m.wall);
+        if (w) { const a = w.wall.ang * D2R, nx = -Math.sin(a), ny = Math.cos(a), d = (w.cx - x) * nx + (w.cy - y) * ny, sg = d < 0 ? -1 : 1;
+          rot = (Math.atan2(sg * nx, -sg * ny) * 180 / Math.PI + 360) % 360; }
+      }
+      res.set(i.id, { x, y, bx, by, rot, tt, S });
+    }
+    for (const i of inst) {
+      const S = res.get(i.id).S, v = S.facing === 'groupe' && Array.isArray(S.vis) ? S.vis.filter(id => id !== i.src.id && res.has(id)) : null;
+      if (!v || !v.length) continue;
+      const r = res.get(i.id); let cx = 0, cy = 0;
+      v.forEach(id => { const q = res.get(id); cx += q.x; cy += q.y; });
+      const b = bearing(r, { x: cx / v.length, y: cy / v.length }); if (b != null) r.rot = b;
+    }
+    return res;
+  }
+
+  /** Inverse : un point posé sur une copie → le point correspondant pour l'original. */
+  function unplace(fig, inst, p, t) {
+    const tt = t - inst.ops.reduce((s, o) => s + o.delay, 0), PA = computeAll(fig, tt);
+    let x = p.x, y = p.y;
+    for (const o of [...inst.ops].reverse()) {
+      x -= o.tx || 0; y -= o.ty || 0;
+      const c = o.center ? PA.get(o.center) : { x: o.cx, y: o.cy }, M = o.M, ux = x - c.x, uy = y - c.y;
+      x = c.x + M[0] * ux + M[2] * uy; y = c.y + M[1] * ux + M[3] * uy;          // transposée = inverse
+    }
+    return { x, y, tt, P: PA };
+  }
+
+  return { COUPLE_COLORS, EXTRA_COLORS, METER_BEATS, DEFAULTS, AXES, axisDeg, DRAFT, keyPos, pathAt, splitPath, newId, frac, normNode, normFigure,
+           angleAt, shapeOffset, computeAll, bearing, facingOf, facingAt, loopsClean, descendants, keepPlace,
+           catmull, setPath, moveBase, traceLUT, groupOps, instances, placeAll, unplace };
+})();
+
+/* ================= ÉTAT ================= */
+let P = null;                 // le projet : { format, cur, list: [{ name, rep, fig, audio, … }] }
+let fig = null, inst = [];    // la danse à l'écran
+let nomFichier = 'choregraphie.json', aEnregistrer = false;
+const passe = new Map();      // danse -> états d'avant (Annuler)
+const copie = o => JSON.parse(JSON.stringify(o));
+const estPion = n => n.kind === 'H' || n.kind === 'D';
+const r2 = v => Math.round(v * 100) / 100, borne = v => Math.max(0, Math.min(100, v));
+const tour = h => ((h % 360) + 360) % 360, ecart = (a, b) => ((b - a) % 360 + 540) % 360 - 180;
+
+/* ================= TEMPS ET MUSIQUE ================= */
+const temps_ = () => Modele.METER_BEATS[fig.meter] || 2;
+const versMes = s => s * fig.bpm / 60 / temps_(), versSec = m => m * temps_() * 60 / fig.bpm;
+const audio = new Audio(); let audioUrl = '', aMusique = false;
+const H = {
+  joue: false, m0: 0, r0: 0,
+  t() { if (!fig) return 0; const m = this.m0 + (this.joue ? versMes((performance.now() - this.r0) / 1000) : 0); return Math.max(0, Math.min(fig.loop, m)); },
+  va(m) { this.m0 = Math.max(0, Math.min(fig.loop, m)); this.r0 = performance.now(); if (aMusique && !this.joue) try { audio.currentTime = versSec(this.m0); } catch (_) {} },
+  lire() {
+    if (this.joue) return; this.r0 = performance.now(); this.joue = true;
+    const s = versSec(this.m0);
+    if (aMusique && s < (audio.duration || Infinity)) { if (Math.abs(audio.currentTime - s) > 0.05) audio.currentTime = s; audio.play().catch(() => {}); }
+    bouton();
+  },
+  pause() { if (this.joue) { this.m0 = this.t(); this.joue = false; } audio.pause(); bouton(); },
+  /* le plan suit la musique : on ne touche jamais au son pendant qu'il joue */
+  cale() {
+    if (!this.joue || !aMusique || audio.paused || audio.seeking || audio.readyState < 3) return;
+    if (Math.abs(audio.currentTime - versSec(this.t())) > 0.06) { this.m0 = versMes(audio.currentTime); this.r0 = performance.now(); }
+  }
+};
+function bouton() { $('#lire').textContent = T(H.joue && !tenu ? 'pause' : 'lire'); }
+async function chargeMusique(d) {
+  audio.pause(); if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = ''; aMusique = false; audio.removeAttribute('src'); audio.load();
+  if (!d.audio || !d.audio.data) return;
+  const b = await (await fetch(d.audio.data)).blob();
+  if (P.list[P.cur] !== d) return;                       // on a changé de danse entre-temps
+  audioUrl = URL.createObjectURL(b); audio.src = audioUrl; aMusique = true;
+  audio.addEventListener('loadedmetadata', () => { if (!H.joue) audio.currentTime = versSec(H.t()); }, { once: true });
+}
+
+/* ================= DESSIN ================= */
+const plan = $('#plan'), els = new Map(), pose = new Map();   // pose : ce qui est VRAIMENT à l'écran
+function mk(tag, a, parent) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); parent.appendChild(e); return e; }
+for (let i = 10; i < 100; i += 10) { mk('line', { x1: i, y1: 0, x2: i, y2: 100, class: 'quad' }, $('#quadrillage')); mk('line', { x1: 0, y1: i, x2: 100, y2: i, class: 'quad' }, $('#quadrillage')); }
+const NEZ = 5.6, DOS = 3, R = 2.2;
+function construit() {
+  const G = $('#pions'); G.textContent = ''; els.clear(); pose.clear();
+  inst = Modele.instances(fig);
+  for (const i of inst) {
+    if (i.kind === 'point') continue;
+    const g = mk('g', { class: 'pion', 'data-id': i.id }, G), pion = i.kind === 'H' || i.kind === 'D';
+    const tourne = mk('g', {}, g);
+    if (pion) {
+      mk('line', { x1: 0, y1: -2, x2: 0, y2: -5.5, stroke: '#18233A', 'stroke-width': .8, 'stroke-linecap': 'round' }, tourne);
+      mk('circle', { r: R, fill: i.kind === 'H' ? i.color : '#fff', stroke: i.color, 'stroke-width': i.kind === 'H' ? .3 : .5 }, g);
+      mk('circle', { cy: -NEZ, r: 1.15, fill: '#A8262F' }, tourne);
+      mk('circle', { cy: DOS, r: .95, fill: '#D9B26A' }, tourne);
+      if (i.num) mk('text', { class: 'num', y: .1, transform: 'rotate(180)', fill: i.kind === 'H' ? '#fff' : i.color }, g).textContent = i.num;
+      mk('circle', { r: 3, fill: 'transparent' }, g); mk('circle', { cy: -NEZ, r: 2.4, fill: 'transparent' }, tourne);
+    } else mk('circle', { r: i.src.size, fill: i.color }, g);
+    if (i.label) mk('text', { class: 'lbl', y: R + 4, transform: 'rotate(180)' }, g).textContent = i.label;
+    els.set(i.id, { g, tourne, pion });
+  }
+}
+function pose1(id, x, y, rot) {
+  const e = els.get(id); if (!e) return; pose.set(id, { x, y, rot });
+  e.g.setAttribute('transform', `translate(${x.toFixed(3)} ${y.toFixed(3)})`);
+  if (e.pion) e.tourne.setAttribute('transform', `rotate(${rot.toFixed(1)})`);
+}
+function dessine(t) {
+  if (tenu) return;                                       // on tient un danseur : personne d'autre n'est redessiné
+  const Q = Modele.placeAll(fig, inst, t);
+  for (const i of inst) { const q = Q.get(i.id); pose1(i.id, q.x, q.y, q.rot); }
+}
+function montreTemps(t) {
+  $('#barre').value = t;
+  const s = Math.floor(versSec(t) + 1e-6);
+  $('#ou').textContent = `${T('mesure')} ${Math.min(fig.loop, Math.floor(t + 1e-6) + 1)} / ${fig.loop} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+let sale = true;
+(function boucle() {
+  requestAnimationFrame(boucle);
+  if (!fig || (!H.joue && !sale)) return;
+  H.cale();
+  const t = H.t();
+  if (tenu) avance(t); else dessine(t);
+  montreTemps(t); sale = false;
+  if (H.joue && t >= fig.loop - 1e-6) { if (tenu) lache(); else H.pause(); }
+})();
+
+/* ================= GUIDER =================
+   nez (rouge) : il va où regarde son nez · dos (doré) : on le tire par le dos · corps : il garde son regard.
+   La musique avance tant qu'on tient. Pendant ce temps, seul le danseur tenu est redessiné :
+   les autres restent où ils sont à l'écran, même s'ils ont déjà un trajet. */
+let tenu = null;
+function versPlan(e) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('#vue').getScreenCTM().inverse()); return { x: p.x, y: p.y }; }
+function cherche(p) {
+  let mieux = null;
+  for (const [id, q] of pose) {
+    if (!els.get(id).pion) continue;
+    const a = q.rot * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a), dx = p.x - q.x, dy = p.y - q.y;
+    const l = dx * ux + dy * uy, k = Math.max(3.4, Math.min(NEZ, l));       // k : le point du nez le plus proche
+    for (const [prise, d, r] of [['nez', Math.hypot(dx - ux * k, dy - uy * k), 2.2], ['dos', Math.hypot(dx + ux * DOS, dy + uy * DOS), 1.2], ['corps', Math.hypot(dx, dy), 3]])
+      if (d <= r && (!mieux || d / r < mieux.s)) mieux = { id, prise, s: d / r };
+  }
+  return mieux;
+}
+/* Danses faites autrement (orbites, copies, regards vers les autres) : un danseur y entraîne les autres.
+   Avant de guider, chacun reçoit son propre trajet, identique à ce qu'il faisait. */
+function independants() {
+  const lie = fig.nodes.some(n => n.repeat || (estPion(n) && (n.parent || (!n.keys && (n.radius || n.speed)) || n.facing === 'groupe' || (n.keys || []).some(k => k.f && k.f.facing === 'groupe'))));
+  if (!lie) return;
+  const D = inst.filter(i => i.kind === 'H' || i.kind === 'D'), S = new Map(D.map(i => [i.id, []]));
+  for (let k = 0; k <= fig.loop * 16; k++) { const Q = Modele.placeAll(fig, inst, k / 16); for (const i of D) { const q = Q.get(i.id); S.get(i.id).push({ t: k / 16, x: q.x, y: q.y, h: q.rot }); } }
+  const nodes = fig.nodes.filter(n => !estPion(n)).map(n => { const o = copie(n); delete o.repeat; return o; });
+  for (const i of D) nodes.push({ id: i.id, label: i.label, kind: i.kind, num: i.num, color: i.color, size: i.src.size, parent: null, cx: 50, cy: 50, radius: 0, speed: 0, phase: 0, shape: 'cercle', ratio: .6, tilt: 0, facing: 'fixe', rot: 0, keys: cles(S.get(i.id), .05, 2) });
+  fig.nodes = nodes; inst = Modele.instances(fig);
+}
+const cle = s => ({ t: Math.round(s.t * 1000) / 1000, x: r2(s.x), y: r2(s.y), f: { facing: 'fixe', rot: Math.round(tour(s.h) * 10) / 10 } });
+/* garde les images utiles, puis vérifie qu'en rejouant on retrouve bien la main ; sinon on en remet */
+function cles(S, tp = .2, th = 5) {
+  const g = []; for (const s of S) if (!g.length || s.t - g[g.length - 1].t >= 1 / 32) g.push(s);
+  const fin = S[S.length - 1]; if (g[g.length - 1] !== fin) { if (g.length > 1 && fin.t - g[g.length - 1].t < 1 / 64) g.pop(); g.push(fin); }
+  const n = g.length, garde = new Array(n).fill(false); garde[0] = garde[n - 1] = true;
+  const pile = [[0, n - 1]];
+  while (pile.length) {
+    const [i, j] = pile.pop(), a = g[i], b = g[j]; let m = -1, w = 1;
+    for (let k = i + 1; k < j; k++) {
+      const s = g[k], u = (s.t - a.t) / (b.t - a.t);
+      const e = Math.max(Math.hypot(s.x - a.x - (b.x - a.x) * u, s.y - a.y - (b.y - a.y) * u) / tp, Math.abs(ecart(a.h + ecart(a.h, b.h) * u, s.h)) / th);
+      if (e > w) { w = e; m = k; }
+    }
+    if (m > 0) { garde[m] = true; pile.push([i, m], [m, j]); }
+  }
+  for (let passes = 0; passes < 8; passes++) {
+    const K = { id: 'x', keys: g.filter((_, i) => garde[i]).map(cle), cx: 0, cy: 0 }, F = { nodes: [K] }; let ajout = false, deb = 0;
+    for (let j = 1; j < n; j++) if (garde[j]) {
+      let m = -1, w = Math.max(.4, tp * 2);
+      for (let k = deb + 1; k < j; k++) { const q = Modele.computeAll(F, g[k].t).get('x'), d = Math.hypot(q.x - g[k].x, q.y - g[k].y); if (d > w) { w = d; m = k; } }
+      if (m > 0) { garde[m] = ajout = true; } deb = j;
+    }
+    if (!ajout) break;
+  }
+  return g.filter((_, i) => garde[i]).map(cle);
+}
+plan.addEventListener('pointerdown', e => {
+  if (!fig || tenu || e.button > 0) return;
+  const p = versPlan(e), c = cherche(p); if (!c) return;
+  e.preventDefault(); dire('');
+  if (H.joue) { H.pause(); }
+  const t0 = H.t();
+  if (t0 > fig.loop - 0.05) { dire(T('fin')); return; }
+  const avant = JSON.stringify(fig); independants();
+  const n = fig.nodes.find(m => m.id === c.id); if (!n) return;
+  const q = pose.get(c.id), a = q.rot * Math.PI / 180, d = c.prise === 'nez' ? NEZ : c.prise === 'dos' ? -DOS : 0;
+  const prise = { x: q.x + Math.sin(a) * d, y: q.y - Math.cos(a) * d };
+  tenu = { n, prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, S: [{ t: t0, x: q.x, y: q.y, h: q.rot }] };
+  try { plan.setPointerCapture(e.pointerId); } catch (_) {}
+  plan.classList.add('tenu'); H.lire();
+});
+plan.addEventListener('pointermove', e => {
+  if (!tenu || e.pointerId !== tenu.pid) return;
+  const p = versPlan(e), k = tenu; k.main = { x: p.x + k.dec.x, y: p.y + k.dec.y }; k.bouge = true; suitMain();
+});
+function suitMain() {
+  const k = tenu, m = k.main;
+  if (!k.bouge) return;
+  if (k.prise === 'corps') { k.x = borne(m.x); k.y = borne(m.y); }
+  else {                                                  // la prise tourne autour du corps ; si on tire plus loin, le corps suit
+    const L = k.prise === 'nez' ? NEZ : DOS, vx = m.x - k.x, vy = m.y - k.y, l = Math.hypot(vx, vy);
+    if (l > .8) { if (l > L) { k.x = borne(m.x - vx / l * L); k.y = borne(m.y - vy / l * L); }
+      k.h = tour(Math.atan2(vx, -vy) * 180 / Math.PI + (k.prise === 'dos' ? 180 : 0)); }
+  }
+  pose1(k.n.id, k.x, k.y, k.h);
+}
+function avance(t) {
+  const k = tenu; t = Math.max(t, k.dernier); k.dernier = t;
+  const s = k.S[k.S.length - 1], now = { t, x: k.x, y: k.y, h: k.h };
+  if (t - s.t >= 1e-4) k.S.push(now); else if (k.S.length > 1) Object.assign(s, { x: k.x, y: k.y, h: k.h });
+  $('#fil').setAttribute('points', k.S.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(' '));
+}
+function lache() {
+  if (!tenu) return;
+  avance(H.t()); H.pause();
+  const k = tenu, n = k.n, t1 = k.dernier; tenu = null; bouton();
+  plan.classList.remove('tenu'); $('#fil').removeAttribute('points');
+  if (!k.bouge || t1 - k.t0 < 1e-3) { fig = P.list[P.cur].fig = JSON.parse(k.avant); inst = Modele.instances(fig); H.va(k.t0); sale = true; return; }   // simple clic : rien ne change
+  const av = (n.keys || []).filter(c => c.t < k.t0 - 1e-3), ap = (n.keys || []).filter(c => c.t > t1 + 1e-3);
+  const f0 = { facing: n.facing }; if (n.facing === 'fixe') f0.rot = n.rot; if (n.wall) f0.wall = n.wall;
+  if (!av.length && k.t0 > 1e-3) { const p0 = Modele.computeAll(fig, 0).get(n.id); av.push({ t: 0, x: r2(p0.x), y: r2(p0.y), f: f0 }); }
+  if (av.length && !av.some(c => c.f)) av[0].f = f0;
+  n.keys = av.concat(cles(k.S), ap);
+  const h = passe.get(P.cur) || []; h.push({ fig: k.avant, t: k.t0 }); if (h.length > 100) h.shift(); passe.set(P.cur, h);
+  H.va(t1); sale = true; change();
+}
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) plan.addEventListener(ev, e => { if (tenu && e.pointerId === tenu.pid) lache(); });
+window.addEventListener('blur', lache);
+
+/* ================= BOUTONS ================= */
+function change() { aEnregistrer = true; $('#annuler').disabled = !(passe.get(P.cur) || []).length; gardeDanses(); }
+function choisit(i, t = 0) {
+  if (tenu) lache();
+  H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig;
+  construit(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); chargeMusique(d); dire('');
+  for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i));
+  for (const s of ['#lire', '#enregistrer', '#barre']) $(s).disabled = false;
+  $('#annuler').disabled = !(passe.get(i) || []).length; sale = true;
+}
+function installe(d, nom) {
+  /* normFigure complète la danse ; les champs qu'elle ne connaît pas (axes…) sont remis */
+  P = Object.assign({}, d, { list: d.list.map(s => Object.assign({}, s, { fig: Object.assign({}, s.fig, Modele.normFigure(s.fig || {})) })) });
+  nomFichier = nom; passe.clear(); aEnregistrer = false;
+  $('#danses').textContent = '';
+  P.list.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = s.name || s.fig.name; b.onclick = () => { choisit(i); gardeDanses(); }; $('#danses').appendChild(b); });
+  choisit(Math.max(0, Math.min(P.list.length - 1, d.cur | 0)));
+}
+$('#ouvrir').onclick = () => $('#fichier').click();
+$('#fichier').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d = null; try { d = JSON.parse(await f.text()); } catch (_) {}
+  if (!d || d.format !== 'cheondanse-projet-1' || !Array.isArray(d.list) || !d.list.length) { dire(T('mauvais')); return; }
+  if (aEnregistrer && !confirm(T('remplacer'))) return;
+  installe(d, f.name); gardeTout();
+};
+$('#lire').onclick = () => { if (H.joue) H.pause(); else { if (H.t() >= fig.loop - 1e-6) H.va(0); H.lire(); } };
+$('#barre').oninput = e => { const j = H.joue; H.pause(); H.va(+e.target.value); if (j) reprise = true; sale = true; };
+let reprise = false;
+$('#barre').onchange = () => { if (reprise) { reprise = false; H.lire(); } };
+function annule() {
+  const h = passe.get(P && P.cur); if (tenu || !h || !h.length) return;
+  H.pause(); const a = h.pop(); fig = P.list[P.cur].fig = JSON.parse(a.fig); construit(); H.va(a.t); sale = true; change();
+}
+$('#annuler').onclick = annule;
+$('#enregistrer').onclick = () => {
+  if (tenu) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(P)], { type: 'application/json' }));
+  a.download = nomFichier; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  aEnregistrer = false; gardeDanses(); dire(T('fait'));
+};
+addEventListener('keydown', e => {
+  if (!fig || e.repeat) return;
+  if (e.code === 'Space' && !/^(BUTTON)$/.test(document.activeElement.tagName)) { e.preventDefault(); if (!tenu) $('#lire').click(); }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); annule(); }
+});
+
+/* ================= FILET DE SÉCURITÉ : le travail reste dans ce navigateur si la page est fermée ou rechargée ================= */
+const base = new Promise((ok, non) => { const r = indexedDB.open('cheondanse-diagramme', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = non; });
+const ecrit = async o => { try { const s = (await base).transaction('p', 'readwrite').objectStore('p'); for (const k in o) s.put(o[k], k); } catch (_) {} };
+const danses = () => Object.assign({}, P, { list: P.list.map(s => Object.assign({}, s, { audio: null, voix: undefined })) });
+const gardeDanses = () => ecrit({ danses: danses(), etat: { nomFichier, aEnregistrer } });
+const gardeTout = () => ecrit({ danses: danses(), sons: P.list.map(s => ({ audio: s.audio, voix: s.voix })), etat: { nomFichier, aEnregistrer } });
+(async () => {
+  try {
+    const s = (await base).transaction('p').objectStore('p'), lit = k => new Promise((ok, non) => { const r = s.get(k); r.onsuccess = () => ok(r.result); r.onerror = non; });
+    const [d, sons, etat] = await Promise.all([lit('danses'), lit('sons'), lit('etat')]);
+    if (!d || !sons || P) return;
+    d.list.forEach((x, i) => { x.audio = sons[i].audio; if (sons[i].voix) x.voix = sons[i].voix; else delete x.voix; });
+    installe(d, etat.nomFichier); aEnregistrer = etat.aEnregistrer;
+  } catch (_) {}
+})();
+bouton();
+</script>
+</body>
+</html>
