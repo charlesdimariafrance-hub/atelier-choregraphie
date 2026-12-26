@@ -78,7 +78,7 @@ button:disabled{opacity:.4;cursor:default}
   <button type="button" id="cadrer" data-t="cadrer" aria-pressed="false" disabled></button>
   <button type="button" id="vider" data-t="vider" disabled></button>
   <button type="button" class="axes" data-axe="rotation" data-t="rotation" aria-pressed="false" disabled></button>
-  <button type="button" class="axes" data-axe="centrale" data-t="centrale" aria-pressed="false" disabled></button>
+  <button type="button" class="axes" data-axe="miroir" data-t="miroir" aria-pressed="false" disabled></button>
   <button type="button" class="axes" data-axe="axiale" data-t="axiale" aria-pressed="false" disabled></button>
   <button type="button" id="annuler" data-t="annuler" disabled></button>
   <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
@@ -96,7 +96,7 @@ const TXT = {
   cadrer: ['Sélectionner', 'Seleccionar', 'Select'], trace: ['Trace un cadre autour des danseurs.', 'Dibuja un marco alrededor de los bailarines.', 'Draw a frame around the dancers.'],
   choisis: ['Sélectionnés : ', 'Seleccionados: ', 'Selected: '], aucun: ['Aucun danseur sélectionné.', 'Ningún bailarín seleccionado.', 'No dancer selected.'],
   vider: ['Désélectionner', 'Deseleccionar', 'Deselect'],
-  rotation: ['Rotation', 'Rotación', 'Rotation'], centrale: ['Symétrie centrale', 'Simetría central', 'Point symmetry'], axiale: ['Symétrie axiale', 'Simetría axial', 'Line symmetry'],
+  rotation: ['Rotation', 'Rotación', 'Rotation'], miroir: ['Miroir autour du point', 'Espejo alrededor del punto', 'Mirror around the point'], axiale: ['Symétrie axiale', 'Simetría axial', 'Line symmetry'],
   aidePoint: ['Tire le point où tu veux. Clique encore sur le bouton pour l’enlever.', 'Arrastra el punto adonde quieras. Haz clic otra vez en el botón para quitarlo.', 'Drag the point anywhere. Click the button again to remove it.'],
   aideLigne: ['Tire la ligne, ou un de ses deux bouts. Clique encore sur le bouton pour l’enlever.', 'Arrastra la línea o uno de sus extremos. Haz clic otra vez en el botón para quitarla.', 'Drag the line or either end. Click the button again to remove it.'],
   annuler: ['Annuler', 'Deshacer', 'Undo'], enregistrer: ['Enregistrer', 'Guardar', 'Save'], public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'],
@@ -566,7 +566,7 @@ function construit() {
     } else mk('circle', { r: i.src.size, fill: i.color }, g);
     if (i.label) mk('text', { class: 'lbl', y: R + 4, transform: 'rotate(180)' }, g).textContent = i.label;
     if (pion) mk('circle', { r: 3.1, class: 'anneau' }, g);
-    els.set(i.id, { g, tourne, pion });
+    els.set(i.id, { g, tourne, pion, kind: i.kind });
   }
 }
 function pose1(id, x, y, rot) {
@@ -731,11 +731,12 @@ let cadrage = false, cadre = null; const choisis = new Set();
 function modeCadre(oui) { cadrage = oui; cadre = null; $('#cadre').setAttribute('visibility', 'hidden'); $('#cadrer').setAttribute('aria-pressed', String(oui)); plan.classList.toggle('cadrage', oui); }
 function montreChoisis() { for (const [id, e] of els) e.g.classList.toggle('choisi', choisis.has(id)); $('#vider').disabled = !choisis.size; document.querySelectorAll('.axes').forEach(b => b.disabled = choisis.size < 2); }
 
-/* ================= ROTATION, SYMÉTRIE CENTRALE, SYMÉTRIE AXIALE =================
+/* ================= ROTATION, MIROIR AUTOUR DU POINT, SYMÉTRIE AXIALE =================
    rotation (point) : tous font le même geste autour du point ; si l'un regarde le point ou s'en approche, tous aussi.
-   centrale (point) : ceux d'en face font l'inverse ; l'un va à droite, l'autre à gauche.
+   miroir (point)   : si l'un s'approche du point, l'autre aussi ; si l'un en fait le tour, l'autre en fait le tour dans l'autre sens.
+                      Avec plusieurs couples : les dames sont en miroir des cavaliers, et chaque couple fait comme le couple tenu.
    axiale (ligne)   : ceux de l'autre côté de la ligne font le geste en miroir.
-   Dans les deux symétries, ceux qui sont du même côté que le danseur tenu bougent en parallèle avec lui.
+   Avec la ligne, ceux qui sont du même côté que le danseur tenu bougent en parallèle avec lui.
    Déplacer le point ou la ligne ne change aucun trajet déjà fait, seulement les gestes suivants. */
 let axe = null;                                            // { type, x, y } ou { type: 'axiale', a: {x, y}, b: {x, y} }
 function metAxe(a) {
@@ -773,20 +774,19 @@ for (const ev of ['pointerup', 'pointercancel']) plan.addEventListener(ev, e => 
    e est ce que le nez de b doit corriger pour être vraiment à l'image de l'autre */
 function relation(ida, idb) {
   const A = pose.get(ida), B = pose.get(idb), pareil = { M: [1, 0, 0, 1], sens: 1, e: 0 }; if (!axe) return pareil;
-  if (axe.type === 'rotation') {
+  if (axe.type !== 'axiale') {
     const v = q => [q.x - axe.x, q.y - axe.y], a = v(A), b = v(B), la = Math.hypot(...a), lb = Math.hypot(...b); if (la < .5 || lb < .5) return pareil;
-    const an = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]), k = Math.max(.5, Math.min(2, lb / la)), c = Math.cos(an) * k, n = Math.sin(an) * k;
-    return { M: [c, -n, n, c], sens: 1, e: ecart(A.rot + an * 180 / Math.PI, B.rot) };
+    const ta = Math.atan2(a[1], a[0]), tb = Math.atan2(b[1], b[0]), k = Math.max(.5, Math.min(2, lb / la)), genre = id => els.get(id).kind;
+    if (axe.type === 'miroir' && (choisis.size === 2 || genre(ida) !== genre(idb))) {      // reflet par la droite qui passe par le point, à mi-chemin des deux
+      const c = Math.cos(ta + tb) * k, n = Math.sin(ta + tb) * k;
+      return { M: [c, n, n, -c], sens: -1, e: ecart((ta + tb) * 180 / Math.PI + 180 - A.rot, B.rot) };
+    }
+    const c = Math.cos(tb - ta) * k, n = Math.sin(tb - ta) * k;
+    return { M: [c, -n, n, c], sens: 1, e: ecart(A.rot + (tb - ta) * 180 / Math.PI, B.rot) };
   }
-  let enFace, image, nez, M, sens;
-  if (axe.type === 'centrale') {
-    enFace = q => { const ax = A.x - axe.x, ay = A.y - axe.y, x = q.x - axe.x, y = q.y - axe.y, d = ax * x + ay * y; return Math.abs(d) > .5 ? d < 0 : ax * y - ay * x < 0; };
-    image = q => ({ x: 2 * axe.x - q.x, y: 2 * axe.y - q.y }); nez = h => h + 180; M = [-1, 0, 0, -1]; sens = 1;
-  } else {
-    const l = Math.hypot(axe.b.x - axe.a.x, axe.b.y - axe.a.y), nx = (axe.b.y - axe.a.y) / l, ny = (axe.a.x - axe.b.x) / l, cote = q => (q.x - axe.a.x) * nx + (q.y - axe.a.y) * ny;
-    enFace = q => cote(q) * cote(A) < 0; image = q => ({ x: q.x - 2 * cote(q) * nx, y: q.y - 2 * cote(q) * ny });
-    const dir = Math.atan2(axe.b.x - axe.a.x, axe.a.y - axe.b.y) * 180 / Math.PI; nez = h => 2 * dir - h; M = [1 - 2 * nx * nx, -2 * nx * ny, -2 * nx * ny, 1 - 2 * ny * ny]; sens = -1;
-  }
+  const l = Math.hypot(axe.b.x - axe.a.x, axe.b.y - axe.a.y), nx = (axe.b.y - axe.a.y) / l, ny = (axe.a.x - axe.b.x) / l, cote = q => (q.x - axe.a.x) * nx + (q.y - axe.a.y) * ny;
+  const enFace = q => cote(q) * cote(A) < 0, image = q => ({ x: q.x - 2 * cote(q) * nx, y: q.y - 2 * cote(q) * ny }), dir = Math.atan2(axe.b.x - axe.a.x, axe.a.y - axe.b.y) * 180 / Math.PI;
+  const nez = h => 2 * dir - h, M = [1 - 2 * nx * nx, -2 * nx * ny, -2 * nx * ny, 1 - 2 * ny * ny], sens = -1;
   if (!enFace(B)) return pareil;
   const im = image(B); let vis = A, m = Math.hypot(im.x - A.x, im.y - A.y);                       // son vis-à-vis parmi les sélectionnés
   for (const id of choisis) { const q = pose.get(id); if (q && id !== idb && !enFace(q)) { const d = Math.hypot(im.x - q.x, im.y - q.y); if (d < m - .01) { m = d; vis = q; } } }
