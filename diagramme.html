@@ -6,7 +6,7 @@
 <title>Diagramme — Che, on danse !</title>
 <!--
   Nouvelle page de l'Atelier : le plan, et le strict minimum de boutons.
-  RÈGLE ABSOLUE : tant qu'on tient un danseur, lui seul est redessiné (voir « GUIDER »).
+  RÈGLE ABSOLUE : tant qu'on tient un danseur, lui seul est redessiné, et ceux qui sont sélectionnés avec lui (voir « GUIDER »).
   Le format du fichier est celui de l'éditeur (cheondanse-projet-1) ; ce que la page ne connaît pas est gardé tel quel.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,6 +37,11 @@ button:disabled{opacity:.4;cursor:default}
 #danses{display:flex;flex-direction:column;gap:5px}
 #danses button{font-weight:400;font-size:14px;width:100%;min-height:42px;padding:8px 12px}
 #danses button[aria-pressed=true]{font-weight:600;border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+#cadrer[aria-pressed=true]{border-color:#0B62D6;box-shadow:inset 4px 0 0 #0B62D6;color:#0B62D6}
+.cadrage,.cadrage .pion{cursor:crosshair}
+#cadre{fill:#0B62D6;fill-opacity:.1;stroke:#0B62D6;stroke-width:.35;stroke-dasharray:1.2 .8;pointer-events:none}
+.anneau{display:none;fill:none;stroke:#0B62D6;stroke-width:.6}
+.choisi .anneau{display:block}
 #mot{font-size:13px;line-height:1.35;color:var(--muted);min-height:3.6em;margin:0}
 #plan text{font-family:var(--sans);pointer-events:none}
 .quad{stroke:var(--grid);stroke-width:.25}
@@ -61,11 +66,13 @@ button:disabled{opacity:.4;cursor:default}
 </div>
 <svg id="plan" viewBox="0 0 100 100" role="img" data-ta="plan">
   <!-- Public en haut : le plan est tourné d'un demi-tour, comme dans l'éditeur ; les données ne changent pas. -->
-  <g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><polyline id="fil"/><g id="pions"></g></g>
+  <g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><polyline id="fil"/><g id="pions"></g><rect id="cadre" visibility="hidden"/></g>
   <text class="bord" x="50" y="2.6" data-t="public"></text><text class="bord" x="50" y="98.8" data-t="fond"></text>
 </svg>
 <div class="cote" id="droite">
   <button type="button" id="lire" disabled></button>
+  <button type="button" id="cadrer" data-t="cadrer" aria-pressed="false" disabled></button>
+  <button type="button" id="vider" data-t="vider" disabled></button>
   <button type="button" id="annuler" data-t="annuler" disabled></button>
   <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
   <p id="mot" role="status"></p>
@@ -79,6 +86,9 @@ const $ = s => document.querySelector(s);
 const LANG = (() => { try { const l = localStorage.getItem('choreo.lang'); return ['fr', 'es', 'en'].includes(l) ? l : 'fr'; } catch (_) { return 'fr'; } })();
 const TXT = {
   ouvrir: ['Ouvrir mon fichier', 'Abrir mi archivo', 'Open my file'], lire: ['▶ Lire', '▶ Reproducir', '▶ Play'], pause: ['❚❚ Pause', '❚❚ Pausa', '❚❚ Pause'],
+  cadrer: ['Sélectionner', 'Seleccionar', 'Select'], trace: ['Trace un cadre autour des danseurs.', 'Dibuja un marco alrededor de los bailarines.', 'Draw a frame around the dancers.'],
+  choisis: ['Sélectionnés : ', 'Seleccionados: ', 'Selected: '], aucun: ['Aucun danseur sélectionné.', 'Ningún bailarín seleccionado.', 'No dancer selected.'],
+  vider: ['Désélectionner', 'Deseleccionar', 'Deselect'],
   annuler: ['Annuler', 'Deshacer', 'Undo'], enregistrer: ['Enregistrer', 'Guardar', 'Save'], public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'],
   plan: ['Plan de la danse', 'Plano de la danza', 'Dance floor plan'], barre: ['Barre du temps', 'Barra de tiempo', 'Time bar'], mesure: ['mesure', 'compás', 'bar'],
   mauvais: ['Ce fichier n’est pas un fichier de danses de l’Atelier.', 'Este archivo no es un archivo de danzas del Atelier.', 'This is not a dance file from the Atelier.'],
@@ -545,6 +555,7 @@ function construit() {
       mk('circle', { r: 3, fill: 'transparent' }, g); mk('circle', { cy: -NEZ, r: 2.4, fill: 'transparent' }, tourne);
     } else mk('circle', { r: i.src.size, fill: i.color }, g);
     if (i.label) mk('text', { class: 'lbl', y: R + 4, transform: 'rotate(180)' }, g).textContent = i.label;
+    if (pion) mk('circle', { r: 3.1, class: 'anneau' }, g);
     els.set(i.id, { g, tourne, pion });
   }
 }
@@ -641,6 +652,8 @@ plan.addEventListener('pointerdown', e => {
   const q = pose.get(c.id), a = q.rot * Math.PI / 180, d = c.prise === 'nez' ? NEZ : c.prise === 'dos' ? -DOS : 0;
   const prise = { x: q.x + Math.sin(a) * d, y: q.y - Math.cos(a) * d };
   tenu = { n, prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, S: [{ t: t0, x: q.x, y: q.y, h: q.rot }] };
+  /* les autres sélectionnés font le même mouvement, chacun depuis sa place (le groupe ne pivote pas en bloc) */
+  tenu.suite = choisis.has(c.id) ? fig.nodes.filter(m => m.id !== c.id && choisis.has(m.id) && pose.has(m.id)).map(m => ({ n: m, d: Object.assign({}, pose.get(m.id)) })) : [];
   try { plan.setPointerCapture(e.pointerId); } catch (_) {}
   plan.classList.add('tenu'); H.lire();
 });
@@ -658,12 +671,21 @@ function suitMain() {
       k.h = tour(Math.atan2(vx, -vy) * 180 / Math.PI + (k.prise === 'dos' ? 180 : 0)); }
   }
   pose1(k.n.id, k.x, k.y, k.h);
+  for (const o of k.suite) { const q = suit(k, o, k); pose1(o.n.id, q.x, q.y, q.h); }
 }
+function suit(k, o, s) { const a = k.S[0]; return { t: s.t, x: borne(o.d.x + s.x - a.x), y: borne(o.d.y + s.y - a.y), h: tour(o.d.rot + s.h - a.h) }; }
 function avance(t) {
   const k = tenu; t = Math.max(t, k.dernier); k.dernier = t;
   const s = k.S[k.S.length - 1], now = { t, x: k.x, y: k.y, h: k.h };
   if (t - s.t >= 1e-4) k.S.push(now); else if (k.S.length > 1) Object.assign(s, { x: k.x, y: k.y, h: k.h });
   $('#fil').setAttribute('points', k.S.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(' '));
+}
+function ecrisTrajet(n, S, t0, t1) {
+  const av = (n.keys || []).filter(c => c.t < t0 - 1e-3), ap = (n.keys || []).filter(c => c.t > t1 + 1e-3);
+  const f0 = { facing: n.facing }; if (n.facing === 'fixe') f0.rot = n.rot; if (n.wall) f0.wall = n.wall;
+  if (!av.length && t0 > 1e-3) { const p0 = Modele.computeAll(fig, 0).get(n.id); av.push({ t: 0, x: r2(p0.x), y: r2(p0.y), f: f0 }); }
+  if (av.length && !av.some(c => c.f)) av[0].f = f0;
+  n.keys = av.concat(cles(S), ap);
 }
 function lache() {
   if (!tenu) return;
@@ -671,25 +693,48 @@ function lache() {
   const k = tenu, n = k.n, t1 = k.dernier; tenu = null; bouton();
   plan.classList.remove('tenu'); $('#fil').removeAttribute('points');
   if (!k.bouge || t1 - k.t0 < 1e-3) { fig = P.list[P.cur].fig = JSON.parse(k.avant); inst = Modele.instances(fig); H.va(k.t0); sale = true; return; }   // simple clic : rien ne change
-  const av = (n.keys || []).filter(c => c.t < k.t0 - 1e-3), ap = (n.keys || []).filter(c => c.t > t1 + 1e-3);
-  const f0 = { facing: n.facing }; if (n.facing === 'fixe') f0.rot = n.rot; if (n.wall) f0.wall = n.wall;
-  if (!av.length && k.t0 > 1e-3) { const p0 = Modele.computeAll(fig, 0).get(n.id); av.push({ t: 0, x: r2(p0.x), y: r2(p0.y), f: f0 }); }
-  if (av.length && !av.some(c => c.f)) av[0].f = f0;
-  n.keys = av.concat(cles(k.S), ap);
+  ecrisTrajet(n, k.S, k.t0, t1);
+  for (const o of k.suite) ecrisTrajet(o.n, k.S.map(q => suit(k, o, q)), k.t0, t1);
   const h = passe.get(P.cur) || []; h.push({ fig: k.avant, t: k.t0 }); if (h.length > 100) h.shift(); passe.set(P.cur, h);
   H.va(t1); sale = true; change();
 }
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) plan.addEventListener(ev, e => { if (tenu && e.pointerId === tenu.pid) lache(); });
 window.addEventListener('blur', lache);
 
+/* ================= SÉLECTIONNER (un cadre, comme une capture d'écran) =================
+   La sélection se voit toujours (anneau bleu). Tirer un danseur sélectionné entraîne les autres sélectionnés ; tirer un danseur non sélectionné ne déplace que lui. */
+let cadrage = false, cadre = null; const choisis = new Set();
+function modeCadre(oui) { cadrage = oui; cadre = null; $('#cadre').setAttribute('visibility', 'hidden'); $('#cadrer').setAttribute('aria-pressed', String(oui)); plan.classList.toggle('cadrage', oui); }
+function montreChoisis() { for (const [id, e] of els) e.g.classList.toggle('choisi', choisis.has(id)); $('#vider').disabled = !choisis.size; }
+$('#vider').onclick = () => { if (tenu) return; modeCadre(false); choisis.clear(); montreChoisis(); dire(''); };
+$('#cadrer').onclick = () => { if (tenu) return; modeCadre(!cadrage); dire(cadrage ? T('trace') : ''); };
+plan.addEventListener('pointerdown', e => {
+  if (!cadrage || e.button > 0) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (cadre) return;
+  cadre = { a: versPlan(e), pid: e.pointerId }; try { plan.setPointerCapture(e.pointerId); } catch (_) {}
+}, true);
+const coins = e => { const a = cadre.a, b = versPlan(e); return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), l: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; };
+plan.addEventListener('pointermove', e => {
+  if (!cadre || e.pointerId !== cadre.pid) return;
+  const c = coins(e), r = $('#cadre'); r.setAttribute('x', c.x); r.setAttribute('y', c.y); r.setAttribute('width', c.l); r.setAttribute('height', c.h); r.setAttribute('visibility', 'visible');
+});
+plan.addEventListener('pointerup', e => {
+  if (!cadre || e.pointerId !== cadre.pid) return;
+  const c = coins(e); choisis.clear();
+  for (const [id, q] of pose) if (els.get(id).pion && q.x >= c.x && q.x <= c.x + c.l && q.y >= c.y && q.y <= c.y + c.h) choisis.add(id);
+  modeCadre(false); montreChoisis();
+  dire(choisis.size ? T('choisis') + inst.filter(i => choisis.has(i.id)).map(i => i.label).join(', ') : T('aucun'));
+});
+plan.addEventListener('pointercancel', () => { if (cadre) modeCadre(false); });
+
 /* ================= BOUTONS ================= */
 function change() { aEnregistrer = true; $('#annuler').disabled = !(passe.get(P.cur) || []).length; gardeDanses(); }
 function choisit(i, t = 0) {
   if (tenu) lache();
   H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig;
-  construit(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); chargeMusique(d); dire('');
+  modeCadre(false); choisis.clear(); construit(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); chargeMusique(d); dire('');
   for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i));
-  for (const s of ['#lire', '#enregistrer', '#barre']) $(s).disabled = false;
+  for (const s of ['#lire', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
   $('#annuler').disabled = !(passe.get(i) || []).length; sale = true;
 }
 function installe(d, nom) {
@@ -714,7 +759,7 @@ let reprise = false;
 $('#barre').onchange = () => { if (reprise) { reprise = false; H.lire(); } };
 function annule() {
   const h = passe.get(P && P.cur); if (tenu || !h || !h.length) return;
-  H.pause(); const a = h.pop(); fig = P.list[P.cur].fig = JSON.parse(a.fig); construit(); H.va(a.t); sale = true; change();
+  H.pause(); const a = h.pop(); fig = P.list[P.cur].fig = JSON.parse(a.fig); construit(); montreChoisis(); H.va(a.t); sale = true; change();
 }
 $('#annuler').onclick = annule;
 $('#enregistrer').onclick = () => {
