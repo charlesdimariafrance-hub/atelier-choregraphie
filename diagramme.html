@@ -37,6 +37,8 @@ button:disabled{opacity:.4;cursor:default}
 #danses{display:flex;flex-direction:column;gap:5px}
 #danses button{font-weight:400;font-size:14px;width:100%;min-height:42px;padding:8px 12px}
 #danses button[aria-pressed=true]{font-weight:600;border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+#lSilence{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;line-height:1.2;padding:3px 2px;cursor:pointer}
+#silence{width:20px;height:20px;flex:none;margin:0;accent-color:#0B62D6;cursor:pointer}
 #sens{display:flex;gap:5px;padding-left:12px}
 #sens button{flex:1;font-size:13px;min-height:36px;padding:5px 6px;text-align:center}
 @media (max-height:680px){.cote button{min-height:40px;padding-top:7px;padding-bottom:7px}#sens button{min-height:32px;padding:4px}.cote{gap:6px}}
@@ -78,6 +80,7 @@ button:disabled{opacity:.4;cursor:default}
 </svg>
 <div class="cote" id="droite">
   <button type="button" id="lire" disabled></button>
+  <label id="lSilence"><input type="checkbox" id="silence" disabled><span data-t="silence"></span></label>
   <button type="button" id="cadrer" data-t="cadrer" aria-pressed="false" disabled></button>
   <button type="button" id="vider" data-t="vider" disabled></button>
   <button type="button" class="axes" data-axe="rotation" data-t="rotation" aria-pressed="false" disabled></button>
@@ -98,6 +101,7 @@ const $ = s => document.querySelector(s);
 const LANG = (() => { try { const l = localStorage.getItem('choreo.lang'); return ['fr', 'es', 'en'].includes(l) ? l : 'fr'; } catch (_) { return 'fr'; } })();
 const TXT = {
   ouvrir: ['Ouvrir mon fichier', 'Abrir mi archivo', 'Open my file'], lire: ['▶ Lire', '▶ Reproducir', '▶ Play'], pause: ['❚❚ Pause', '❚❚ Pausa', '❚❚ Pause'],
+  silence: ['Les autres ne bougent pas', 'Los demás no se mueven', 'The others stay still'],
   cadrer: ['Sélectionner', 'Seleccionar', 'Select'], trace: ['Trace un cadre autour des danseurs.', 'Dibuja un marco alrededor de los bailarines.', 'Draw a frame around the dancers.'],
   choisis: ['Sélectionnés : ', 'Seleccionados: ', 'Selected: '], aucun: ['Aucun danseur sélectionné.', 'Ningún bailarín seleccionado.', 'No dancer selected.'],
   vider: ['Désélectionner', 'Deseleccionar', 'Deselect'],
@@ -582,10 +586,14 @@ function pose1(id, x, y, rot) {
   e.g.setAttribute('transform', `translate(${x.toFixed(3)} ${y.toFixed(3)})`);
   if (e.pion) e.tourne.setAttribute('transform', `rotate(${rot.toFixed(1)})`);
 }
+/* « Les autres ne bougent pas » : seuls les derniers danseurs guidés (actifs) avancent avec le temps.
+   Chacun des autres reste où il est à l'écran ; vu.get(id) est le moment de la danse que montre sa place.
+   La barre du temps, elle, remet tout le monde à sa vraie place (recale). */
+let silence = false, recale = false; const actifs = new Set(), vu = new Map();
 function dessine(t) {
   if (tenu) return;                                       // on tient un danseur : personne d'autre n'est redessiné
-  const Q = Modele.placeAll(fig, inst, t);
-  for (const i of inst) { const q = Q.get(i.id); pose1(i.id, q.x, q.y, q.rot); }
+  const Q = Modele.placeAll(fig, inst, t), tous = !silence || recale || !actifs.size; recale = false;
+  for (const i of inst) if (tous || actifs.has(i.id) || !pose.has(i.id)) { const q = Q.get(i.id); pose1(i.id, q.x, q.y, q.rot); vu.set(i.id, t); }
   if (!tireAxe) suisCouples();
 }
 function montreTemps(t) {
@@ -666,10 +674,13 @@ plan.addEventListener('pointerdown', e => {
   if (!c) { if (pr) { e.preventDefault(); tireAxe = { quoi: pr.quoi, i: pr.i, p, de: copie(axe), pid: e.pointerId }; try { plan.setPointerCapture(e.pointerId); } catch (_) {} } return; }
   e.preventDefault(); dire('');
   if (H.joue) { H.pause(); }
+  if (silence && Math.abs((vu.get(c.id) ?? H.t()) - H.t()) > 1e-3) H.va(vu.get(c.id));   // il repart du moment où on le voit
   const t0 = H.t();
   if (t0 > fig.loop - 0.05) { dire(T('fin')); return; }
   const avant = JSON.stringify(fig); independants();
   const n = fig.nodes.find(m => m.id === c.id); if (!n) return;
+  const groupe = choisis.has(c.id) ? [...choisis] : [c.id]; actifs.clear(); groupe.forEach(id => actifs.add(id));
+  if (silence) { const Q = Modele.placeAll(fig, inst, t0); for (const id of groupe) if (id !== c.id && Math.abs(vu.get(id) - t0) > 1e-3) { const o = Q.get(id); pose1(id, o.x, o.y, o.rot); } suisCouples(); }
   const q = pose.get(c.id), a = q.rot * Math.PI / 180, d = c.prise === 'nez' ? NEZ : c.prise === 'dos' ? -DOS : 0;
   const prise = { x: q.x + Math.sin(a) * d, y: q.y - Math.cos(a) * d };
   tenu = { n, prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, p: 0, S: [{ t: t0, x: q.x, y: q.y, h: q.rot, p: 0, phi: 0 }] };
@@ -723,7 +734,7 @@ function avance(t) {
 }
 function ecrisTrajet(n, S, t0, t1) {
   const vieux = { nodes: [Object.assign({}, n, { parent: null })] }, ou = (F, t) => Modele.computeAll(F, t).get(n.id);
-  const av = (n.keys || []).filter(c => c.t < t0 - 1e-3), ap = (n.keys || []).filter(c => c.t > t1 + 1e-3);
+  const av = (n.keys || []).filter(c => c.t < t0 - 1e-3), ap = silence ? [] : (n.keys || []).filter(c => c.t > t1 + 1e-3);   // en silence, le nouveau trajet remplace l'ancien à partir d'ici
   const f0 = { facing: n.facing }; if (n.facing === 'fixe') f0.rot = n.rot; if (n.wall) f0.wall = n.wall;
   if (!av.length && t0 > 1e-3) { const p0 = Modele.computeAll(fig, 0).get(n.id); av.push({ t: 0, x: r2(p0.x), y: r2(p0.y), f: f0 }); }
   if (av.length && !av.some(c => c.f)) av[0].f = f0;
@@ -877,9 +888,9 @@ function change() { aEnregistrer = true; $('#annuler').disabled = !(passe.get(P.
 function choisit(i, t = 0) {
   if (tenu) lache();
   H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig;
-  modeCadre(false); choisis.clear(); metAxe(null); construit(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); dessine(H.t()); chargeMusique(d); dire('');
+  modeCadre(false); choisis.clear(); metAxe(null); construit(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); actifs.clear(); vu.clear(); recale = true; dessine(H.t()); chargeMusique(d); dire('');
   for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i));
-  for (const s of ['#lire', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
+  for (const s of ['#lire', '#silence', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
   $('#annuler').disabled = !(passe.get(i) || []).length; sale = true;
 }
 function installe(d, nom) {
@@ -898,13 +909,17 @@ $('#fichier').onchange = async e => {
   if (aEnregistrer && !confirm(T('remplacer'))) return;
   installe(d, f.name); gardeTout();
 };
-$('#lire').onclick = () => { if (H.joue) H.pause(); else { if (H.t() >= fig.loop - 1e-6) H.va(0); H.lire(); } };
-$('#barre').oninput = e => { const j = H.joue; H.pause(); H.va(+e.target.value); if (j) reprise = true; sale = true; };
+$('#lire').onclick = () => { if (H.joue) H.pause(); else { if (H.t() >= fig.loop - 1e-6) { H.va(0); recale = true; } H.lire(); } };
+$('#silence').onchange = e => { silence = e.target.checked; recale = true; sale = true; };
+$('#barre').oninput = e => { const j = H.joue; H.pause(); recale = true; H.va(+e.target.value); if (j) reprise = true; sale = true; };
 let reprise = false;
 $('#barre').onchange = () => { if (reprise) { reprise = false; H.lire(); } };
 function annule() {
   const h = passe.get(P && P.cur); if (tenu || !h || !h.length) return;
-  H.pause(); const a = h.pop(); fig = P.list[P.cur].fig = JSON.parse(a.fig); construit(); montreChoisis(); H.va(a.t); dessine(a.t); sale = true; change();
+  H.pause(); const a = h.pop(), avant = new Map(fig.nodes.map(n => [n.id, JSON.stringify(n)])), places = new Map(pose), moments = new Map(vu);
+  fig = P.list[P.cur].fig = JSON.parse(a.fig); construit(); montreChoisis(); H.va(a.t); recale = true; dessine(a.t);
+  if (silence) for (const n of fig.nodes) if (places.has(n.id) && avant.get(n.id) === JSON.stringify(n)) { const q = places.get(n.id); pose1(n.id, q.x, q.y, q.rot); vu.set(n.id, moments.get(n.id)); }   // les autres restent où ils sont
+  suisCouples(); sale = true; change();
 }
 $('#annuler').onclick = annule;
 $('#enregistrer').onclick = () => {
