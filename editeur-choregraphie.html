@@ -561,6 +561,9 @@ const Modele = (() => {
     fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => { const o = { t: Math.max(0, +m.t), name: String(m.name || '') }; if (Number.isFinite(+m.vs)) o.vs = +m.vs; if (Number.isFinite(+m.ve)) o.ve = +m.ve; if (m.vr) o.vr = +m.vr; return o; }).sort((a, b) => a.t - b.t);
     fig.parts = (Array.isArray(f.parts) ? f.parts : []).filter(p => p && Number.isFinite(+p.t)).map(p => ({ t: Math.max(0, +p.t), k: p.k === 'c' ? 'c' : 'i', n: Math.max(1, +p.n | 0) })).sort((a, b) => a.t - b.t);
     fig.groups = (Array.isArray(f.groups) ? f.groups : []).filter(g => g && Array.isArray(g.ids)).map(g => ({ name: String(g.name || ''), ids: g.ids.map(String).filter(id => seen.has(id)) }));
+    const axes = (Array.isArray(f.axes) ? f.axes : []).filter(a => a && Number.isFinite(+a.x) && Number.isFinite(+a.y)).map((a, i) => ({ id: String(a.id || 'a' + i), k: a.k === 'm' ? 'm' : 'p', x: +a.x, y: +a.y, a: +a.a || 0,
+      ids: (Array.isArray(a.ids) ? a.ids : []).map(String).filter(id => seen.has(id)), look: ['face', 'dos', 'gauche', 'droit'].includes(a.look) ? a.look : 'libre', geste: ['miroir', 'seul'].includes(a.geste) ? a.geste : 'place' }));
+    if (axes.length) fig.axes = axes;                 // axes et murs : voir outils-axe.js
     return fig;
   }
 
@@ -3110,7 +3113,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   }
   window.Choreo.suiveurs = followers;
   const turnAbout = (p, off, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), k = Math.sin(a); return { x: cl(p.x + off.x * c - off.y * k), y: cl(p.y + off.x * k + off.y * c) }; };
-  const followSample = (o, s0, h0) => { const d = s0.h - h0; return Object.assign({ t: s0.t, h: ((o.h0 + d) % 360 + 360) % 360 }, turnAbout(s0, o.off, d)); };
+  const followSample = (o, s0, h0) => { if (o.axe) return Object.assign({ t: s0.t }, o.axe.image(o.n.id, s0)); const d = s0.h - h0; return Object.assign({ t: s0.t, h: ((o.h0 + d) % 360 + 360) % 360 }, turnAbout(s0, o.off, d)); };
 
   /* ---------------- 1. GUIDER ---------------- */
   let armed = false, rec = null, lastRec = null;
@@ -3179,10 +3182,11 @@ board.guiding,#board.guiding{cursor:crosshair}
     rec = { n, t0, off: { x: P.x - start.x, y: P.y - start.y }, before, after, saved: clone(n.keys || null), savedLoop: fig.loop,
             nez, pos: { x: P.x, y: P.y }, samples: [{ t: t0, x: P.x, y: P.y, h: rot0 }], lastT: t0, h: rot0, pid: e.pointerId, line: null };
     rec.h0 = rot0;
-    rec.suite = followers(n).map(m => {                        // le partenaire (ou les danseurs choisis) garde sa place à côté
+    const axe = window.Choreo.Axe && window.Choreo.Axe.suite(n, t0, parCouple);      // lié à un axe : les autres refont le geste par rapport à lui
+    rec.suite = (axe ? [...axe.ids.keys()].map(byId) : followers(n)).map(m => {                        // le partenaire (ou les danseurs choisis) garde sa place à côté
       ensureKeys(m);
       const I = Rendu.instById.get(m.id), q = Modele.placeAll(fig, [I], t0).get(m.id), hm = Number.isFinite(q.rot) ? q.rot : (m.rot || 0);
-      const o = { n: m, saved: clone(m.keys || null), off: { x: q.x - P.x, y: q.y - P.y }, h0: hm,
+      const o = { n: m, axe, saved: clone(m.keys || null), off: { x: q.x - P.x, y: q.y - P.y }, h0: hm,
         before: (m.keys || []).filter(k => k.t < t0 - 1e-3).map(k => clone(k)), after: (m.keys || []).filter(k => k.t > t0 + 1e-3).map(k => clone(k)) };
       const M0 = Modele.computeAll(fig, 0).get(m.id);
       if (!o.before.length && t0 > 1e-3) o.before.push({ t: 0, x: r2(M0.x), y: r2(M0.y) });
@@ -3227,6 +3231,7 @@ board.guiding,#board.guiding{cursor:crosshair}
         rec.h = rec.nez === 'tete' ? b : (b + 180) % 360;                       // par le dos : le nez à l'opposé
       }
     }
+    if (window.Choreo.Axe) rec.h = window.Choreo.Axe.regard(rec.n, rec.pos, rec.h);
     const last = rec.samples[rec.samples.length - 1], p = rec.pos, d = Math.hypot(p.x - last.x, p.y - last.y);
     if (t - last.t >= 1 / 64 || d > 0.6 || Math.abs((((rec.h - last.h) % 360) + 540) % 360 - 180) > 8) rec.samples.push({ t, x: p.x, y: p.y, h: rec.h });
     rec.lastT = t;
@@ -4980,7 +4985,8 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
     const t1 = formation && t0 < 1e-6 ? t0 : t0 + (durMeas() || 2);
     const P = Modele.computeAll(fig, t0);
     const stage = { x: 50, y: 50 }, allIds = pions().map(n => n.id);
-    const autoC = $m('mvCentre').value === 'stage' ? stage : centroid(list, P);
+    const axe = window.Choreo.Axe && window.Choreo.Axe.pour(list);
+    const autoC = axe && axe.k === 'p' ? { x: axe.x, y: axe.y } : $m('mvCentre').value === 'stage' ? stage : centroid(list, P);
     const frac = +$m('mvFrac').value, k = +$m('mvScale').value, back = $m('mvBack').checked;
     let moves, groupOf = () => list, what = '', noseV = $m('mvNose').value;
     const lin = (id, x, y) => { const p = P.get(id); if (t1 <= t0) return [[x, y]]; const pts = []; for (let i = 0; i <= 12; i++) { const u = ease(i / 12); pts.push([p.x + (x - p.x) * u, p.y + (y - p.y) * u]); } return pts; };
@@ -5019,7 +5025,8 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
       moves = new Map();
       list.forEach(id => {
         const p = P.get(id); let ux, uy;
-        if (dir === 'centre') { const L = Math.hypot(C.x - p.x, C.y - p.y) || 1; ux = (C.x - p.x) / L; uy = (C.y - p.y) / L; } else [ux, uy] = vec;
+        if (dir === 'centre' && axe) { const q = axe.k === 'p' ? axe : (() => { const u = axe.a * Math.PI / 180, cx = Math.cos(u), cy = Math.sin(u), s = (p.x - axe.x) * cx + (p.y - axe.y) * cy; return { x: axe.x + cx * s, y: axe.y + cy * s }; })(), L = Math.hypot(q.x - p.x, q.y - p.y) || 1; ux = (q.x - p.x) / L; uy = (q.y - p.y) / L; }
+        else if (dir === 'centre') { const L = Math.hypot(C.x - p.x, C.y - p.y) || 1; ux = (C.x - p.x) / L; uy = (C.y - p.y) / L; } else [ux, uy] = vec;
         const pts = []; for (let i = 0; i <= 16; i++) { const u = i / 16, s = back ? Math.sin(Math.PI * u) : ease(u); pts.push([p.x + ux * d * s, p.y + uy * d * s]); }
         moves.set(id, pts);
       });
@@ -5079,6 +5086,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
       if (noseV === 'keep') noseV = kind === 'lignes' ? 'partner' : 'centre';
     }
     writeMoves(moves, t0, t1, noseFn(noseV, groupOf));
+    if (axe) window.Choreo.Axe.regarder(axe, list, t0, t1);
     lastRange = { t0, t1 };
     commit();
     Horloge.seek(Math.min(t1, fig.loop - 1e-4)); Rendu.dirty = true;
@@ -5657,7 +5665,7 @@ body.pilote #prompteur{font-size:13px;height:22px;margin:0}`;
 })();
 </script>
 <script>/* visite parlée et page allégée : pas dans le lecteur (Player, armoire, version sans internet) */
-window.addEventListener('load', () => { if (window.__lecteur) return; for (const f of ['mes-danses.js?v=1', 'visite-vocale.js?v=2']) { const v = document.createElement('script'); v.src = f; v.async = false; document.body.appendChild(v); } });
+window.addEventListener('load', () => { if (window.__lecteur) return; for (const f of ['outils-axe.js?v=1', 'mes-danses.js?v=2', 'visite-vocale.js?v=3']) { const v = document.createElement('script'); v.src = f; v.async = false; document.body.appendChild(v); } });
 </script>
 </body>
 </html>

@@ -45,9 +45,9 @@
       'The speaker mutes the music. “From the start” goes back to the first bar. The small menu sets the speed: slow down to see better.'],
 
     ['#', 'Préparer la danse', 'Preparar el baile', 'Prepare the dance'],
-    ['#sqNew', 'Pour commencer, appuie sur « Nouvelle danse ». Elle s’ajoute à tes danses, sans rien remplacer : huit couples en cercle, le nez vers le centre.',
-      'Para empezar, aprieta « Baile nuevo ». Se agrega a tus bailes, sin reemplazar nada: ocho parejas en círculo, con la nariz hacia el centro.',
-      'To begin, press “New dance”. It is added to your dances and replaces nothing: eight couples in a circle, noses to the centre.'],
+    ['#sqNew', 'Pour commencer, appuie sur « Nouvelle danse ». Elle s’ajoute à tes danses, sans rien remplacer : huit couples en cercle, le nez vers le centre, déjà liés à un axe au milieu.',
+      'Para empezar, aprieta « Baile nuevo ». Se agrega a tus bailes, sin reemplazar nada: ocho parejas en círculo, con la nariz hacia el centro, ya unidas a un eje en el medio.',
+      'To begin, press “New dance”. It is added to your dances and replaces nothing: eight couples in a circle, noses to the centre, already linked to an axis in the middle.'],
     ['#sExample', '« Exemples » propose d’autres départs, comme un quadrille ou une figure vide. L’exemple choisi s’ajoute aussi à tes danses.',
       '« Ejemplos » ofrece otros comienzos, como una cuadrilla o una figura vacía. El ejemplo elegido también se agrega a tus bailes.',
       '“Examples” offers other starting points, such as a quadrille or an empty figure. The one you choose is also added to your dances.'],
@@ -75,6 +75,23 @@
     ['#fRonde #fLignes', 'Puis appuie sur « Ronde » pour les mettre en cercle, le nez vers le centre. « Deux lignes » met les cavaliers d’un côté et les dames de l’autre.',
       'Luego aprieta « Ronda » para ponerlos en círculo, con la nariz hacia el centro. « Dos líneas » pone a los caballeros de un lado y a las damas del otro.',
       'Then press “Round” to place them in a circle, noses to the centre. “Two lines” puts the gentlemen on one side and the ladies on the other.'],
+
+    ['#', 'Sélection, axe et mur', 'Selección, eje y pared', 'Selection, axis and wall'],
+    ['#axSel', '« Sélectionner » : tire un cadre sur le plan, comme pour une capture d’écran. Tous les danseurs dans le cadre sont choisis. Avec la touche Majuscule, tu en ajoutes d’autres.',
+      '« Seleccionar »: arrastra un marco sobre el plano, como para una captura de pantalla. Todos los bailarines dentro del marco quedan elegidos. Con la tecla Mayúscula, agregas otros.',
+      '“Select”: drag a box on the plan, like a screenshot. All dancers inside the box are chosen. Hold Shift to add more.'],
+    ['#axP #axM', '« Placer un axe » pose un point. « Placer un mur » pose une ligne. Clique sur le plan à l’endroit voulu, puis encadre les danseurs qui dansent avec lui. Tu peux ensuite glisser l’axe ou le mur.',
+      '« Poner un eje » coloca un punto. « Poner una pared » coloca una línea. Haz clic en el plano donde quieras y después enmarca a los bailarines que bailan con él. Luego puedes arrastrar el eje o la pared.',
+      '“Place an axis” sets a point. “Place a wall” sets a line. Click the plan where you want it, then box the dancers who dance with it. You can then drag the axis or the wall.'],
+    ['#axListe #axLier #axDel', 'Touche un axe dans la liste pour le régler. « Lier » lui donne les danseurs choisis. « Enlever » le supprime, sans toucher à la danse.',
+      'Toca un eje de la lista para ajustarlo. « Unir » le asigna los bailarines elegidos. « Quitar » lo elimina, sin tocar el baile.',
+      'Touch an axis in the list to adjust it. “Link” gives it the chosen dancers. “Remove” deletes it without changing the dance.'],
+    ['#axLook', '« Regard » dit comment les danseurs se tiennent pendant tout le mouvement : la tête, le dos, ou un flanc toujours vers l’axe.',
+      '« Mirada » dice cómo se orientan los bailarines durante todo el movimiento: la cara, la espalda o un lado siempre hacia el eje.',
+      '“Facing” sets how the dancers stay turned during the whole move: face, back or one side always to the axis.'],
+    ['#axGeste', '« Les autres » : quand tu guides un danseur lié, les autres refont son geste, chacun depuis sa place, ou en miroir. Les cavaliers suivent un cavalier, les dames suivent une dame. Avec « Bouger le couple », un seul couple sert de modèle à tous.',
+      '« Los demás »: cuando guías a un bailarín unido, los otros repiten su gesto, cada uno desde su lugar, o en espejo. Los caballeros siguen a un caballero y las damas a una dama. Con « Mover la pareja », una sola pareja sirve de modelo para todas.',
+      '“The others”: when you lead a linked dancer, the others repeat the move, each from their own place, or mirrored. Gentlemen follow a gentleman, ladies follow a lady. With “Move the couple”, one couple is the model for all.'],
 
     ['#', 'Guider un danseur', 'Guiar a un bailarín', 'Lead a dancer'],
     ['#bGuide', 'Le bouton le plus important : « Guider ». Quand il est rouge, il est allumé. Mets la barre du temps au bon moment, appuie sur un danseur et promène-le : la musique joue tant que tu le tiens. Lâche, et le trajet est gardé.',
@@ -113,9 +130,9 @@
       'Por último, aprieta una orden. « Ronda » hace girar el círculo, en un sentido o en el otro.',
       'Finally, press a command. “Round” turns the circle one way or the other.'],
     ['#cWide #cTight', '« Élargir » ouvre le cercle. « Resserrer » le ferme.', '« Ensanchar » abre el círculo. « Achicar » lo cierra.', '“Widen” opens the circle. “Tighten” closes it.'],
-    ['#cFwd #mvDir #mvDist', '« Avancer » déplace le groupe. « Vers » donne la direction, et « Distance » dit jusqu’où.',
-      '« Avanzar » mueve al grupo. « Hacia » da la dirección y « Distancia » dice hasta dónde.',
-      '“Forward” moves the group. “Towards” gives the direction and “Distance” says how far.'],
+    ['#cFwd #mvDir #mvDist', '« Avancer » déplace le groupe. « Vers » donne la direction : avec un axe ou un mur, le centre devient cet axe ou ce mur, et « Distance » dit jusqu’où.',
+      '« Avanzar » mueve al grupo. « Hacia » da la dirección: con un eje o una pared, el centro pasa a ser ese eje o esa pared, y « Distancia » dice hasta dónde.',
+      '“Forward” moves the group. “Towards” gives the direction: with an axis or a wall, the centre becomes that axis or wall, and “Distance” says how far.'],
     ['#cPause #cDad', '« Pause » laisse tout le monde immobile pendant la durée choisie. « Dos-à-dos » croise chaque couple, puis le ramène à sa place.',
       '« Pausa » deja a todos quietos durante el tiempo elegido. « Espalda con espalda » cruza a cada pareja y la devuelve a su lugar.',
       '“Pause” keeps everyone still for the chosen time. “Back to back” crosses each couple and brings it back to its place.'],
@@ -307,6 +324,7 @@ body.simple :is(label:has(#tOrbits),label:has(#tPoints),label:has(#tRecognize),#
     running = true; paused = false; current = null; if (!simple) document.body.classList.add('simple');
     const demo = Exemples.libre(), h1 = demo.nodes.find(n => n.id === 'h1');   // un trajet d'exemple : « Lisser » et « Copier » apparaissent
     if (h1) { const k = (h1.keys && h1.keys[0]) || { t: 0, x: 50, y: 70 }; h1.keys = [k, { ...k, t: 2, x: 42, y: 58 }, { ...k, t: 4, x: 50, y: 46 }, { ...k, t: 6, x: 56, y: 60 }]; }
+    demo.axes = [{ id: 'visite', k: 'p', x: 50, y: 50, a: 0, ids: demo.nodes.filter(n => n.kind === 'H').map(n => n.id), look: 'libre', geste: 'place' }];
     setFigure(demo); Horloge.seek(0); select('h1'); Rendu.staticDirty = true; Rendu.dirty = true;
     for (const el of [block, spot, tip]) el.hidden = false;
     requestAnimationFrame(place); play(at); $v('vvPause').focus();

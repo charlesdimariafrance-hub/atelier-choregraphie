@@ -23,7 +23,8 @@
     }
     return nodes;
   }
-  const neuve = (name = L(TX.neuve)) => ({ formatVersion: 'orbites-1', name, bpm: 120, meter: '2/4', loop: 8, nodes: cercle(), marks: [] });
+  const neuve = (name = L(TX.neuve)) => ({ formatVersion: 'orbites-1', name, bpm: 120, meter: '2/4', loop: 8, nodes: cercle(), marks: [],
+    axes: [{ id: 'centre', k: 'p', x: 50, y: 50, a: 0, ids: cercle().map(n => n.id), look: 'libre', geste: 'place' }] });   // tous liés à l'axe du milieu
   const ajoute = f => Seq.loadData(f, false);          // une figure seule s'ajoute toujours aux autres
 
   const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small dark'; b.id = 'sqNew'; b.setAttribute('translate', 'no');
