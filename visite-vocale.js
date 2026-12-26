@@ -89,9 +89,9 @@
     ['#axLook', '« Regard » dit comment les danseurs se tiennent pendant tout le mouvement : la tête, le dos, ou un flanc toujours vers l’axe.',
       '« Mirada » dice cómo se orientan los bailarines durante todo el movimiento: la cara, la espalda o un lado siempre hacia el eje.',
       '“Facing” sets how the dancers stay turned during the whole move: face, back or one side always to the axis.'],
-    ['#axGeste', '« Les autres » : quand tu guides un danseur lié, les autres refont son geste, chacun depuis sa place, ou en miroir. Les cavaliers suivent un cavalier, les dames suivent une dame. Avec « Bouger le couple », un seul couple sert de modèle à tous.',
-      '« Los demás »: cuando guías a un bailarín unido, los otros repiten su gesto, cada uno desde su lugar, o en espejo. Los caballeros siguen a un caballero y las damas a una dama. Con « Mover la pareja », una sola pareja sirve de modelo para todas.',
-      '“The others”: when you lead a linked dancer, the others repeat the move, each from their own place, or mirrored. Gentlemen follow a gentleman, ladies follow a lady. With “Move the couple”, one couple is the model for all.'],
+    ['#axRien #axGeste', 'Sans sélection, seul le danseur que tu tiens bouge. Si tu as sélectionné des danseurs liés au même axe, « Les autres » dit ce qu’ils font : le même geste, chacun depuis sa place, ou en miroir. Les cavaliers suivent un cavalier, les dames suivent une dame. Avec « Bouger le couple », un seul couple sert de modèle. « Désélectionner » lâche tout le monde.',
+      'Sin selección, solo se mueve el bailarín que sostienes. Si seleccionaste bailarines unidos al mismo eje, « Los demás » dice qué hacen: el mismo gesto, cada uno desde su lugar, o en espejo. Los caballeros siguen a un caballero y las damas a una dama. Con « Mover la pareja », una sola pareja sirve de modelo. « Deseleccionar » suelta a todos.',
+      'With no selection, only the dancer you hold moves. If you have selected dancers linked to the same axis, “The others” sets what they do: the same move, each from their own place, or mirrored. Gentlemen follow a gentleman, ladies follow a lady. With “Move the couple”, one couple is the model. “Deselect” releases everyone.'],
 
     ['#', 'Guider un danseur', 'Guiar a un bailarín', 'Lead a dancer'],
     ['#bGuide', 'Le bouton le plus important : « Guider ». Quand il est rouge, il est allumé. Mets la barre du temps au bon moment, appuie sur un danseur et promène-le : la musique joue tant que tu le tiens. Lâche, et le trajet est gardé.',

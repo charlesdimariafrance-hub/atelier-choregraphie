@@ -10,6 +10,7 @@
   const TX = {
     titre: ['Sélection et axe', 'Selección y eje', 'Selection and axis'], sel: ['Sélectionner', 'Seleccionar', 'Select'], axe: ['Placer un axe', 'Poner un eje', 'Place an axis'], mur: ['Placer un mur', 'Poner una pared', 'Place a wall'],
     lier: ['Lier les danseurs choisis', 'Unir los bailarines elegidos', 'Link the chosen dancers'], regard: ['Regard', 'Mirada', 'Facing'], geste: ['Les autres', 'Los demás', 'The others'],
+    rien: ['Désélectionner', 'Deseleccionar', 'Deselect'], seulD: ['Seul le danseur que tu tiens bouge.', 'Solo se mueve el bailarín que sostienes.', 'Only the dancer you hold moves.'],
     libre: ['libre', 'libre', 'free'], face: ['tête vers l’axe', 'cara hacia el eje', 'face to the axis'], dos: ['dos vers l’axe', 'espalda hacia el eje', 'back to the axis'], gauche: ['flanc gauche vers l’axe', 'lado izquierdo hacia el eje', 'left side to the axis'], droit: ['flanc droit vers l’axe', 'lado derecho hacia el eje', 'right side to the axis'],
     place: ['même geste, chacun de sa place', 'mismo gesto, cada uno desde su lugar', 'same move, each from their place'], miroir: ['en miroir', 'en espejo', 'mirrored'], seul: ['ne bougent pas', 'no se mueven', 'do not move'],
     nA: ['Axe', 'Eje', 'Axis'], nM: ['Mur', 'Pared', 'Wall'], suppr: ['Enlever', 'Quitar', 'Remove'], tour: ['Tourner le mur', 'Girar la pared', 'Turn the wall'],
@@ -34,6 +35,7 @@
   const posA = (n, tt) => { const I = Rendu.instById && Rendu.instById.get(n.id), q = I ? Modele.placeAll(fig, [I], tt).get(n.id) : Modele.computeAll(fig, tt).get(n.id); return { x: q.x, y: q.y, h: Number.isFinite(q.rot) ? q.rot : n.rot || 0 }; };
   /* le geste du danseur i, vu depuis la place du danseur j */
   function lien(a, i, j) {
+    if (!a) return p => ({ x: j.x + p.x - i.x, y: j.y + p.y - i.y, h: deg(j.h + p.h - i.h) });
     if (a.k === 'm') {
       const m = cote(a, i) !== cote(a, j) && a.geste === 'miroir', c = Math.cos(2 * a.a * D), s = Math.sin(2 * a.a * D);
       return p => { const dx = p.x - i.x, dy = p.y - i.y, d = p.h - i.h; return m ? { x: j.x + dx * c + dy * s, y: j.y + dx * s - dy * c, h: deg(j.h - d) } : { x: j.x + dx, y: j.y + dy, h: deg(j.h + d) }; };
@@ -45,9 +47,10 @@
   /* appelé par « Guider » : qui suit, et comment. Cavaliers avec cavaliers, dames avec dames ;
      « Bouger le couple » allumé : le couple guidé sert de modèle aux autres couples. */
   function suite(n, tt, couple) {
-    const a = axeDe(n.id); if (!a || a.geste === 'seul') return null;
-    const L = a.ids.map(byId).filter(m => isP(m) && m.id !== n.id), i = posA(n, tt), out = new Map(), pt = couple && L.find(m => m.num === n.num);
-    const seulDuRole = !L.some(m => m.kind === n.kind);
+    /* sans sélection, seul le danseur tenu bouge (et son partenaire si « Bouger le couple » est allumé) */
+    const a = axeDe(n.id), Q = Choreo.Mouv.QS; if (!Q.has(n.id)) return null;
+    const L = (a ? a.ids.map(byId) : pions()).filter(m => isP(m) && m.id !== n.id && (couple && m.num === n.num || !(a && a.geste === 'seul') && Q.has(m.id))), i = posA(n, tt), out = new Map(), pt = couple && L.find(m => m.num === n.num);
+    const seulDuRole = !a || !L.some(m => m.kind === n.kind);
     let rigide = null;
     if (pt) { const q = posA(pt, tt); rigide = p => { const d = (p.h - i.h) * D, ox = q.x - i.x, oy = q.y - i.y; return { x: p.x + ox * Math.cos(d) - oy * Math.sin(d), y: p.y + ox * Math.sin(d) + oy * Math.cos(d), h: deg(q.h + p.h - i.h) }; }; out.set(pt.id, rigide); }
     for (const m of L) {
@@ -117,14 +120,15 @@ body.simple .drawbar,body.simple .toggles{display:inline-flex;margin:0 16px 8px 
 
   function peindre() {
     const a = courant(), n = { p: 0, m: 0 };
-    ax.innerHTML = `<h3></h3><div class="row"><button type="button" class="btn small" id="axSel"></button><button type="button" class="btn small" id="axP"></button><button type="button" class="btn small" id="axM"></button></div>
+    ax.innerHTML = `<h3></h3><div class="row"><button type="button" class="btn small" id="axSel"></button><button type="button" class="btn small" id="axRien"></button><button type="button" class="btn small" id="axP"></button><button type="button" class="btn small" id="axM"></button></div>
       <div class="row" id="axListe"></div><div id="axReg"${a ? '' : ' hidden'}><button type="button" class="btn small dark" id="axLier" style="margin-top:6px"></button>
       <label><span id="axL1"></span><select id="axLook"></select></label><label><span id="axL2"></span><select id="axGeste"></select></label>
       <div class="row"><button type="button" class="btn small" id="axT1">⟲</button><button type="button" class="btn small" id="axT2">⟳</button><button type="button" class="btn small" id="axDel"></button></div></div><div id="axMsg" aria-live="polite"></div>`;
     ax.querySelector('h3').textContent = t('titre');
     for (const [b, k, ic, m] of [['axSel', 'sel', '▭ ', 'sel'], ['axP', 'axe', '⊕ ', 'p'], ['axM', 'mur', '▮ ', 'm']]) { const e = id(b); e.textContent = ic + t(k); e.classList.toggle('on', mode === m); e.onclick = () => regler(mode === m ? null : m); }
     for (const o of axes()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small' + (o.id === actif ? ' dark' : ''); b.textContent = t(o.k === 'p' ? 'nA' : 'nM') + ' ' + (++n[o.k]) + ' · ' + o.ids.length;
-      b.onclick = () => { actif = o.id === actif ? null : o.id; if (actif) Choreo.Mouv.setQS(o.ids.filter(byId)); peindre(); }; id('axListe').append(b); }
+      b.onclick = () => { actif = o.id === actif ? null : o.id; peindre(); }; id('axListe').append(b); }
+    id('axRien').textContent = '✕ ' + t('rien'); id('axRien').onclick = () => { regler(null); Choreo.Mouv.setQS([]); dire(t('seulD')); };
     if (!a) return;
     id('axLier').textContent = '🔗 ' + t('lier'); id('axL1').textContent = t('regard'); id('axL2').textContent = t('geste'); id('axDel').textContent = '✕ ' + t('suppr');
     const opt = (s, ks, v) => ks.forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = t(k); o.selected = k === v; s.append(o); });
@@ -132,7 +136,7 @@ body.simple .drawbar,body.simple .toggles{display:inline-flex;margin:0 16px 8px 
     id('axLier').onclick = () => { const Q = [...Choreo.Mouv.QS]; Q.length ? lier(a, Q) : dire(t('zero')); };
     id('axLook').onchange = e => { a.look = e.target.value; const tt = Math.min(Math.round(Horloge.t() * 16) / 16, fig.loop); regarder(a, a.ids.filter(byId), tt, tt); garder(); };
     id('axGeste').onchange = e => { a.geste = e.target.value; garder(); };
-    id('axDel').onclick = () => { fig.axes = axes().filter(o => o !== a); actif = null; garder(); };
+    id('axDel').onclick = () => { fig.axes = axes().filter(o => o !== a); actif = null; Choreo.Mouv.setQS([]); garder(); dire(t('seulD')); };
     for (const [b, s] of [['axT1', -15], ['axT2', 15]]) { id(b).hidden = a.k === 'p'; id(b).title = t('tour'); id(b).onclick = () => { a.a = deg(a.a + s); garder(); }; }
   }
   function dire(x) { const m = id('axMsg'); if (m) m.textContent = x; }
