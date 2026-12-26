@@ -150,6 +150,7 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
 </style>
 </head>
 <body>
+<script>window.addEventListener('keydown', e => window.VisiteVocale && window.VisiteVocale.touche(e), true);   /* visite parlée : ses touches d'abord */</script>
 
 <header>
   <div class="hrow">
@@ -5653,6 +5654,9 @@ body.pilote #prompteur{font-size:13px;height:22px;margin:0}`;
   applyI18n();
   window.Choreo.Armoire = { ranger, garder, getDanse, putDanse, load };
 })();
+</script>
+<script>/* visite parlée et page allégée : pas dans le lecteur (Player, armoire, version sans internet) */
+window.addEventListener('load', () => { if (window.__lecteur) return; const v = document.createElement('script'); v.src = 'visite-vocale.js?v=1'; document.body.appendChild(v); });
 </script>
 </body>
 </html>
