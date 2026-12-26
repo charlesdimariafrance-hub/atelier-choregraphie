@@ -40,6 +40,8 @@ button:disabled{opacity:.4;cursor:default}
 #cadrer[aria-pressed=true]{border-color:#0B62D6;box-shadow:inset 4px 0 0 #0B62D6;color:#0B62D6}
 .cadrage,.cadrage .pion{cursor:crosshair}
 #cadre{fill:#0B62D6;fill-opacity:.1;stroke:#0B62D6;stroke-width:.35;stroke-dasharray:1.2 .8;pointer-events:none}
+#axe{stroke:var(--red);stroke-width:.5;stroke-dasharray:2 1.2;pointer-events:none}
+#prisAxe{stroke:transparent;stroke-width:4;cursor:move}
 .anneau{display:none;fill:none;stroke:#0B62D6;stroke-width:.6}
 .choisi .anneau{display:block}
 #mot{font-size:13px;line-height:1.35;color:var(--muted);min-height:3.6em;margin:0}
@@ -66,13 +68,14 @@ button:disabled{opacity:.4;cursor:default}
 </div>
 <svg id="plan" viewBox="0 0 100 100" role="img" data-ta="plan">
   <!-- Public en haut : le plan est tourné d'un demi-tour, comme dans l'éditeur ; les données ne changent pas. -->
-  <g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><polyline id="fil"/><g id="pions"></g><rect id="cadre" visibility="hidden"/></g>
+  <g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><polyline id="fil"/><line id="prisAxe" visibility="hidden"/><line id="axe" visibility="hidden"/><g id="pions"></g><rect id="cadre" visibility="hidden"/></g>
   <text class="bord" x="50" y="2.6" data-t="public"></text><text class="bord" x="50" y="98.8" data-t="fond"></text>
 </svg>
 <div class="cote" id="droite">
   <button type="button" id="lire" disabled></button>
   <button type="button" id="cadrer" data-t="cadrer" aria-pressed="false" disabled></button>
   <button type="button" id="vider" data-t="vider" disabled></button>
+  <button type="button" id="miroir" data-t="axe" disabled></button>
   <button type="button" id="annuler" data-t="annuler" disabled></button>
   <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
   <p id="mot" role="status"></p>
@@ -89,6 +92,7 @@ const TXT = {
   cadrer: ['Sélectionner', 'Seleccionar', 'Select'], trace: ['Trace un cadre autour des danseurs.', 'Dibuja un marco alrededor de los bailarines.', 'Draw a frame around the dancers.'],
   choisis: ['Sélectionnés : ', 'Seleccionados: ', 'Selected: '], aucun: ['Aucun danseur sélectionné.', 'Ningún bailarín seleccionado.', 'No dancer selected.'],
   vider: ['Désélectionner', 'Deseleccionar', 'Deselect'],
+  axe: ['Axe', 'Eje', 'Axis'], sansAxe: ['Enlever l’axe', 'Quitar el eje', 'Remove axis'],
   annuler: ['Annuler', 'Deshacer', 'Undo'], enregistrer: ['Enregistrer', 'Guardar', 'Save'], public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'],
   plan: ['Plan de la danse', 'Plano de la danza', 'Dance floor plan'], barre: ['Barre du temps', 'Barra de tiempo', 'Time bar'], mesure: ['mesure', 'compás', 'bar'],
   mauvais: ['Ce fichier n’est pas un fichier de danses de l’Atelier.', 'Este archivo no es un archivo de danzas del Atelier.', 'This is not a dance file from the Atelier.'],
@@ -642,7 +646,9 @@ function cles(S, tp = .2, th = 5) {
 }
 plan.addEventListener('pointerdown', e => {
   if (!fig || tenu || e.button > 0) return;
-  const p = versPlan(e), c = cherche(p); if (!c) return;
+  if (tireAxe) return;
+  const p = versPlan(e), c = cherche(p);
+  if (!c) { if (axe && Math.abs(cote(p)) < 2) { e.preventDefault(); tireAxe = { p, x: axe.x, y: axe.y, pid: e.pointerId }; try { plan.setPointerCapture(e.pointerId); } catch (_) {} } return; }
   e.preventDefault(); dire('');
   if (H.joue) { H.pause(); }
   const t0 = H.t();
@@ -653,7 +659,7 @@ plan.addEventListener('pointerdown', e => {
   const prise = { x: q.x + Math.sin(a) * d, y: q.y - Math.cos(a) * d };
   tenu = { n, prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, S: [{ t: t0, x: q.x, y: q.y, h: q.rot }] };
   /* les autres sélectionnés font le même mouvement, chacun depuis sa place (le groupe ne pivote pas en bloc) */
-  tenu.suite = choisis.has(c.id) ? fig.nodes.filter(m => m.id !== c.id && choisis.has(m.id) && pose.has(m.id)).map(m => ({ n: m, d: Object.assign({}, pose.get(m.id)) })) : [];
+  tenu.suite = choisis.has(c.id) ? fig.nodes.filter(m => m.id !== c.id && choisis.has(m.id) && pose.has(m.id)).map(m => ({ n: m, d: Object.assign({}, pose.get(m.id)), miroir: !!axe && cote(pose.get(m.id)) * cote(q) < 0 })) : [];
   try { plan.setPointerCapture(e.pointerId); } catch (_) {}
   plan.classList.add('tenu'); H.lire();
 });
@@ -673,7 +679,11 @@ function suitMain() {
   pose1(k.n.id, k.x, k.y, k.h);
   for (const o of k.suite) { const q = suit(k, o, k); pose1(o.n.id, q.x, q.y, q.h); }
 }
-function suit(k, o, s) { const a = k.S[0]; return { t: s.t, x: borne(o.d.x + s.x - a.x), y: borne(o.d.y + s.y - a.y), h: tour(o.d.rot + s.h - a.h) }; }
+function suit(k, o, s) {
+  const a = k.S[0]; let dx = s.x - a.x, dy = s.y - a.y, dh = s.h - a.h;
+  if (o.miroir) { const d = 2 * (dx * axe.nx + dy * axe.ny); dx -= d * axe.nx; dy -= d * axe.ny; dh = -dh; }
+  return { t: s.t, x: borne(o.d.x + dx), y: borne(o.d.y + dy), h: tour(o.d.rot + dh) };
+}
 function avance(t) {
   const k = tenu; t = Math.max(t, k.dernier); k.dernier = t;
   const s = k.S[k.S.length - 1], now = { t, x: k.x, y: k.y, h: k.h };
@@ -681,11 +691,19 @@ function avance(t) {
   $('#fil').setAttribute('points', k.S.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(' '));
 }
 function ecrisTrajet(n, S, t0, t1) {
+  const vieux = { nodes: [Object.assign({}, n, { parent: null })] }, ou = (F, t) => Modele.computeAll(F, t).get(n.id);
   const av = (n.keys || []).filter(c => c.t < t0 - 1e-3), ap = (n.keys || []).filter(c => c.t > t1 + 1e-3);
   const f0 = { facing: n.facing }; if (n.facing === 'fixe') f0.rot = n.rot; if (n.wall) f0.wall = n.wall;
   if (!av.length && t0 > 1e-3) { const p0 = Modele.computeAll(fig, 0).get(n.id); av.push({ t: 0, x: r2(p0.x), y: r2(p0.y), f: f0 }); }
   if (av.length && !av.some(c => c.f)) av[0].f = f0;
   n.keys = av.concat(cles(S), ap);
+  /* rien ne change avant t0 : la courbe passe par les images voisines, donc on fixe l'ancien trajet là où il aurait bougé */
+  if (av.length > 1) for (let essai = 0; essai < 60; essai++) {
+    const F = { nodes: [Object.assign({}, n, { parent: null })] }; let m = null, w = .05;
+    for (let t = t0 - 1 / 32; t > Math.max(0, t0 - 24); t -= 1 / 32) { const a = ou(vieux, t), b = ou(F, t), d = Math.hypot(a.x - b.x, a.y - b.y); if (d > w) { w = d; m = { t, x: a.x, y: a.y }; } }
+    if (!m) break;
+    n.keys.push(m); n.keys.sort((a, b) => a.t - b.t);
+  }
 }
 function lache() {
   if (!tenu) return;
@@ -705,8 +723,34 @@ window.addEventListener('blur', lache);
    La sélection se voit toujours (anneau bleu). Tirer un danseur sélectionné entraîne les autres sélectionnés ; tirer un danseur non sélectionné ne déplace que lui. */
 let cadrage = false, cadre = null; const choisis = new Set();
 function modeCadre(oui) { cadrage = oui; cadre = null; $('#cadre').setAttribute('visibility', 'hidden'); $('#cadrer').setAttribute('aria-pressed', String(oui)); plan.classList.toggle('cadrage', oui); }
-function montreChoisis() { for (const [id, e] of els) e.g.classList.toggle('choisi', choisis.has(id)); $('#vider').disabled = !choisis.size; }
-$('#vider').onclick = () => { if (tenu) return; modeCadre(false); choisis.clear(); montreChoisis(); dire(''); };
+function montreChoisis() { for (const [id, e] of els) e.g.classList.toggle('choisi', choisis.has(id)); $('#vider').disabled = !choisis.size; $('#miroir').disabled = choisis.size < 2; }
+
+/* ================= AXE : un miroir entre les danseurs sélectionnés =================
+   Il se pose tout seul au milieu d'eux, là où ils sont le plus symétriques (entre les deux, pour un couple).
+   De l'autre côté de l'axe, on fait le mouvement en miroir ; du même côté, le même mouvement. */
+let axe = null;                                            // { x, y, nx, ny } : un point de la ligne et sa perpendiculaire
+const cote = p => (p.x - axe.x) * axe.nx + (p.y - axe.y) * axe.ny;
+function metAxe(a) {
+  axe = a; $('#miroir').textContent = T(a ? 'sansAxe' : 'axe');
+  for (const L of [$('#axe'), $('#prisAxe')]) { L.setAttribute('visibility', a ? 'visible' : 'hidden'); if (a) { L.setAttribute('x1', a.x - a.ny * 150); L.setAttribute('y1', a.y + a.nx * 150); L.setAttribute('x2', a.x + a.ny * 150); L.setAttribute('y2', a.y - a.nx * 150); } }
+}
+function axeDesChoisis() {
+  const Q = [...choisis].map(id => pose.get(id)).filter(Boolean), x = Q.reduce((s, q) => s + q.x, 0) / Q.length, y = Q.reduce((s, q) => s + q.y, 0) / Q.length;
+  if (Q.length === 2) { const dx = Q[1].x - Q[0].x, dy = Q[1].y - Q[0].y, l = Math.hypot(dx, dy); if (l > .5) return { x, y, nx: dx / l, ny: dy / l }; }
+  let m = null;
+  for (const deg of [0, 90, ...Array.from({ length: 360 }, (_, i) => i / 2)]) {   // 0 : ligne du public au fond, préférée à égalité
+    const nx = Math.cos(deg * Math.PI / 180), ny = Math.sin(deg * Math.PI / 180); let e = 0;
+    for (const q of Q) { const d = 2 * ((q.x - x) * nx + (q.y - y) * ny); e += Math.min(...Q.map(o => Math.hypot(o.x - q.x + d * nx, o.y - q.y + d * ny))); }
+    if (!m || e < m.e - .05 * Q.length) m = { e, nx, ny };
+  }
+  return { x, y, nx: m.nx, ny: m.ny };
+}
+/* on tire la ligne pour la déplacer : cela ne change aucun trajet déjà fait, seulement les gestes suivants */
+let tireAxe = null;
+plan.addEventListener('pointermove', e => { if (tireAxe && e.pointerId === tireAxe.pid) { const p = versPlan(e), d = (p.x - tireAxe.p.x) * axe.nx + (p.y - tireAxe.p.y) * axe.ny; metAxe({ x: tireAxe.x + d * axe.nx, y: tireAxe.y + d * axe.ny, nx: axe.nx, ny: axe.ny }); } });
+for (const ev of ['pointerup', 'pointercancel']) plan.addEventListener(ev, e => { if (tireAxe && e.pointerId === tireAxe.pid) tireAxe = null; });
+$('#miroir').onclick = () => { if (!tenu) metAxe(axe ? null : axeDesChoisis()); };
+$('#vider').onclick = () => { if (tenu) return; modeCadre(false); choisis.clear(); metAxe(null); montreChoisis(); dire(''); };
 $('#cadrer').onclick = () => { if (tenu) return; modeCadre(!cadrage); dire(cadrage ? T('trace') : ''); };
 plan.addEventListener('pointerdown', e => {
   if (!cadrage || e.button > 0) return;
@@ -720,7 +764,7 @@ plan.addEventListener('pointermove', e => {
 });
 plan.addEventListener('pointerup', e => {
   if (!cadre || e.pointerId !== cadre.pid) return;
-  const c = coins(e); choisis.clear();
+  const c = coins(e); choisis.clear(); metAxe(null);
   for (const [id, q] of pose) if (els.get(id).pion && q.x >= c.x && q.x <= c.x + c.l && q.y >= c.y && q.y <= c.y + c.h) choisis.add(id);
   modeCadre(false); montreChoisis();
   dire(choisis.size ? T('choisis') + inst.filter(i => choisis.has(i.id)).map(i => i.label).join(', ') : T('aucun'));
@@ -732,7 +776,7 @@ function change() { aEnregistrer = true; $('#annuler').disabled = !(passe.get(P.
 function choisit(i, t = 0) {
   if (tenu) lache();
   H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig;
-  modeCadre(false); choisis.clear(); construit(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); chargeMusique(d); dire('');
+  modeCadre(false); choisis.clear(); metAxe(null); construit(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); dessine(H.t()); chargeMusique(d); dire('');
   for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i));
   for (const s of ['#lire', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
   $('#annuler').disabled = !(passe.get(i) || []).length; sale = true;
@@ -759,7 +803,7 @@ let reprise = false;
 $('#barre').onchange = () => { if (reprise) { reprise = false; H.lire(); } };
 function annule() {
   const h = passe.get(P && P.cur); if (tenu || !h || !h.length) return;
-  H.pause(); const a = h.pop(); fig = P.list[P.cur].fig = JSON.parse(a.fig); construit(); montreChoisis(); H.va(a.t); sale = true; change();
+  H.pause(); const a = h.pop(); fig = P.list[P.cur].fig = JSON.parse(a.fig); construit(); montreChoisis(); H.va(a.t); dessine(a.t); sale = true; change();
 }
 $('#annuler').onclick = annule;
 $('#enregistrer').onclick = () => {
