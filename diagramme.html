@@ -37,10 +37,12 @@ button:disabled{opacity:.4;cursor:default}
 #danses{display:flex;flex-direction:column;gap:5px}
 #danses button{font-weight:400;font-size:14px;width:100%;min-height:42px;padding:8px 12px}
 #danses button[aria-pressed=true]{font-weight:600;border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
-#cadrer[aria-pressed=true]{border-color:#0B62D6;box-shadow:inset 4px 0 0 #0B62D6;color:#0B62D6}
+#cadrer[aria-pressed=true],.axes[aria-pressed=true]{border-color:#0B62D6;box-shadow:inset 4px 0 0 #0B62D6;color:#0B62D6}
 .cadrage,.cadrage .pion{cursor:crosshair}
 #cadre{fill:#0B62D6;fill-opacity:.1;stroke:#0B62D6;stroke-width:.35;stroke-dasharray:1.2 .8;pointer-events:none}
-#axe{cursor:move;stroke:#0B62D6;stroke-width:.4;fill:#fff}
+#axe,#ligne{cursor:move;stroke:#0B62D6;stroke-width:.4;fill:#fff}
+#ligne .trait{stroke-width:.5;stroke-dasharray:2 1.2;pointer-events:none}
+#ligne .prise{stroke:transparent;stroke-width:4}
 #axe .coeur{fill:#0B62D6}
 .anneau{display:none;fill:none;stroke:#0B62D6;stroke-width:.6}
 .choisi .anneau{display:block}
@@ -68,14 +70,16 @@ button:disabled{opacity:.4;cursor:default}
 </div>
 <svg id="plan" viewBox="0 0 100 100" role="img" data-ta="plan">
   <!-- Public en haut : le plan est tourné d'un demi-tour, comme dans l'éditeur ; les données ne changent pas. -->
-  <g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><polyline id="fil"/><g id="pions"></g><g id="axe" visibility="hidden"><circle r="1.9"/><path d="M-3 0H3M0 -3V3"/><circle class="coeur" r=".6"/></g><rect id="cadre" visibility="hidden"/></g>
+  <g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><polyline id="fil"/><g id="pions"></g><g id="ligne" visibility="hidden"><line class="prise"/><line class="trait"/><circle r="1.9"/><circle r="1.9"/></g><g id="axe" visibility="hidden"><circle r="1.9"/><path d="M-3 0H3M0 -3V3"/><circle class="coeur" r=".6"/></g><rect id="cadre" visibility="hidden"/></g>
   <text class="bord" x="50" y="2.6" data-t="public"></text><text class="bord" x="50" y="98.8" data-t="fond"></text>
 </svg>
 <div class="cote" id="droite">
   <button type="button" id="lire" disabled></button>
   <button type="button" id="cadrer" data-t="cadrer" aria-pressed="false" disabled></button>
   <button type="button" id="vider" data-t="vider" disabled></button>
-  <button type="button" id="bAxe" data-t="axe" disabled></button>
+  <button type="button" class="axes" data-axe="rotation" data-t="rotation" aria-pressed="false" disabled></button>
+  <button type="button" class="axes" data-axe="centrale" data-t="centrale" aria-pressed="false" disabled></button>
+  <button type="button" class="axes" data-axe="axiale" data-t="axiale" aria-pressed="false" disabled></button>
   <button type="button" id="annuler" data-t="annuler" disabled></button>
   <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
   <p id="mot" role="status"></p>
@@ -92,7 +96,9 @@ const TXT = {
   cadrer: ['Sélectionner', 'Seleccionar', 'Select'], trace: ['Trace un cadre autour des danseurs.', 'Dibuja un marco alrededor de los bailarines.', 'Draw a frame around the dancers.'],
   choisis: ['Sélectionnés : ', 'Seleccionados: ', 'Selected: '], aucun: ['Aucun danseur sélectionné.', 'Ningún bailarín seleccionado.', 'No dancer selected.'],
   vider: ['Désélectionner', 'Deseleccionar', 'Deselect'],
-  axe: ['Axe', 'Eje', 'Axis'], sansAxe: ['Enlever l’axe', 'Quitar el eje', 'Remove axis'],
+  rotation: ['Rotation', 'Rotación', 'Rotation'], centrale: ['Symétrie centrale', 'Simetría central', 'Point symmetry'], axiale: ['Symétrie axiale', 'Simetría axial', 'Line symmetry'],
+  aidePoint: ['Tire le point où tu veux. Clique encore sur le bouton pour l’enlever.', 'Arrastra el punto adonde quieras. Haz clic otra vez en el botón para quitarlo.', 'Drag the point anywhere. Click the button again to remove it.'],
+  aideLigne: ['Tire la ligne, ou un de ses deux bouts. Clique encore sur le bouton pour l’enlever.', 'Arrastra la línea o uno de sus extremos. Haz clic otra vez en el botón para quitarla.', 'Drag the line or either end. Click the button again to remove it.'],
   annuler: ['Annuler', 'Deshacer', 'Undo'], enregistrer: ['Enregistrer', 'Guardar', 'Save'], public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'],
   plan: ['Plan de la danse', 'Plano de la danza', 'Dance floor plan'], barre: ['Barre du temps', 'Barra de tiempo', 'Time bar'], mesure: ['mesure', 'compás', 'bar'],
   mauvais: ['Ce fichier n’est pas un fichier de danses de l’Atelier.', 'Este archivo no es un archivo de danzas del Atelier.', 'This is not a dance file from the Atelier.'],
@@ -647,8 +653,8 @@ function cles(S, tp = .2, th = 5) {
 plan.addEventListener('pointerdown', e => {
   if (!fig || tenu || e.button > 0) return;
   if (tireAxe) return;
-  const p = versPlan(e), da = axe ? Math.hypot(p.x - axe.x, p.y - axe.y) : 99, c = da < 1.9 ? null : cherche(p);
-  if (!c) { if (da < 3.5) { e.preventDefault(); tireAxe = { dx: axe.x - p.x, dy: axe.y - p.y, pid: e.pointerId }; try { plan.setPointerCapture(e.pointerId); } catch (_) {} } return; }
+  const p = versPlan(e), pr = priseAxe(p), c = pr && pr.d < 1.9 && pr.quoi !== 'tout' ? null : cherche(p);
+  if (!c) { if (pr) { e.preventDefault(); tireAxe = { quoi: pr.quoi, p, de: copie(axe), pid: e.pointerId }; try { plan.setPointerCapture(e.pointerId); } catch (_) {} } return; }
   e.preventDefault(); dire('');
   if (H.joue) { H.pause(); }
   const t0 = H.t();
@@ -657,9 +663,9 @@ plan.addEventListener('pointerdown', e => {
   const n = fig.nodes.find(m => m.id === c.id); if (!n) return;
   const q = pose.get(c.id), a = q.rot * Math.PI / 180, d = c.prise === 'nez' ? NEZ : c.prise === 'dos' ? -DOS : 0;
   const prise = { x: q.x + Math.sin(a) * d, y: q.y - Math.cos(a) * d };
-  tenu = { n, prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, S: [{ t: t0, x: q.x, y: q.y, h: q.rot }] };
+  tenu = { n, prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, p: 0, S: [{ t: t0, x: q.x, y: q.y, h: q.rot, p: 0 }] };
   /* les autres sélectionnés font le même mouvement, chacun depuis sa place (le groupe ne pivote pas en bloc) */
-  tenu.suite = choisis.has(c.id) ? fig.nodes.filter(m => m.id !== c.id && choisis.has(m.id) && pose.has(m.id)).map(m => ({ n: m, d: Object.assign({}, pose.get(m.id)), angle: axe ? angleAxe(q, pose.get(m.id)) : 0 })) : [];
+  tenu.suite = choisis.has(c.id) ? fig.nodes.filter(m => m.id !== c.id && choisis.has(m.id) && pose.has(m.id)).map(m => ({ n: m, d: Object.assign({}, pose.get(m.id)), r: relation(c.id, m.id) })) : [];
   try { plan.setPointerCapture(e.pointerId); } catch (_) {}
   plan.classList.add('tenu'); H.lire();
 });
@@ -668,7 +674,7 @@ plan.addEventListener('pointermove', e => {
   const p = versPlan(e), k = tenu; k.main = { x: p.x + k.dec.x, y: p.y + k.dec.y }; k.bouge = true; suitMain();
 });
 function suitMain() {
-  const k = tenu, m = k.main;
+  const k = tenu, m = k.main, x0 = k.x, y0 = k.y, h0 = k.h;
   if (!k.bouge) return;
   if (k.prise === 'corps') { k.x = borne(m.x); k.y = borne(m.y); }
   else {                                                  // la prise tourne autour du corps ; si on tire plus loin, le corps suit
@@ -676,18 +682,18 @@ function suitMain() {
     if (l > .8) { if (l > L) { k.x = borne(m.x - vx / l * L); k.y = borne(m.y - vy / l * L); }
       k.h = tour(Math.atan2(vx, -vy) * 180 / Math.PI + (k.prise === 'dos' ? 180 : 0)); }
   }
+  k.p = Math.min(1, k.p + Math.hypot(k.x - x0, k.y - y0) / 8 + Math.abs(ecart(h0, k.h)) / 60);   // le regard des autres se met en place peu à peu
   pose1(k.n.id, k.x, k.y, k.h);
   for (const o of k.suite) { const q = suit(k, o, k); pose1(o.n.id, q.x, q.y, q.h); }
 }
 function suit(k, o, s) {
-  const a = k.S[0], vx = s.x - a.x, vy = s.y - a.y, c = Math.cos(o.angle), n = Math.sin(o.angle);
-  const dx = vx * c - vy * n, dy = vx * n + vy * c, dh = s.h - a.h;
-  return { t: s.t, x: borne(o.d.x + dx), y: borne(o.d.y + dy), h: tour(o.d.rot + dh) };
+  const a = k.S[0], vx = s.x - a.x, vy = s.y - a.y, r = o.r, M = r.M;
+  return { t: s.t, x: borne(o.d.x + M[0] * vx + M[1] * vy), y: borne(o.d.y + M[2] * vx + M[3] * vy), h: tour(o.d.rot + r.sens * (s.h - a.h) - r.e * s.p) };
 }
 function avance(t) {
   const k = tenu; t = Math.max(t, k.dernier); k.dernier = t;
-  const s = k.S[k.S.length - 1], now = { t, x: k.x, y: k.y, h: k.h };
-  if (t - s.t >= 1e-4) k.S.push(now); else if (k.S.length > 1) Object.assign(s, { x: k.x, y: k.y, h: k.h });
+  const s = k.S[k.S.length - 1], now = { t, x: k.x, y: k.y, h: k.h, p: k.p };
+  if (t - s.t >= 1e-4) k.S.push(now); else if (k.S.length > 1) Object.assign(s, { x: k.x, y: k.y, h: k.h, p: k.p });
   $('#fil').setAttribute('points', k.S.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(' '));
 }
 function ecrisTrajet(n, S, t0, t1) {
@@ -723,23 +729,76 @@ window.addEventListener('blur', lache);
    La sélection se voit toujours (anneau bleu). Tirer un danseur sélectionné entraîne les autres sélectionnés ; tirer un danseur non sélectionné ne déplace que lui. */
 let cadrage = false, cadre = null; const choisis = new Set();
 function modeCadre(oui) { cadrage = oui; cadre = null; $('#cadre').setAttribute('visibility', 'hidden'); $('#cadrer').setAttribute('aria-pressed', String(oui)); plan.classList.toggle('cadrage', oui); }
-function montreChoisis() { for (const [id, e] of els) e.g.classList.toggle('choisi', choisis.has(id)); $('#vider').disabled = !choisis.size; $('#bAxe').disabled = choisis.size < 2; }
+function montreChoisis() { for (const [id, e] of els) e.g.classList.toggle('choisi', choisis.has(id)); $('#vider').disabled = !choisis.size; document.querySelectorAll('.axes').forEach(b => b.disabled = choisis.size < 2); }
 
-/* ================= AXE : un point, autour duquel les danseurs sélectionnés font le même geste =================
-   Il se pose au centre du plan et se tire où l'on veut. Chacun fait le geste tourné selon sa place autour du point :
-   s'il est entre deux danseurs, c'est la symétrie centrale (l'un va à droite, l'autre à gauche). */
-let axe = null;                                            // { x, y }
+/* ================= ROTATION, SYMÉTRIE CENTRALE, SYMÉTRIE AXIALE =================
+   rotation (point) : tous font le même geste autour du point ; si l'un regarde le point ou s'en approche, tous aussi.
+   centrale (point) : ceux d'en face font l'inverse ; l'un va à droite, l'autre à gauche.
+   axiale (ligne)   : ceux de l'autre côté de la ligne font le geste en miroir.
+   Dans les deux symétries, ceux qui sont du même côté que le danseur tenu bougent en parallèle avec lui.
+   Déplacer le point ou la ligne ne change aucun trajet déjà fait, seulement les gestes suivants. */
+let axe = null;                                            // { type, x, y } ou { type: 'axiale', a: {x, y}, b: {x, y} }
 function metAxe(a) {
-  axe = a; $('#bAxe').textContent = T(a ? 'sansAxe' : 'axe'); const g = $('#axe');
-  g.setAttribute('visibility', a ? 'visible' : 'hidden'); if (a) g.setAttribute('transform', `translate(${a.x.toFixed(3)} ${a.y.toFixed(3)})`);
+  axe = a; const li = !!a && a.type === 'axiale', g = $('#axe'), L = $('#ligne');
+  document.querySelectorAll('.axes').forEach(b => b.setAttribute('aria-pressed', String(!!a && b.dataset.axe === a.type)));
+  g.setAttribute('visibility', a && !li ? 'visible' : 'hidden'); L.setAttribute('visibility', li ? 'visible' : 'hidden');
+  if (a && !li) g.setAttribute('transform', `translate(${a.x.toFixed(3)} ${a.y.toFixed(3)})`);
+  if (li) {
+    const l = Math.hypot(a.b.x - a.a.x, a.b.y - a.a.y), ux = (a.b.x - a.a.x) / l * 150, uy = (a.b.y - a.a.y) / l * 150;
+    for (const e of L.querySelectorAll('line')) { e.setAttribute('x1', a.a.x - ux); e.setAttribute('y1', a.a.y - uy); e.setAttribute('x2', a.b.x + ux); e.setAttribute('y2', a.b.y + uy); }
+    [a.a, a.b].forEach((q, i) => { const c = L.querySelectorAll('circle')[i]; c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); });
+  }
 }
-/* de combien tourner le geste de a pour qu'il devienne celui de b */
-function angleAxe(a, b) { const l = p => Math.hypot(p.x - axe.x, p.y - axe.y), g = p => Math.atan2(p.y - axe.y, p.x - axe.x); return l(a) < .5 || l(b) < .5 ? 0 : g(b) - g(a); }
-/* déplacer le point ne change aucun trajet déjà fait, seulement les gestes suivants */
+/* ce que la main attrape : le point, un bout de la ligne, ou toute la ligne */
+function priseAxe(p) {
+  if (!axe) return null; const d = q => Math.hypot(p.x - q.x, p.y - q.y);
+  if (axe.type !== 'axiale') return d(axe) < 3.5 ? { quoi: 'point', d: d(axe) } : null;
+  const da = d(axe.a), db = d(axe.b); if (Math.min(da, db) < 3) return da < db ? { quoi: 'a', d: da } : { quoi: 'b', d: db };
+  const l = Math.hypot(axe.b.x - axe.a.x, axe.b.y - axe.a.y), c = Math.abs((p.x - axe.a.x) * (axe.b.y - axe.a.y) - (p.y - axe.a.y) * (axe.b.x - axe.a.x)) / l;
+  return c < 2 ? { quoi: 'tout', d: c } : null;
+}
 let tireAxe = null;
-plan.addEventListener('pointermove', e => { if (tireAxe && e.pointerId === tireAxe.pid) { const p = versPlan(e); metAxe({ x: borne(p.x + tireAxe.dx), y: borne(p.y + tireAxe.dy) }); } });
+plan.addEventListener('pointermove', e => {
+  if (!tireAxe || e.pointerId !== tireAxe.pid) return;
+  const p = versPlan(e), o = tireAxe.de, n = copie(o), bord = v => Math.max(2, Math.min(98, v)); let dx = p.x - tireAxe.p.x, dy = p.y - tireAxe.p.y;
+  if (tireAxe.quoi === 'point') { n.x = borne(o.x + dx); n.y = borne(o.y + dy); }
+  else if (tireAxe.quoi === 'tout') {
+    dx = Math.max(2 - Math.min(o.a.x, o.b.x), Math.min(98 - Math.max(o.a.x, o.b.x), dx)); dy = Math.max(2 - Math.min(o.a.y, o.b.y), Math.min(98 - Math.max(o.a.y, o.b.y), dy));
+    for (const k of ['a', 'b']) { n[k].x += dx; n[k].y += dy; }
+  } else { const q = n[tireAxe.quoi]; q.x = bord(q.x + dx); q.y = bord(q.y + dy); if (Math.hypot(n.a.x - n.b.x, n.a.y - n.b.y) < 6) return; }
+  metAxe(n);
+});
 for (const ev of ['pointerup', 'pointercancel']) plan.addEventListener(ev, e => { if (tireAxe && e.pointerId === tireAxe.pid) tireAxe = null; });
-$('#bAxe').onclick = () => { if (!tenu) metAxe(axe ? null : { x: 50, y: 50 }); };
+/* comment « b » répond au danseur tenu « a » : M transforme son déplacement, sens celui de son nez,
+   e est ce que le nez de b doit corriger pour être vraiment à l'image de l'autre */
+function relation(ida, idb) {
+  const A = pose.get(ida), B = pose.get(idb), pareil = { M: [1, 0, 0, 1], sens: 1, e: 0 }; if (!axe) return pareil;
+  if (axe.type === 'rotation') {
+    const v = q => [q.x - axe.x, q.y - axe.y], a = v(A), b = v(B), la = Math.hypot(...a), lb = Math.hypot(...b); if (la < .5 || lb < .5) return pareil;
+    const an = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]), k = Math.max(.5, Math.min(2, lb / la)), c = Math.cos(an) * k, n = Math.sin(an) * k;
+    return { M: [c, -n, n, c], sens: 1, e: ecart(A.rot + an * 180 / Math.PI, B.rot) };
+  }
+  let enFace, image, nez, M, sens;
+  if (axe.type === 'centrale') {
+    enFace = q => { const ax = A.x - axe.x, ay = A.y - axe.y, x = q.x - axe.x, y = q.y - axe.y, d = ax * x + ay * y; return Math.abs(d) > .5 ? d < 0 : ax * y - ay * x < 0; };
+    image = q => ({ x: 2 * axe.x - q.x, y: 2 * axe.y - q.y }); nez = h => h + 180; M = [-1, 0, 0, -1]; sens = 1;
+  } else {
+    const l = Math.hypot(axe.b.x - axe.a.x, axe.b.y - axe.a.y), nx = (axe.b.y - axe.a.y) / l, ny = (axe.a.x - axe.b.x) / l, cote = q => (q.x - axe.a.x) * nx + (q.y - axe.a.y) * ny;
+    enFace = q => cote(q) * cote(A) < 0; image = q => ({ x: q.x - 2 * cote(q) * nx, y: q.y - 2 * cote(q) * ny });
+    const dir = Math.atan2(axe.b.x - axe.a.x, axe.a.y - axe.b.y) * 180 / Math.PI; nez = h => 2 * dir - h; M = [1 - 2 * nx * nx, -2 * nx * ny, -2 * nx * ny, 1 - 2 * ny * ny]; sens = -1;
+  }
+  if (!enFace(B)) return pareil;
+  const im = image(B); let vis = A, m = Math.hypot(im.x - A.x, im.y - A.y);                       // son vis-à-vis parmi les sélectionnés
+  for (const id of choisis) { const q = pose.get(id); if (q && id !== idb && !enFace(q)) { const d = Math.hypot(im.x - q.x, im.y - q.y); if (d < m - .01) { m = d; vis = q; } } }
+  return { M, sens, e: ecart(nez(vis.rot), B.rot) };
+}
+document.querySelectorAll('.axes').forEach(b => b.onclick = () => {
+  if (tenu) return; const type = b.dataset.axe;
+  if (axe && axe.type === type) { metAxe(null); dire(''); return; }
+  const pt = axe && axe.type !== 'axiale' ? axe : { x: 50, y: 50 };                                // on garde le point là où il est
+  metAxe(type === 'axiale' ? { type, a: { x: 50, y: 94 }, b: { x: 50, y: 6 } } : { type, x: pt.x, y: pt.y });
+  dire(T(type === 'axiale' ? 'aideLigne' : 'aidePoint'));
+});
 $('#vider').onclick = () => { if (tenu) return; modeCadre(false); choisis.clear(); metAxe(null); montreChoisis(); dire(''); };
 $('#cadrer').onclick = () => { if (tenu) return; modeCadre(!cadrage); dire(cadrage ? T('trace') : ''); };
 plan.addEventListener('pointerdown', e => {
@@ -754,8 +813,9 @@ plan.addEventListener('pointermove', e => {
 });
 plan.addEventListener('pointerup', e => {
   if (!cadre || e.pointerId !== cadre.pid) return;
-  const c = coins(e); choisis.clear(); metAxe(null);
+  const c = coins(e); choisis.clear();
   for (const [id, q] of pose) if (els.get(id).pion && q.x >= c.x && q.x <= c.x + c.l && q.y >= c.y && q.y <= c.y + c.h) choisis.add(id);
+  if (choisis.size < 2) metAxe(null);                      // sinon l'axe reste où on l'a mis
   modeCadre(false); montreChoisis();
   dire(choisis.size ? T('choisis') + inst.filter(i => choisis.has(i.id)).map(i => i.label).join(', ') : T('aucun'));
 });
