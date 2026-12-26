@@ -45,19 +45,22 @@
       'The speaker mutes the music. “From the start” goes back to the first bar. The small menu sets the speed: slow down to see better.'],
 
     ['#', 'Préparer la danse', 'Preparar el baile', 'Prepare the dance'],
-    ['#sExample', 'Pour une nouvelle danse, ouvre « Exemples » et choisis un point de départ, par exemple « Ronde simple », ou « Nouvelle figure vide ».',
-      'Para un baile nuevo, abre « Ejemplos » y elige un punto de partida, por ejemplo la ronda simple o una figura vacía.',
-      'For a new dance, open “Examples” and choose a starting point, such as the simple round or an empty figure.'],
+    ['#sqNew', 'Pour commencer, appuie sur « Nouvelle danse ». Elle s’ajoute à tes danses, sans rien remplacer : huit couples en cercle, le nez vers le centre.',
+      'Para empezar, aprieta « Baile nuevo ». Se agrega a tus bailes, sin reemplazar nada: ocho parejas en círculo, con la nariz hacia el centro.',
+      'To begin, press “New dance”. It is added to your dances and replaces nothing: eight couples in a circle, noses to the centre.'],
+    ['#sExample', '« Exemples » propose d’autres départs, comme un quadrille ou une figure vide. L’exemple choisi s’ajoute aussi à tes danses.',
+      '« Ejemplos » ofrece otros comienzos, como una cuadrilla o una figura vacía. El ejemplo elegido también se agrega a tus bailes.',
+      '“Examples” offers other starting points, such as a quadrille or an empty figure. The one you choose is also added to your dances.'],
     ['[data-g=name]', 'Écris ici le nom de la danse.', 'Escribe aquí el nombre del baile.', 'Type the name of the dance here.'],
-    ['[data-g=bpm] [data-g=meter]', 'Règle le tempo, en battements par minute, puis la mesure : deux quatre, trois quatre, et ainsi de suite. Fais-le avant de construire la danse, parce que tout se cale dessus.',
-      'Ajusta el tempo, en pulsos por minuto, y después el compás: dos por cuatro, tres por cuatro, etcétera. Hazlo antes de construir el baile, porque todo depende de eso.',
-      'Set the tempo, in beats per minute, then the time signature: two four, three four, and so on. Do it before building the dance, because everything depends on it.'],
-    ['#mkTap', 'Tu ne connais pas le tempo ? Lance la musique et tape sur « Tempo » à chaque temps, au moins quatre fois. La page le calcule.',
-      '¿No conoces el tempo? Pon la música y toca « Tempo » en cada pulso, al menos cuatro veces. La página lo calcula.',
-      'Don’t know the tempo? Play the music and tap “Tempo” on every beat, at least four times. The page works it out.'],
-    ['#muDrop', 'Glisse ton MP3 ici, ou clique pour le choisir. Si la musique est plus longue que la danse, la danse s’allonge toute seule jusqu’à la fin de la musique.',
-      'Arrastra tu MP3 aquí, o haz clic para elegirlo. Si la música es más larga que el baile, el baile se alarga solo hasta el final de la música.',
-      'Drag your MP3 here, or click to choose it. If the music is longer than the dance, the dance is extended to the end of the music.'],
+    ['#muDrop', 'Glisse ton MP3 ici, ou clique pour le choisir. La page écoute la musique, remplit le tempo et la mesure, et donne à la danse la longueur de la musique.',
+      'Arrastra tu MP3 aquí, o haz clic para elegirlo. La página escucha la música, completa el tempo y el compás, y le da al baile la duración de la música.',
+      'Drag your MP3 here, or click to choose it. The page listens to the music, fills in the tempo and the time signature, and makes the dance as long as the music.'],
+    ['[data-g=bpm] [data-g=meter]', 'Voici le tempo, en battements par minute, et la mesure. L’ordinateur peut se tromper, surtout entre deux temps et trois temps. Corrige-les ici avant de guider les danseurs.',
+      'Aquí están el tempo, en pulsos por minuto, y el compás. La computadora puede equivocarse, sobre todo entre dos y tres tiempos. Corrígelos aquí antes de guiar a los bailarines.',
+      'Here are the tempo, in beats per minute, and the time signature. The computer can be wrong, especially between two and three beats. Correct them here before leading the dancers.'],
+    ['#mkTap', 'Le tempo n’est pas le bon ? Lance la musique et tape sur « Tempo » à chaque temps, au moins quatre fois. La page le calcule.',
+      '¿El tempo no es correcto? Pon la música y toca « Tempo » en cada pulso, al menos cuatro veces. La página lo calcula.',
+      'Is the tempo wrong? Play the music and tap “Tempo” on every beat, at least four times. The page works it out.'],
     ['[data-g=loop] #loopStatus', '« Boucle » est la longueur de la danse, en mesures. La ligne en dessous dit si les danseurs reviennent à leur point de départ.',
       '« Bucle » es la duración del baile, en compases. La línea de abajo dice si los bailarines vuelven a su punto de partida.',
       '“Loop” is the length of the dance, in bars. The line below says whether the dancers return to their starting point.'],
@@ -143,16 +146,19 @@
       'En esta lista, corrige un nombre, cambia sus segundos o borra la marca.', 'In this list, correct a name, change its seconds, or delete the marker.'],
 
     ['#', 'Garder son travail', 'Guardar el trabajo', 'Keep your work'],
-    ['#sqList #sqSuite #sqDup #sqDel', 'Une danse peut avoir plusieurs séquences. « Suite » en crée une qui repart de la dernière position. « Dupliquer » en fait une copie, pour essayer sans risque. La croix la supprime.',
-      'Un baile puede tener varias secuencias. « Continuación » crea una que parte de la última posición. « Duplicar » hace una copia, para probar sin riesgo. La cruz la elimina.',
-      'A dance can have several sequences. “Next” creates one that starts from the last position. “Duplicate” makes a copy, so you can try things safely. The cross deletes it.'],
-    ['#sqAll', '« Tout lire » joue toutes les séquences dans l’ordre.', '« Reproducir todo » toca todas las secuencias en orden.', '“Play all” plays every sequence in order.'],
+    ['#sqList #sqDup #sqDel', 'La liste de tes danses. Touche une danse pour l’ouvrir. « Dupliquer » en fait une copie, pour essayer sans risque. La croix la supprime.',
+      'La lista de tus bailes. Toca un baile para abrirlo. « Duplicar » hace una copia, para probar sin riesgo. La cruz lo elimina.',
+      'The list of your dances. Touch a dance to open it. “Duplicate” makes a copy, so you can try things safely. The cross deletes it.'],
+    ['#sqSuite #sqRepM #sqRepP', 'Une danse peut aussi être faite de séquences. « Séquence suivante » en crée une qui repart de la dernière position. Moins et plus disent combien de fois la séquence se répète.',
+      'Un baile también puede estar hecho de secuencias. « Secuencia siguiente » crea una que parte de la última posición. Menos y más dicen cuántas veces se repite la secuencia.',
+      'A dance can also be made of sequences. “Next sequence” creates one that starts from the last position. Minus and plus set how many times the sequence repeats.'],
+    ['#sqAll', '« Tout lire » joue toute la liste dans l’ordre, avec les répétitions.', '« Reproducir todo » toca toda la lista en orden, con las repeticiones.', '“Play all” plays the whole list in order, with the repeats.'],
     ['#sqArmoire', '« Garder mon travail » envoie la danse dans l’armoire commune, avec le code d’équipe. Utilise-le souvent.',
       '« Guardar mi trabajo » envía el baile al armario común, con el código de equipo. Úsalo a menudo.',
       '“Keep my work” sends the dance to the shared cabinet, with the team code. Use it often.'],
-    ['#sqSave #sqOpen', '« Enregistrer le projet » met tout dans un seul fichier, musique comprise. C’est ce fichier que tu peux envoyer à Claude. « Ouvrir un projet » le recharge.',
-      '« Guardar el proyecto » pone todo en un solo archivo, música incluida. Ese es el archivo que puedes enviar a Claude. « Abrir un proyecto » lo vuelve a cargar.',
-      '“Save the project” puts everything in one file, music included. This is the file you can send to Claude. “Open a project” loads it again.'],
+    ['#sqSave #sqOpen', '« Enregistrer le projet » met tout dans un seul fichier, musique comprise. C’est ce fichier que tu peux envoyer à Claude. « Ouvrir un projet » ajoute ses danses à ta liste.',
+      '« Guardar el proyecto » pone todo en un solo archivo, música incluida. Ese es el archivo que puedes enviar a Claude. « Abrir un proyecto » agrega sus bailes a tu lista.',
+      '“Save the project” puts everything in one file, music included. This is the file you can send to Claude. “Open a project” adds its dances to your list.'],
     ['#bExport #bImport', '« Exporter » et « Importer » font la même chose pour la danse seule, sans la musique.',
       '« Exportar » e « Importar » hacen lo mismo solo con el baile, sin la música.', '“Export” and “Import” do the same for the dance alone, without the music.'],
 
@@ -166,9 +172,9 @@
     ['#bTout #bVisite', 'J’ai caché les réglages rarement utiles. « Tout afficher » les remet. Et ce bouton relance cette visite.',
       'Oculté los ajustes poco usados. « Mostrar todo » los trae de vuelta. Y este botón repite la visita.',
       'I have hidden the settings you rarely need. “Show everything” brings them back. And this button replays the tour.'],
-    ['', 'En résumé : choisis le tempo, glisse ton MP3, place le groupe, guide un danseur, copie son trajet, nomme les figures, puis garde ton travail. C’est à toi !',
-      'En resumen: elige el tempo, arrastra tu MP3, ubica al grupo, guía a un bailarín, copia su recorrido, nombra las figuras y guarda tu trabajo. ¡Te toca!',
-      'To sum up: set the tempo, drag in your MP3, place the group, lead one dancer, copy the path, name the figures, then keep your work. Over to you!']
+    ['', 'En résumé : nouvelle danse, glisse ton MP3, vérifie le tempo, guide un danseur, copie son trajet, nomme les figures, puis garde ton travail. C’est à toi !',
+      'En resumen: baile nuevo, arrastra tu MP3, revisa el tempo, guía a un bailarín, copia su recorrido, nombra las figuras y guarda tu trabajo. ¡Te toca!',
+      'To sum up: new dance, drag in your MP3, check the tempo, lead one dancer, copy the path, name the figures, then keep your work. Over to you!']
   ];
   const steps = [], chapters = [];
   for (const [sel, ...tx] of S) sel === '#' ? chapters.push({ at: steps.length, tx }) : steps.push({ sel, tx, ch: chapters.length - 1 });
@@ -202,7 +208,7 @@ body.simple :is(label:has(#tOrbits),label:has(#tPoints),label:has(#tRecognize),#
   function labels() { bV.textContent = '🔊 ' + u('btn'); bT.textContent = simple ? '＋ ' + u('all') : '－ ' + u('less'); }
   function setSimple(v) { simple = v; store('cheondanse.simple', v ? '1' : '0'); document.body.classList.toggle('simple', v); labels(); Rendu.dirty = true; }
   bT.onclick = () => setSimple(!simple);
-  for (const id of ['sqRepM', 'sqLong', 'sqMinus', 'sqMusic']) { const b = $v(id); if (b && b.parentElement) b.parentElement.classList.add('sq-cache'); }
+  for (const id of ['sqLong', 'sqMinus', 'sqMusic']) { const b = $v(id); if (b && b.parentElement) b.parentElement.classList.add('sq-cache'); }
 
   /* ---------- la voix ---------- */
   const synth = window.speechSynthesis, CODE = { fr: 'fr', es: 'es', en: 'en' };

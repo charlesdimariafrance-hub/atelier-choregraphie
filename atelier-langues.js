@@ -56,7 +56,7 @@ window.ATELIER_EN = {
   ap_go: 'Apply', ap_done: 'Applied to {n} dancer(s)', ap_hint: 'Tick the dancers: each one does the same path from their own place.',
   f_groupe: 'towards each other', nz_groupe: 'face each other', add_h: 'Gentleman', add_d: 'Lady',
   advanced: 'Advanced (orbits, detailed settings)', ex_libre: 'Free figure (4 couples, keyframes)',
-  sq_title: 'Sequences', sq_suite: 'Next', sq_dup: 'Duplicate', sq_del: 'Delete', sq_up: 'Move up', sq_down: 'Move down', sq_rep: 'Repeat',
+  sq_title: 'My dances', sq_suite: 'Next sequence', sq_dup: 'Duplicate', sq_del: 'Delete', sq_up: 'Move up', sq_down: 'Move down', sq_rep: 'Repeat',
   sq_long: 'Lengthen ×2', sq_half: 'Length ÷2', sq_mes: 'meas', sq_music: 'Music', sq_nomusic: 'Remove the music', sq_all: 'Play all',
   sq_save: 'Save the project', sq_open: 'Open a project', sq_copy: '(copy)', sq_next: '(next)',
   sq_confirm_del: 'Delete the sequence “{name}”?', sq_confirm_open: 'Replace the current project with this file?',

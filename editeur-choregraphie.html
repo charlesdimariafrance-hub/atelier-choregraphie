@@ -253,7 +253,7 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
       </div>
       <div class="grid2">
         <label class="field" style="grid-column:1/-1"><span data-i18n="name">Nom</span><input type="text" data-g="name"></label>
-        <label class="field"><span>BPM</span><input type="number" min="20" max="300" step="1" data-g="bpm"></label>
+        <label class="field"><span>BPM</span><input type="number" min="20" max="300" step="any" data-g="bpm"></label>
         <label class="field"><span data-i18n="meter">Mesure</span>
           <select data-g="meter"><option>2/4</option><option>3/4</option><option>4/4</option><option>6/8</option><option>9/8</option><option>12/8</option></select></label>
         <label class="field" style="grid-column:1/-1"><span data-i18n="loop">Boucle (mesures)</span><input type="number" min="1" max="256" step="1" data-g="loop"></label>
@@ -3675,14 +3675,14 @@ board.guiding,#board.guiding{cursor:crosshair}
   const PKEY = 'cheondanse.projet.v1', clone = o => JSON.parse(JSON.stringify(o));
   const uid = () => Math.random().toString(36).slice(2, 10);
   Object.assign(I18N.fr, {
-    sq_title: 'Séquences', sq_suite: 'Suite', sq_dup: 'Dupliquer', sq_del: 'Supprimer', sq_up: 'Monter', sq_down: 'Descendre',
+    sq_title: 'Mes danses', sq_suite: 'Séquence suivante', sq_dup: 'Dupliquer', sq_del: 'Supprimer', sq_up: 'Monter', sq_down: 'Descendre',
     sq_rep: 'Répéter', sq_long: 'Allonger ×2', sq_half: 'Durée ÷2', sq_mes: 'mes', sq_music: 'Musique', sq_nomusic: 'Retirer la musique',
     sq_all: 'Tout lire', sq_save: 'Enregistrer le projet', sq_open: 'Ouvrir un projet', sq_copy: '(copie)', sq_next: '(suite)',
     sq_confirm_del: 'Supprimer la séquence « {name} » ?', sq_confirm_open: 'Remplacer le projet actuel par ce fichier ?',
     sq_bad: 'Ce fichier n’est pas un projet.', sq_saving: 'Préparation du fichier…', sq_hint: 'Touche une séquence pour la modifier. Les boutons agissent sur la séquence choisie.'
   });
   Object.assign(I18N.es, {
-    sq_title: 'Secuencias', sq_suite: 'Continuación', sq_dup: 'Duplicar', sq_del: 'Borrar', sq_up: 'Subir', sq_down: 'Bajar',
+    sq_title: 'Mis bailes', sq_suite: 'Secuencia siguiente', sq_dup: 'Duplicar', sq_del: 'Borrar', sq_up: 'Subir', sq_down: 'Bajar',
     sq_rep: 'Repetir', sq_long: 'Alargar ×2', sq_half: 'Duración ÷2', sq_mes: 'comp', sq_music: 'Música', sq_nomusic: 'Quitar la música',
     sq_all: 'Leer todo', sq_save: 'Guardar el proyecto', sq_open: 'Abrir un proyecto', sq_copy: '(copia)', sq_next: '(continuación)',
     sq_confirm_del: '¿Borrar la secuencia «{name}»?', sq_confirm_open: '¿Reemplazar el proyecto actual por este archivo?',
@@ -3899,6 +3899,7 @@ board.guiding,#board.guiding{cursor:crosshair}
     const old = cur().audio; cur().audio = { name: file.name, key };
     if (old && !P.list.some(o => o.audio && o.audio.key === old.key)) delAudio(old.key).catch(() => {});
     save(); render(); loadAudio();
+    document.dispatchEvent(new CustomEvent('musique-ajoutee', { detail: file }));
   }
   function noMusic() { const old = cur().audio; if (!old) return; cur().audio = null; if (!P.list.some(o => o.audio && o.audio.key === old.key)) delAudio(old.key).catch(() => {}); save(); render(); loadAudio(); loadVoix(); }
   function playAll() { switchTo(0); PL.on = true; PL.r = 0; PL.last = 0; Horloge.seek(0); Horloge.play(); setPlayLabel(); }
@@ -3926,7 +3927,6 @@ board.guiding,#board.guiding{cursor:crosshair}
   async function loadData(d, ask, readerTracks) {
     if (d && Array.isArray(d.nodes)) { insertAfter({ id: uid(), name: d.name || 'Figure', rep: 1, audio: null, fig: Modele.normFigure(d) }); return true; }
     if (!d || d.format !== 'cheondanse-projet-1' || !Array.isArray(d.list) || !d.list.length) { alert(T('sq_bad')); return false; }
-    if (ask && !confirm(T('sq_confirm_open'))) return false;
     const list = [];
     for (const s of d.list) {
       const o = { id: uid(), name: String(s.name || 'Figure'), rep: Math.max(1, s.rep | 0), audio: null, fig: Modele.normFigure(s.fig || {}) };
@@ -3937,6 +3937,7 @@ board.guiding,#board.guiding{cursor:crosshair}
       else if (s.voix && s.voix.data) { const key = uid(); const b = await (await fetch(s.voix.data)).blob(); await putAudio(key, b); o.voix = { name: s.voix.name || 'voix.webm', key, t0: s.voix.t0 || 0 }; }
       list.push(o);
     }
+    if (ask) { const at = P.list.length; P.list.push(...list); switchTo(at); return true; }   // « Ouvrir » ajoute aux danses déjà là
     P.list = list; P.cur = -1; switchTo(Math.max(0, Math.min(list.length - 1, d.cur | 0)));
     return true;
   }
@@ -3961,7 +3962,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   const card = document.createElement('div'); card.className = 'card'; card.id = 'seqCard';
   const B = (id, html, key, es) => `<button type="button" class="btn small" id="${id}" title="Español: ${es}">${html} <span class="kbd">${key}</span></button>`;
   card.innerHTML =
-    `<h2 data-i18n="sq_title">Séquences</h2><ol id="sqList"></ol>
+    `<h2 data-i18n="sq_title">Mes danses</h2><ol id="sqList"></ol>
      <div class="row">${B('sqSuite', '＋ <span data-i18n="sq_suite">Suite</span>', '⇧F', 'nueva secuencia que continúa desde la posición final')}
        ${B('sqDup', '⧉ <span data-i18n="sq_dup">Dupliquer</span>', '⇧V', 'duplicar')}
        ${B('sqUp', '↑', '⇧↑', 'subir')}${B('sqDown', '↓', '⇧↓', 'bajar')}
@@ -5656,7 +5657,7 @@ body.pilote #prompteur{font-size:13px;height:22px;margin:0}`;
 })();
 </script>
 <script>/* visite parlée et page allégée : pas dans le lecteur (Player, armoire, version sans internet) */
-window.addEventListener('load', () => { if (window.__lecteur) return; const v = document.createElement('script'); v.src = 'visite-vocale.js?v=1'; document.body.appendChild(v); });
+window.addEventListener('load', () => { if (window.__lecteur) return; for (const f of ['mes-danses.js?v=1', 'visite-vocale.js?v=2']) { const v = document.createElement('script'); v.src = f; v.async = false; document.body.appendChild(v); } });
 </script>
 </body>
 </html>
