@@ -1731,6 +1731,7 @@ $('#fImport').onchange = e => {
     try {
       const d = JSON.parse(r.result);
       if (d.formatVersion === 6 || Array.isArray(d.figures)) { alert(T('import_v6')); return; }
+      if (window.Choreo && Choreo.Seq && (Array.isArray(d.nodes) || d.format === 'cheondanse-projet-1')) { Choreo.Seq.loadData(d, true); return; }   // danse seule ou projet complet : s'ajoute à « Mes danses »
       if (!Array.isArray(d.nodes)) throw new Error('nodes');
       selId = null; setFigure(d); Hist.commit();
     } catch (err) { alert(T('import_err')); }
