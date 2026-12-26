@@ -37,7 +37,10 @@ button:disabled{opacity:.4;cursor:default}
 #danses{display:flex;flex-direction:column;gap:5px}
 #danses button{font-weight:400;font-size:14px;width:100%;min-height:42px;padding:8px 12px}
 #danses button[aria-pressed=true]{font-weight:600;border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
-#cadrer[aria-pressed=true],.axes[aria-pressed=true]{border-color:#0B62D6;box-shadow:inset 4px 0 0 #0B62D6;color:#0B62D6}
+#sens{display:flex;gap:5px;padding-left:12px}
+#sens button{flex:1;font-size:13px;min-height:36px;padding:5px 6px;text-align:center}
+@media (max-height:680px){.cote button{min-height:40px;padding-top:7px;padding-bottom:7px}#sens button{min-height:32px;padding:4px}.cote{gap:6px}}
+#sens button[aria-pressed=true],#cadrer[aria-pressed=true],.axes[aria-pressed=true]{border-color:#0B62D6;box-shadow:inset 4px 0 0 #0B62D6;color:#0B62D6}
 .cadrage,.cadrage .pion{cursor:crosshair}
 #cadre{fill:#0B62D6;fill-opacity:.1;stroke:#0B62D6;stroke-width:.35;stroke-dasharray:1.2 .8;pointer-events:none}
 #axe,#ligne,#centres{cursor:move;stroke:#0B62D6;stroke-width:.4;fill:#fff}
@@ -81,6 +84,7 @@ button:disabled{opacity:.4;cursor:default}
   <button type="button" class="axes" data-axe="miroir" data-t="miroir" aria-pressed="false" disabled></button>
   <button type="button" class="axes" data-axe="axiale" data-t="axiale" aria-pressed="false" disabled></button>
   <button type="button" class="axes" data-axe="conversion" data-t="conversion" aria-pressed="false" disabled></button>
+  <div id="sens" role="group" hidden><button type="button" data-sens="1" data-t="memeSens" aria-pressed="true"></button><button type="button" data-sens="-1" data-t="enMiroir" aria-pressed="false"></button></div>
   <button type="button" id="annuler" data-t="annuler" disabled></button>
   <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
   <p id="mot" role="status"></p>
@@ -99,7 +103,8 @@ const TXT = {
   vider: ['Désélectionner', 'Deseleccionar', 'Deselect'],
   rotation: ['Rotation', 'Rotación', 'Rotation'], miroir: ['Miroir autour du point', 'Espejo alrededor del punto', 'Mirror around the point'], axiale: ['Symétrie axiale', 'Simetría axial', 'Line symmetry'],
   conversion: ['Conversion', 'Conversión', 'Conversion (couple turn)'],
-  aideConv: ['Tire un danseur : le couple tourne d’un bloc autour du point. Clique encore sur le bouton pour l’enlever.', 'Arrastra a un bailarín: la pareja gira en bloque alrededor del punto. Haz clic otra vez en el botón para quitarlo.', 'Drag a dancer: the couple turns as one around the point. Click the button again to remove it.'],
+  memeSens: ['Même sens', 'Mismo sentido', 'Same way'], enMiroir: ['En miroir', 'En espejo', 'Mirrored'],
+  aideConv: ['Corps : le couple tourne d’un bloc. Nez : ils tournent aussi sur eux-mêmes.', 'Cuerpo: la pareja gira en bloque. Nariz: también giran sobre sí mismos.', 'Body: the couple turns as one. Nose: they also spin on themselves.'],
   aidePoint: ['Tire le point où tu veux. Clique encore sur le bouton pour l’enlever.', 'Arrastra el punto adonde quieras. Haz clic otra vez en el botón para quitarlo.', 'Drag the point anywhere. Click the button again to remove it.'],
   aideLigne: ['Tire la ligne, ou un de ses deux bouts. Clique encore sur le bouton pour l’enlever.', 'Arrastra la línea o uno de sus extremos. Haz clic otra vez en el botón para quitarla.', 'Drag the line or either end. Click the button again to remove it.'],
   annuler: ['Annuler', 'Deshacer', 'Undo'], enregistrer: ['Enregistrer', 'Guardar', 'Save'], public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'],
@@ -667,7 +672,7 @@ plan.addEventListener('pointerdown', e => {
   const n = fig.nodes.find(m => m.id === c.id); if (!n) return;
   const q = pose.get(c.id), a = q.rot * Math.PI / 180, d = c.prise === 'nez' ? NEZ : c.prise === 'dos' ? -DOS : 0;
   const prise = { x: q.x + Math.sin(a) * d, y: q.y - Math.cos(a) * d };
-  tenu = { n, prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, p: 0, S: [{ t: t0, x: q.x, y: q.y, h: q.rot, p: 0 }] };
+  tenu = { n, prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, p: 0, S: [{ t: t0, x: q.x, y: q.y, h: q.rot, p: 0, phi: 0 }] };
   /* les autres sélectionnés font le même mouvement, chacun depuis sa place (le groupe ne pivote pas en bloc) */
   tenu.suite = choisis.has(c.id) ? fig.nodes.filter(m => m.id !== c.id && choisis.has(m.id) && pose.has(m.id)).map(m => ({ n: m, d: Object.assign({}, pose.get(m.id)), r: relation(c.id, m.id) })) : [];
   if (axe && axe.type === 'conversion' && choisis.has(c.id)) { const z = centreDe(c.id), vx = prise.x - z.x, vy = prise.y - z.y; tenu.conv = { x: z.x, y: z.y, phi: 0, g: Math.hypot(vx, vy) > 1 ? Math.atan2(vy, vx) * 180 / Math.PI : null }; }
@@ -682,9 +687,15 @@ function suitMain() {
   const k = tenu, m = k.main, x0 = k.x, y0 = k.y, h0 = k.h;
   if (!k.bouge) return;
   if (k.conv) {                                           // conversion : la main fait tourner tout le couple autour du point, sans changer les distances
-    const c = k.conv, vx = m.x - c.x, vy = m.y - c.y;
-    if (Math.hypot(vx, vy) > 1) { const g = Math.atan2(vy, vx) * 180 / Math.PI; if (c.g !== null) c.phi += ecart(c.g, g); c.g = g; }
-    const q = tourneAutour(k.S[0], c, c.phi); k.x = borne(q.x); k.y = borne(q.y); k.h = tour(k.S[0].h + c.phi);
+    const c = k.conv, deg = (p, q) => Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI, pose2 = () => { const q = tourneAutour(k.S[0], c, c.phi); k.x = borne(q.x); k.y = borne(q.y); };
+    if (k.prise === 'corps') {
+      if (Math.hypot(m.x - c.x, m.y - c.y) > 1) { const g = deg(c, m); if (c.g !== null) c.phi += ecart(c.g, g); c.g = g; }
+      pose2(); k.h = tour(k.S[0].h + c.phi);
+    } else {                                              // par le nez ou le dos : il tourne sur lui-même ; si on tire plus loin, le couple avance sur son cercle
+      const L = k.prise === 'nez' ? NEZ : DOS, l = Math.hypot(m.x - k.x, m.y - k.y);
+      if (l > L && Math.hypot(k.x - c.x, k.y - c.y) > .5) { const v = { x: m.x - (m.x - k.x) / l * L, y: m.y - (m.y - k.y) / l * L }; if (Math.hypot(v.x - c.x, v.y - c.y) > 1) { c.phi += ecart(deg(c, k), deg(c, v)); pose2(); } }
+      if (Math.hypot(m.x - k.x, m.y - k.y) > .8) k.h = tour(deg(k, m) + (k.prise === 'dos' ? 270 : 90));
+    }
   } else if (k.prise === 'corps') { k.x = borne(m.x); k.y = borne(m.y); }
   else {                                                  // la prise tourne autour du corps ; si on tire plus loin, le corps suit
     const L = k.prise === 'nez' ? NEZ : DOS, vx = m.x - k.x, vy = m.y - k.y, l = Math.hypot(vx, vy);
@@ -693,18 +704,21 @@ function suitMain() {
   }
   k.p = Math.min(1, k.p + Math.hypot(k.x - x0, k.y - y0) / 8 + Math.abs(ecart(h0, k.h)) / 60);   // le regard des autres se met en place peu à peu
   pose1(k.n.id, k.x, k.y, k.h);
-  for (const o of k.suite) { const q = suit(k, o, k); pose1(o.n.id, q.x, q.y, q.h); }
+  for (const o of k.suite) { const q = suit(k, o, { t: 0, x: k.x, y: k.y, h: k.h, p: k.p, phi: k.conv ? k.conv.phi : 0 }); pose1(o.n.id, q.x, q.y, q.h); }
 }
 function tourneAutour(p, c, deg) { const a = deg * Math.PI / 180, x = p.x - c.x, y = p.y - c.y; return { x: c.x + x * Math.cos(a) - y * Math.sin(a), y: c.y + x * Math.sin(a) + y * Math.cos(a) }; }
 function suit(k, o, s) {
-  if (o.r.centre) { const q = tourneAutour(o.d, o.r.centre, s.h - k.S[0].h); return { t: s.t, x: borne(q.x), y: borne(q.y), h: tour(o.d.rot + s.h - k.S[0].h) }; }
+  if (o.r.centre) {                                      // phi : ce que le couple a tourné autour du point ; le reste, chacun l'a tourné sur lui-même
+    const phi = s.phi, q = tourneAutour(o.d, o.r.centre, phi), seul = s.h - k.S[0].h - phi;
+    return { t: s.t, x: borne(q.x), y: borne(q.y), h: tour(o.d.rot + phi + o.r.sens * seul) };
+  }
   const a = k.S[0], vx = s.x - a.x, vy = s.y - a.y, r = o.r, M = r.M;
   return { t: s.t, x: borne(o.d.x + M[0] * vx + M[1] * vy), y: borne(o.d.y + M[2] * vx + M[3] * vy), h: tour(o.d.rot + r.sens * (s.h - a.h) - r.e * s.p) };
 }
 function avance(t) {
   const k = tenu; t = Math.max(t, k.dernier); k.dernier = t;
-  const s = k.S[k.S.length - 1], now = { t, x: k.x, y: k.y, h: k.h, p: k.p };
-  if (t - s.t >= 1e-4) k.S.push(now); else if (k.S.length > 1) Object.assign(s, { x: k.x, y: k.y, h: k.h, p: k.p });
+  const s = k.S[k.S.length - 1], now = { t, x: k.x, y: k.y, h: k.h, p: k.p, phi: k.conv ? k.conv.phi : 0 };
+  if (t - s.t >= 1e-4) k.S.push(now); else if (k.S.length > 1) Object.assign(s, { x: k.x, y: k.y, h: k.h, p: k.p, phi: now.phi });
   $('#fil').setAttribute('points', k.S.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(' '));
 }
 function ecrisTrajet(n, S, t0, t1) {
@@ -749,10 +763,13 @@ function montreChoisis() { for (const [id, e] of els) e.g.classList.toggle('choi
    axiale (ligne)   : ceux de l'autre côté de la ligne font le geste en miroir.
    Avec la ligne, ceux qui sont du même côté que le danseur tenu bougent en parallèle avec lui.
    conversion       : le couple reste lié (main dans la main) et tourne d'un bloc autour du point placé entre les deux ; chaque couple a le sien.
+                      Par le nez ou le dos, chacun tourne en plus sur lui-même ; l'autre fait pareil, dans le même sens ou en miroir (sensNez).
    Déplacer le point ou la ligne ne change aucun trajet déjà fait, seulement les gestes suivants. */
+let sensNez = 1;
 let axe = null;                                            // { type, x, y } ou { type: 'axiale', a: {x, y}, b: {x, y} }
 function metAxe(a) {
   axe = a; const li = !!a && a.type === 'axiale', cv = !!a && a.type === 'conversion', g = $('#axe'), L = $('#ligne'), Z = $('#centres'), nb = cv ? a.centres.length : 0;
+  $('#sens').hidden = !cv;
   while (Z.children.length > nb) Z.lastChild.remove();
   while (Z.children.length < nb) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'g'); c.innerHTML = g.innerHTML; Z.appendChild(c); }
   if (cv) a.centres.forEach((c, i) => Z.children[i].setAttribute('transform', `translate(${c.x.toFixed(3)} ${c.y.toFixed(3)})`));
@@ -804,7 +821,7 @@ for (const ev of ['pointerup', 'pointercancel']) plan.addEventListener(ev, e => 
    e est ce que le nez de b doit corriger pour être vraiment à l'image de l'autre */
 function relation(ida, idb) {
   const A = pose.get(ida), B = pose.get(idb), pareil = { M: [1, 0, 0, 1], sens: 1, e: 0 }; if (!axe) return pareil;
-  if (axe.type === 'conversion') return { centre: copie(centreDe(idb)) };
+  if (axe.type === 'conversion') return { centre: copie(centreDe(idb)), sens: centreDe(ida).ids.includes(idb) ? sensNez : sensNez === 1 || els.get(ida).kind === els.get(idb).kind ? 1 : -1 };
   if (axe.type !== 'axiale') {
     const v = q => [q.x - axe.x, q.y - axe.y], a = v(A), b = v(B), la = Math.hypot(...a), lb = Math.hypot(...b); if (la < .5 || lb < .5) return pareil;
     const ta = Math.atan2(a[1], a[0]), tb = Math.atan2(b[1], b[0]), k = Math.max(.5, Math.min(2, lb / la)), genre = id => els.get(id).kind;
@@ -823,6 +840,7 @@ function relation(ida, idb) {
   for (const id of choisis) { const q = pose.get(id); if (q && id !== idb && !enFace(q)) { const d = Math.hypot(im.x - q.x, im.y - q.y); if (d < m - .01) { m = d; vis = q; } } }
   return { M, sens, e: ecart(nez(vis.rot), B.rot) };
 }
+document.querySelectorAll('#sens button').forEach(b => b.onclick = () => { if (tenu) return; sensNez = +b.dataset.sens; document.querySelectorAll('#sens button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
 document.querySelectorAll('.axes').forEach(b => b.onclick = () => {
   if (tenu) return; const type = b.dataset.axe;
   if (axe && axe.type === type) { metAxe(null); dire(''); return; }
