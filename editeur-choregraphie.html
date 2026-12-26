@@ -150,7 +150,6 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
 </style>
 </head>
 <body>
-<script>window.addEventListener('keydown', e => window.VisiteVocale && window.VisiteVocale.touche(e), true);   /* visite parlée : ses touches d'abord */</script>
 
 <header>
   <div class="hrow">
@@ -253,7 +252,7 @@ footer{max-width:1240px;margin:0 auto 30px;padding:0 16px;font-size:11px;color:v
       </div>
       <div class="grid2">
         <label class="field" style="grid-column:1/-1"><span data-i18n="name">Nom</span><input type="text" data-g="name"></label>
-        <label class="field"><span>BPM</span><input type="number" min="20" max="300" step="any" data-g="bpm"></label>
+        <label class="field"><span>BPM</span><input type="number" min="20" max="300" step="1" data-g="bpm"></label>
         <label class="field"><span data-i18n="meter">Mesure</span>
           <select data-g="meter"><option>2/4</option><option>3/4</option><option>4/4</option><option>6/8</option><option>9/8</option><option>12/8</option></select></label>
         <label class="field" style="grid-column:1/-1"><span data-i18n="loop">Boucle (mesures)</span><input type="number" min="1" max="256" step="1" data-g="loop"></label>
@@ -561,9 +560,6 @@ const Modele = (() => {
     fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => { const o = { t: Math.max(0, +m.t), name: String(m.name || '') }; if (Number.isFinite(+m.vs)) o.vs = +m.vs; if (Number.isFinite(+m.ve)) o.ve = +m.ve; if (m.vr) o.vr = +m.vr; return o; }).sort((a, b) => a.t - b.t);
     fig.parts = (Array.isArray(f.parts) ? f.parts : []).filter(p => p && Number.isFinite(+p.t)).map(p => ({ t: Math.max(0, +p.t), k: p.k === 'c' ? 'c' : 'i', n: Math.max(1, +p.n | 0) })).sort((a, b) => a.t - b.t);
     fig.groups = (Array.isArray(f.groups) ? f.groups : []).filter(g => g && Array.isArray(g.ids)).map(g => ({ name: String(g.name || ''), ids: g.ids.map(String).filter(id => seen.has(id)) }));
-    const axes = (Array.isArray(f.axes) ? f.axes : []).filter(a => a && Number.isFinite(+a.x) && Number.isFinite(+a.y)).map((a, i) => ({ id: String(a.id || 'a' + i), k: a.k === 'm' ? 'm' : 'p', x: +a.x, y: +a.y, a: +a.a || 0,
-      ids: (Array.isArray(a.ids) ? a.ids : []).map(String).filter(id => seen.has(id)), look: ['face', 'dos', 'gauche', 'droit'].includes(a.look) ? a.look : 'libre', geste: ['miroir', 'seul'].includes(a.geste) ? a.geste : 'place' }));
-    if (axes.length) fig.axes = axes;                 // axes et murs : voir outils-axe.js
     return fig;
   }
 
@@ -1731,7 +1727,6 @@ $('#fImport').onchange = e => {
     try {
       const d = JSON.parse(r.result);
       if (d.formatVersion === 6 || Array.isArray(d.figures)) { alert(T('import_v6')); return; }
-      if (window.Choreo && Choreo.Seq && (Array.isArray(d.nodes) || d.format === 'cheondanse-projet-1')) { Choreo.Seq.loadData(d, true); return; }   // danse seule ou projet complet : s'ajoute à « Mes danses »
       if (!Array.isArray(d.nodes)) throw new Error('nodes');
       selId = null; setFigure(d); Hist.commit();
     } catch (err) { alert(T('import_err')); }
@@ -3114,7 +3109,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   }
   window.Choreo.suiveurs = followers;
   const turnAbout = (p, off, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), k = Math.sin(a); return { x: cl(p.x + off.x * c - off.y * k), y: cl(p.y + off.x * k + off.y * c) }; };
-  const followSample = (o, s0, h0) => { if (o.axe) return Object.assign({ t: s0.t }, o.axe.image(o.n.id, s0)); const d = s0.h - h0; return Object.assign({ t: s0.t, h: ((o.h0 + d) % 360 + 360) % 360 }, turnAbout(s0, o.off, d)); };
+  const followSample = (o, s0, h0) => { const d = s0.h - h0; return Object.assign({ t: s0.t, h: ((o.h0 + d) % 360 + 360) % 360 }, turnAbout(s0, o.off, d)); };
 
   /* ---------------- 1. GUIDER ---------------- */
   let armed = false, rec = null, lastRec = null;
@@ -3183,11 +3178,10 @@ board.guiding,#board.guiding{cursor:crosshair}
     rec = { n, t0, off: { x: P.x - start.x, y: P.y - start.y }, before, after, saved: clone(n.keys || null), savedLoop: fig.loop,
             nez, pos: { x: P.x, y: P.y }, samples: [{ t: t0, x: P.x, y: P.y, h: rot0 }], lastT: t0, h: rot0, pid: e.pointerId, line: null };
     rec.h0 = rot0;
-    const axe = window.Choreo.Axe && window.Choreo.Axe.suite(n, t0, parCouple);      // lié à un axe : les autres refont le geste par rapport à lui
-    rec.suite = (axe ? [...axe.ids.keys()].map(byId) : followers(n)).map(m => {                        // le partenaire (ou les danseurs choisis) garde sa place à côté
+    rec.suite = followers(n).map(m => {                        // le partenaire (ou les danseurs choisis) garde sa place à côté
       ensureKeys(m);
       const I = Rendu.instById.get(m.id), q = Modele.placeAll(fig, [I], t0).get(m.id), hm = Number.isFinite(q.rot) ? q.rot : (m.rot || 0);
-      const o = { n: m, axe, saved: clone(m.keys || null), off: { x: q.x - P.x, y: q.y - P.y }, h0: hm,
+      const o = { n: m, saved: clone(m.keys || null), off: { x: q.x - P.x, y: q.y - P.y }, h0: hm,
         before: (m.keys || []).filter(k => k.t < t0 - 1e-3).map(k => clone(k)), after: (m.keys || []).filter(k => k.t > t0 + 1e-3).map(k => clone(k)) };
       const M0 = Modele.computeAll(fig, 0).get(m.id);
       if (!o.before.length && t0 > 1e-3) o.before.push({ t: 0, x: r2(M0.x), y: r2(M0.y) });
@@ -3232,7 +3226,6 @@ board.guiding,#board.guiding{cursor:crosshair}
         rec.h = rec.nez === 'tete' ? b : (b + 180) % 360;                       // par le dos : le nez à l'opposé
       }
     }
-    if (window.Choreo.Axe) rec.h = window.Choreo.Axe.regard(rec.n, rec.pos, rec.h);
     const last = rec.samples[rec.samples.length - 1], p = rec.pos, d = Math.hypot(p.x - last.x, p.y - last.y);
     if (t - last.t >= 1 / 64 || d > 0.6 || Math.abs((((rec.h - last.h) % 360) + 540) % 360 - 180) > 8) rec.samples.push({ t, x: p.x, y: p.y, h: rec.h });
     rec.lastT = t;
@@ -3681,14 +3674,14 @@ board.guiding,#board.guiding{cursor:crosshair}
   const PKEY = 'cheondanse.projet.v1', clone = o => JSON.parse(JSON.stringify(o));
   const uid = () => Math.random().toString(36).slice(2, 10);
   Object.assign(I18N.fr, {
-    sq_title: 'Mes danses', sq_suite: 'Séquence suivante', sq_dup: 'Dupliquer', sq_del: 'Supprimer', sq_up: 'Monter', sq_down: 'Descendre',
+    sq_title: 'Séquences', sq_suite: 'Suite', sq_dup: 'Dupliquer', sq_del: 'Supprimer', sq_up: 'Monter', sq_down: 'Descendre',
     sq_rep: 'Répéter', sq_long: 'Allonger ×2', sq_half: 'Durée ÷2', sq_mes: 'mes', sq_music: 'Musique', sq_nomusic: 'Retirer la musique',
     sq_all: 'Tout lire', sq_save: 'Enregistrer le projet', sq_open: 'Ouvrir un projet', sq_copy: '(copie)', sq_next: '(suite)',
     sq_confirm_del: 'Supprimer la séquence « {name} » ?', sq_confirm_open: 'Remplacer le projet actuel par ce fichier ?',
     sq_bad: 'Ce fichier n’est pas un projet.', sq_saving: 'Préparation du fichier…', sq_hint: 'Touche une séquence pour la modifier. Les boutons agissent sur la séquence choisie.'
   });
   Object.assign(I18N.es, {
-    sq_title: 'Mis bailes', sq_suite: 'Secuencia siguiente', sq_dup: 'Duplicar', sq_del: 'Borrar', sq_up: 'Subir', sq_down: 'Bajar',
+    sq_title: 'Secuencias', sq_suite: 'Continuación', sq_dup: 'Duplicar', sq_del: 'Borrar', sq_up: 'Subir', sq_down: 'Bajar',
     sq_rep: 'Repetir', sq_long: 'Alargar ×2', sq_half: 'Duración ÷2', sq_mes: 'comp', sq_music: 'Música', sq_nomusic: 'Quitar la música',
     sq_all: 'Leer todo', sq_save: 'Guardar el proyecto', sq_open: 'Abrir un proyecto', sq_copy: '(copia)', sq_next: '(continuación)',
     sq_confirm_del: '¿Borrar la secuencia «{name}»?', sq_confirm_open: '¿Reemplazar el proyecto actual por este archivo?',
@@ -3905,7 +3898,6 @@ board.guiding,#board.guiding{cursor:crosshair}
     const old = cur().audio; cur().audio = { name: file.name, key };
     if (old && !P.list.some(o => o.audio && o.audio.key === old.key)) delAudio(old.key).catch(() => {});
     save(); render(); loadAudio();
-    document.dispatchEvent(new CustomEvent('musique-ajoutee', { detail: file }));
   }
   function noMusic() { const old = cur().audio; if (!old) return; cur().audio = null; if (!P.list.some(o => o.audio && o.audio.key === old.key)) delAudio(old.key).catch(() => {}); save(); render(); loadAudio(); loadVoix(); }
   function playAll() { switchTo(0); PL.on = true; PL.r = 0; PL.last = 0; Horloge.seek(0); Horloge.play(); setPlayLabel(); }
@@ -3933,6 +3925,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   async function loadData(d, ask, readerTracks) {
     if (d && Array.isArray(d.nodes)) { insertAfter({ id: uid(), name: d.name || 'Figure', rep: 1, audio: null, fig: Modele.normFigure(d) }); return true; }
     if (!d || d.format !== 'cheondanse-projet-1' || !Array.isArray(d.list) || !d.list.length) { alert(T('sq_bad')); return false; }
+    if (ask && !confirm(T('sq_confirm_open'))) return false;
     const list = [];
     for (const s of d.list) {
       const o = { id: uid(), name: String(s.name || 'Figure'), rep: Math.max(1, s.rep | 0), audio: null, fig: Modele.normFigure(s.fig || {}) };
@@ -3943,7 +3936,6 @@ board.guiding,#board.guiding{cursor:crosshair}
       else if (s.voix && s.voix.data) { const key = uid(); const b = await (await fetch(s.voix.data)).blob(); await putAudio(key, b); o.voix = { name: s.voix.name || 'voix.webm', key, t0: s.voix.t0 || 0 }; }
       list.push(o);
     }
-    if (ask) { const at = P.list.length; P.list.push(...list); switchTo(at); return true; }   // « Ouvrir » ajoute aux danses déjà là
     P.list = list; P.cur = -1; switchTo(Math.max(0, Math.min(list.length - 1, d.cur | 0)));
     return true;
   }
@@ -3968,7 +3960,7 @@ board.guiding,#board.guiding{cursor:crosshair}
   const card = document.createElement('div'); card.className = 'card'; card.id = 'seqCard';
   const B = (id, html, key, es) => `<button type="button" class="btn small" id="${id}" title="Español: ${es}">${html} <span class="kbd">${key}</span></button>`;
   card.innerHTML =
-    `<h2 data-i18n="sq_title">Mes danses</h2><ol id="sqList"></ol>
+    `<h2 data-i18n="sq_title">Séquences</h2><ol id="sqList"></ol>
      <div class="row">${B('sqSuite', '＋ <span data-i18n="sq_suite">Suite</span>', '⇧F', 'nueva secuencia que continúa desde la posición final')}
        ${B('sqDup', '⧉ <span data-i18n="sq_dup">Dupliquer</span>', '⇧V', 'duplicar')}
        ${B('sqUp', '↑', '⇧↑', 'subir')}${B('sqDown', '↓', '⇧↓', 'bajar')}
@@ -4986,8 +4978,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
     const t1 = formation && t0 < 1e-6 ? t0 : t0 + (durMeas() || 2);
     const P = Modele.computeAll(fig, t0);
     const stage = { x: 50, y: 50 }, allIds = pions().map(n => n.id);
-    const axe = window.Choreo.Axe && window.Choreo.Axe.pour(list);
-    const autoC = axe && axe.k === 'p' ? { x: axe.x, y: axe.y } : $m('mvCentre').value === 'stage' ? stage : centroid(list, P);
+    const autoC = $m('mvCentre').value === 'stage' ? stage : centroid(list, P);
     const frac = +$m('mvFrac').value, k = +$m('mvScale').value, back = $m('mvBack').checked;
     let moves, groupOf = () => list, what = '', noseV = $m('mvNose').value;
     const lin = (id, x, y) => { const p = P.get(id); if (t1 <= t0) return [[x, y]]; const pts = []; for (let i = 0; i <= 12; i++) { const u = ease(i / 12); pts.push([p.x + (x - p.x) * u, p.y + (y - p.y) * u]); } return pts; };
@@ -5026,8 +5017,7 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
       moves = new Map();
       list.forEach(id => {
         const p = P.get(id); let ux, uy;
-        if (dir === 'centre' && axe) { const q = axe.k === 'p' ? axe : (() => { const u = axe.a * Math.PI / 180, cx = Math.cos(u), cy = Math.sin(u), s = (p.x - axe.x) * cx + (p.y - axe.y) * cy; return { x: axe.x + cx * s, y: axe.y + cy * s }; })(), L = Math.hypot(q.x - p.x, q.y - p.y) || 1; ux = (q.x - p.x) / L; uy = (q.y - p.y) / L; }
-        else if (dir === 'centre') { const L = Math.hypot(C.x - p.x, C.y - p.y) || 1; ux = (C.x - p.x) / L; uy = (C.y - p.y) / L; } else [ux, uy] = vec;
+        if (dir === 'centre') { const L = Math.hypot(C.x - p.x, C.y - p.y) || 1; ux = (C.x - p.x) / L; uy = (C.y - p.y) / L; } else [ux, uy] = vec;
         const pts = []; for (let i = 0; i <= 16; i++) { const u = i / 16, s = back ? Math.sin(Math.PI * u) : ease(u); pts.push([p.x + ux * d * s, p.y + uy * d * s]); }
         moves.set(id, pts);
       });
@@ -5087,7 +5077,6 @@ body.touring #board{height:calc(100vh - 250px);width:auto;max-width:100%;margin:
       if (noseV === 'keep') noseV = kind === 'lignes' ? 'partner' : 'centre';
     }
     writeMoves(moves, t0, t1, noseFn(noseV, groupOf));
-    if (axe) window.Choreo.Axe.regarder(axe, list, t0, t1);
     lastRange = { t0, t1 };
     commit();
     Horloge.seek(Math.min(t1, fig.loop - 1e-4)); Rendu.dirty = true;
@@ -5664,9 +5653,6 @@ body.pilote #prompteur{font-size:13px;height:22px;margin:0}`;
   applyI18n();
   window.Choreo.Armoire = { ranger, garder, getDanse, putDanse, load };
 })();
-</script>
-<script>/* visite parlée et page allégée : pas dans le lecteur (Player, armoire, version sans internet) */
-window.addEventListener('load', () => { if (window.__lecteur) return; for (const f of ['outils-axe.js?v=3', 'mes-danses.js?v=2', 'visite-vocale.js?v=5']) { const v = document.createElement('script'); v.src = f; v.async = false; document.body.appendChild(v); } });
 </script>
 </body>
 </html>
