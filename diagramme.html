@@ -1285,19 +1285,38 @@ async function rangeIci(d, p) {                            // l'armoire de cet a
   await new Promise((ok, ko) => { const t = db.transaction('danses', 'readwrite'); t.objectStore('danses').put({ id, name: d.name, tiroir: 'Mes danses', date: Date.now(), data: p }); t.oncomplete = ok; t.onerror = () => ko(t.error); }); db.close();
   d.armoire = Object.assign({}, d.armoire, { ici: id });
 }
-$('#armoire').onclick = async () => {
-  if (!P || !fig || tenu) return; H.pause(); const d = P.list[P.cur], b = $('#armoire'), dit = m => { $('#motSeq').textContent = m; }; b.disabled = true;
+/* ---- la fenêtre de l'armoire : l'envoi, l'erreur s'il y en a une, le tiroir, le lien pour le Player ---- */
+const TA = (fr, es, en) => ({ fr, es, en }[LANG]);
+function fenArm() {
+  let f = $('#fArm'); if (!f) { f = document.createElement('div'); f.id = 'fArm'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', TA('Armoire', 'Armario', 'Wardrobe')); f.style.cssText = 'position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(24,35,58,.35)'; document.body.append(f); f.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') f.remove(); }); }
+  f.textContent = ''; const b = document.createElement('div'); b.style.cssText = 'background:#fff;border-radius:10px;padding:20px 22px;width:min(400px,92vw);display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:1.4;box-shadow:0 10px 40px rgba(0,0,0,.25)'; f.append(b);
+  const dit = (t, c) => { const p = document.createElement('p'); p.style.cssText = 'margin:0' + (c ? ';color:' + c : ''); p.textContent = t; b.append(p); return p; };
+  const bouton = (t, fait, fort) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.style.cssText = 'font-size:16px;text-align:center' + (fort ? ';background:#18233A;color:#fff' : ''); x.onclick = () => fait(x); b.append(x); return x; };
+  return { b, dit, bouton, ferme: () => f.remove() };
+}
+async function versArmoire(d, faitProjet, ancien, retiens, ici) {
+  const titre = f => { const p = f.dit(TA('Armoire : ', 'Armario: ', 'Wardrobe: ') + d.name); p.style.fontWeight = '600'; p.style.fontSize = '18px'; }, fermer = TA('Fermer', 'Cerrar', 'Close');
+  const encore = () => versArmoire(d, faitProjet, ancien, retiens, ici);
+  const rate = (m, N) => { const f = fenArm(); titre(f); f.dit(TA('Ça n’a pas marché : ', 'No funcionó: ', 'It did not work: ') + m, '#A8262F').id = 'armErreur'; f.bouton(TA('Réessayer', 'Reintentar', 'Try again'), encore, true); if (N) f.bouton(TA('Retaper le code d’équipe', 'Volver a escribir el código', 'Type the team code again'), () => { N.oublier(); encore(); }); if (ici) f.bouton(TA('Garder seulement sur cet appareil', 'Guardar solo en este aparato', 'Keep on this device only'), async () => { await ici(faitProjet()); const g = fenArm(); titre(g); g.dit(TA('Gardée sur cet appareil.', 'Guardada en este aparato.', 'Kept on this device.')); g.bouton(fermer, g.ferme, true); }); f.bouton(fermer, f.ferme); };
+  let N = null;
   try {
-    await joinsMots(); const p = pourArmoire(d), N = await chargeNuage().catch(() => null), c = N && await N.demanderCode();
-    if (!c) { if (!confirm(T('armIci'))) { dit(''); return; } await rangeIci(d, p); dit(T('armLocal') + d.name); }
-    else {
-      dit(T('armEnvoi')); const envoie = id => N.garder(p, d.name, id, (a, n) => dit(T('armEnvoi') + Math.round(a / n * 100) + ' %')); let id;
-      try { id = await envoie(d.armoire && d.armoire.commune || null); } catch (e) { if (!(d.armoire && d.armoire.commune) || !/introuvable|not found|no encontrada/i.test(e.message)) throw e; id = await envoie(null); }   // effacée de l'armoire entre-temps : on la range comme neuve
-      d.armoire = Object.assign({}, d.armoire, { commune: id }); ecrit({ liens: Object.assign({}, await litCle('liens').catch(() => null), { [d.id]: id }) }); dit(T('armOk') + d.name + '. ' + T('armSuite'));
-      const l = document.createElement('button'), url = new URL('danse.html?d=' + id, location.href).href; l.type = 'button'; l.id = 'lien'; l.textContent = T('lien'); l.onclick = async () => { try { await navigator.clipboard.writeText(url); l.textContent = T('lienOk'); } catch (_) { prompt(T('lien'), url); } }; $('#motSeq').append(l);
-    }
-    gardeDanses();
-  } catch (e) { dit(e.message || String(e)); } finally { b.disabled = false; }
+    const f = fenArm(); titre(f); const etat = f.dit(TA('Je prépare la danse…', 'Preparo la danza…', 'Preparing the dance…')); N = await chargeNuage(); const p = faitProjet();
+    if (!N.code()) { etat.textContent = TA('Tape ton code d’équipe.', 'Escribe tu código de equipo.', 'Type your team code.'); if (!await N.demanderCode()) return rate(TA('il manque le bon code d’équipe.', 'falta el código de equipo correcto.', 'the right team code is missing.')); }
+    etat.textContent = TA('J’envoie la danse… 0 %', 'Envío la danza… 0 %', 'Sending the dance… 0%'); const envoie = id => N.garder(p, d.name, id, (a, n) => { etat.textContent = TA('J’envoie la danse… ', 'Envío la danza… ', 'Sending the dance… ') + Math.round(a / n * 100) + ' %'; });
+    const id = await envoie(ancien()); if (!id) return rate(TA('l’envoi s’est arrêté.', 'el envío se detuvo.', 'the sending stopped.'), N); await retiens(id);
+    const url = new URL('danse.html?d=' + id, location.href).href, liste = await N.liste(), la = (liste.danzas || []).find(x => x.id === id), tiroirs = liste.cajones || [];
+    const fini = () => { const g = fenArm(); titre(g); g.dit(TA('C’est prêt : la danse est visible par tous. Colle ce lien dans le Player, sur la bonne chanson.', 'Listo: todos pueden ver la danza. Pega este enlace en el Player, en la canción correcta.', 'Ready: everyone can see the dance. Paste this link in the Player, on the right song.')); const l = document.createElement('input'); l.readOnly = true; l.value = url; l.style.cssText = 'font:inherit;font-size:13px;padding:7px;border:1px solid #D5DCE6;border-radius:5px;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text'; l.onclick = () => l.select(); g.b.append(l); const k = g.bouton(TA('Copier le lien pour le Player', 'Copiar el enlace para el Player', 'Copy the link for the Player'), async x => { try { await navigator.clipboard.writeText(url); } catch (_) { l.select(); document.execCommand('copy'); } x.textContent = TA('Lien copié', 'Enlace copiado', 'Link copied'); }, true); k.id = 'lien'; g.bouton(fermer, g.ferme); };
+    if (la && la.publica) return fini();
+    const g = fenArm(); titre(g); g.dit(TA('Elle est bien arrivée dans l’armoire. Pour le Player, il faut la ranger dans un tiroir et la montrer à tous. Tout le monde pourra alors voir la danse et écouter sa musique.', 'Llegó bien al armario. Para el Player hay que ponerla en un cajón y mostrarla a todos. Entonces todos podrán ver la danza y escuchar su música.', 'It has arrived in the wardrobe. For the Player, put it in a drawer and show it to everyone. Everyone will then be able to see the dance and hear its music.'));
+    const l = document.createElement('label'); l.textContent = TA('Tiroir (existant ou nouveau)', 'Cajón (existente o nuevo)', 'Drawer (existing or new)'); l.style.cssText = 'font-size:14px;font-weight:600'; const t = document.createElement('input'), L = document.createElement('datalist'); t.id = 'tiroir'; t.maxLength = 80; t.setAttribute('list', 'lTiroirs'); L.id = 'lTiroirs'; let dernier = ''; try { dernier = localStorage.getItem('cheondanse.diagramme.tiroir') || ''; } catch (_) {} t.value = dernier || TA('5 janvier', '5 de enero', '5 January'); t.style.cssText = 'display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:400;padding:8px;margin-top:4px;border:1px solid #D5DCE6;border-radius:5px'; for (const c of tiroirs) { const o = document.createElement('option'); o.value = c.nombre; L.append(o); } l.append(t, L); g.b.append(l);
+    g.bouton(TA('Ranger et montrer à tous', 'Guardar y mostrar a todos', 'Store and show to everyone'), async x => {
+      const nom = t.value.trim(); if (!nom) { t.focus(); return; } x.disabled = true; try { const c = tiroirs.find(q => q.nombre.toLowerCase() === nom.toLowerCase()), cid = c ? c.id : await N.rpc('armoire_cajon', { p_codigo: N.code(), p_id: null, p_padre: null, p_nombre: nom }); await N.rpc('armoire_ordenar_danza', { p_codigo: N.code(), p_id: id, p_cajon: cid, p_publica: true, p_nombre: d.name }); try { localStorage.setItem('cheondanse.diagramme.tiroir', nom); } catch (_) {} fini(); } catch (e) { rate(e.message || String(e), N); }
+    }, true).id = 'montrer'; g.bouton(TA('Plus tard', 'Más tarde', 'Later'), g.ferme);
+  } catch (e) { rate(e && e.message || TA('pas de connexion.', 'sin conexión.', 'no connection.'), N); }
+}
+$('#armoire').onclick = async () => {
+  if (!P || !fig || tenu) return; H.pause(); const d = P.list[P.cur]; await joinsMots().catch(() => {});
+  versArmoire(d, () => pourArmoire(d), () => d.armoire && d.armoire.commune || null, async id => { d.armoire = Object.assign({}, d.armoire, { commune: id }); ecrit({ liens: Object.assign({}, await litCle('liens').catch(() => null), { [d.id]: id }) }); gardeDanses(); }, async p => { await rangeIci(d, p); gardeDanses(); });
 };
 $('#ouvrir').onclick = () => $('#fichier').click();
 $('#fichier').onchange = async e => {
