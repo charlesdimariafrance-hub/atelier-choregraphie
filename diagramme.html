@@ -1256,7 +1256,7 @@ const entre3 = (L, x) => { x = Math.max(0, Math.min(L.length - 1, x)); const k =
 /* les séquences collées ou emboîtées le restent ; une séquence posée plus loin garde sa mesure ; seulement des séquences complètes */
 function placesPour(q, D) { const V = [], P = q.places, d = dureeSeq(q); P.forEach((p, k) => { const o = k ? P[k - 1] + d - p : -1; V.push(!k ? p : o > -.05 ? V[k - 1] + D - Math.min(D / 2, Math.max(0, o)) : Math.max(p, V[k - 1] + D)); }); return V.filter((p, k) => !k || p + D <= fig.loop + 1e-6); }
 /* Tout réécrire : D la durée, V les places des blocs (avant : les anciennes). Les gestes faits après ou entre les blocs restent.
-   Deux blocs qui se couvrent : raccord coché, la fin de l'un fond dans le début de l'autre ; décoché, on coupe net au début du suivant. */
+   Deux blocs qui se couvrent : raccord coché, l'un va au bout de sa figure et fond dans l'autre pendant la dernière seconde et demie ; décoché, on coupe net au début du suivant. */
 function refait(q, { D = dureeSeq(q), V = placesPour(q, D) } = {}) {
   listes(q); const P = q.places, d = dureeSeq(q), ids = q.qui.map(o => o.id), A = suit(ids), la = t => A.map(L => entre3(L, t * PAS_SEQ)), couverts = P.filter(p => p + d <= q.tous + .05).length, nd = Math.ceil(d * PAS_SEQ);
   const pris = P.map((p, k) => q.libre[k] ? A.map(L => Array.from({ length: nd + 1 }, (_, i) => entre3(L, (p + d * i / nd) * PAS_SEQ))) : null);
@@ -1276,11 +1276,11 @@ function refait(q, { D = dureeSeq(q), V = placesPour(q, D) } = {}) {
     let b = a; while (uni(V, 0, D, b + 1)) b++;
     const t0 = V[a], t1 = V[b] + D, T = []; for (let i = 0; t0 + i / PAS_SEQ < t1 - 1e-3; i++) T.push(t0 + i / PAS_SEQ); T.push(t1);
     ids.forEach((id, j) => {
-      const tours = B.map((_, k) => { if (k <= a || k > b) return 0; const m = (V[k] + V[k - 1] + D) / 2; return 360 * Math.round((B[k - 1].va(j, (m - V[k - 1]) / D)[2] - B[k].va(j, (m - V[k]) / D)[2]) / 360); });
+      const tours = B.map((_, k) => k <= a || k > b ? 0 : 360 * Math.round((B[k - 1].va(j, 1)[2] - B[k].va(j, 0)[2]) / 360));        // le tour commencé avant le raccord va jusqu'au bout, dans son sens
       let k = a, som = 0; ecrisTrajet(fig.nodes.find(m => m.id === id), T.map(t => {
         while (k < b && t >= V[k + 1] - 1e-6) { k++; som += tours[k]; }
         const c = B[k].va(j, (t - V[k]) / D), o = k > a ? V[k - 1] + D - V[k] : 0; c[2] += som;
-        if (o > .05 && q.raccord[k] && t < V[k] + o) { const v = (t - V[k]) / o, w = v * v * (3 - 2 * v), z = B[k - 1].va(j, (t - V[k - 1]) / D); z[2] += som - tours[k]; for (let i = 0; i < 3; i++) c[i] = z[i] + (c[i] - z[i]) * w; }
+        if (o > .05 && q.raccord[k] && t < V[k] + o) { const e = Math.min(o, versMes(1.4)), v = Math.max(0, (t - V[k] - o + e) / e), w = v * v * (3 - 2 * v), z = B[k - 1].va(j, (t - V[k - 1]) / D); z[2] += som - tours[k]; for (let i = 0; i < 3; i++) c[i] = z[i] + (c[i] - z[i]) * w; }
         return { t, x: c[0], y: c[1], h: c[2] };
       }), t0, t1, .08, 2);
     });
