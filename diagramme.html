@@ -39,7 +39,11 @@ button:hover{border-color:var(--ink)}
 button:focus-visible,#barre:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
 #lire{background:var(--ink);border-color:var(--ink);color:#fff;font-size:18px;min-height:58px}
-#danses{display:flex;flex-direction:column;gap:5px}
+#danses{display:flex;flex-direction:column;gap:5px;overflow-y:auto;min-height:92px;flex:0 1 auto}#danses>*{flex:none}#danses:empty{display:none}
+#glisse{border:2px dashed #0B62D6;color:#0B62D6;text-align:center;font-size:14px}#glisse.dessus{background:#DCE9FB}
+#lien{display:block;width:100%;min-height:34px;padding:4px 6px;margin-top:4px;font-size:13px;text-align:center}
+#neuve{display:flex;flex-direction:column;gap:5px;border:2px solid #0B62D6;border-radius:6px;padding:7px;background:#fff;font-size:13px}#neuve[hidden]{display:none}#neuve div{display:flex;gap:5px;align-items:center}
+#neuve input,#neuve select,#danses input{font:inherit;font-size:14px;min-width:0;width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--text)}#neuve button{flex:1;min-height:34px;padding:4px 6px;font-size:14px;text-align:center}
 #danses button{font-weight:400;font-size:14px;width:100%;min-height:42px;padding:8px 12px}
 #danses button[aria-pressed=true]{font-weight:600;border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
 .coche{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;line-height:1.2;padding:3px 2px;cursor:pointer}
@@ -92,8 +96,12 @@ button:disabled{opacity:.4;cursor:default}
 <body>
 <div class="cote" id="gauche">
   <button type="button" id="ouvrir" data-t="ouvrir"></button>
-  <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
+  <div class="rang"><button type="button" id="enregistrer" data-t="enregistrer" disabled></button><button type="button" id="armoire" data-t="armoire" disabled></button></div>
   <div id="danses"></div>
+  <button type="button" id="glisse" data-t="glisse"></button><input type="file" id="musique" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
+  <form id="neuve" hidden><label><span data-t="nomDanse"></span><input id="nNom" maxlength="80" autocomplete="off"></label>
+    <div><select id="nMes" data-ta="mesureL"><option>2/4</option><option>3/4</option><option>4/4</option><option>6/8</option></select><input id="nBpm" type="number" min="20" max="400" step="0.1" data-ta="tempoL"><span>BPM</span></div>
+    <div><button data-t="creer"></button><button type="button" id="nNon" data-t="laisser"></button></div></form>
   <label class="curseur" id="lCercle"><span data-t="cercle"></span><b>−</b><input type="range" id="cercle" min="-20" max="50" step="1" value="0" disabled><b>+</b></label>
   <button type="button" id="garder" data-t="garder" disabled></button>
   <label class="curseur"><span data-t="lissage"></span><b>−</b><input type="range" id="lisse" min="0" max="100" step="5" value="50" disabled><b>+</b></label>
@@ -166,6 +174,13 @@ const TXT = {
   jEcoute: ['J’écoute la musique…', 'Escucho la música…', 'Listening to the music…'], calee: ['Calée là où la musique revient.', 'Colocada donde vuelve la música.', 'Placed where the music comes back.'],
   raccord: ['Raccord', 'Enlace', 'Blend'], racOui: ['Raccord coché : la fin d’une séquence fond dans le début de l’autre.', 'Enlace activado: el final de una secuencia se funde con el comienzo de la otra.', 'Blend on: the end of one sequence fades into the start of the next.'], racNon: ['Raccord décoché : ça coupe net.', 'Enlace desactivado: corte seco.', 'Blend off: clean cut.'],
   emboite: ['Emboîtée de ', 'Encajada ', 'Overlaps by '], commence: ['Commence à la mesure ', 'Empieza en el compás ', 'Starts at bar '],
+  armoire: ['Armoire', 'Armario', 'Wardrobe'], glisse: ['Glisse ta musique ici', 'Arrastra tu música aquí', 'Drop your music here'], nomDanse: ['Nom de la danse', 'Nombre de la danza', 'Name of the dance'], mesureL: ['Mesure', 'Compás', 'Meter'], tempoL: ['Tempo', 'Tempo', 'Tempo'],
+  creer: ['Créer', 'Crear', 'Create'], laisser: ['Annuler', 'Cancelar', 'Cancel'], pasMusique: ['Je n’arrive pas à lire cette musique.', 'No puedo leer esta música.', 'I can’t read this music.'],
+  neuveOk: ['Nouvelle danse, huit couples en cercle. Double-clic sur son nom pour le changer.', 'Nueva danza, ocho parejas en círculo. Doble clic en el nombre para cambiarlo.', 'New dance, eight couples in a circle. Double-click its name to change it.'],
+  tempoDit: ['Mesure et tempo trouvés à l’oreille : corrige-les si besoin.', 'Compás y tempo hallados de oído: corrígelos si hace falta.', 'Meter and tempo found by ear: correct them if needed.'],
+  armEnvoi: ['Je range dans l’armoire… ', 'Guardando en el armario… ', 'Storing in the wardrobe… '], armOk: ['Dans l’armoire commune, travaux en cours : ', 'En el armario común, trabajos en curso: ', 'In the shared wardrobe, work in progress: '],
+  armSuite: ['Dans l’armoire, range-la dans un tiroir « visible par tous ».', 'En el armario, guárdala en un cajón « visible para todos ».', 'In the wardrobe, put it in a drawer “visible to all”.'], lien: ['Copier le lien pour le Player', 'Copiar el enlace para el Player', 'Copy the link for the Player'], lienOk: ['Lien copié', 'Enlace copiado', 'Link copied'],
+  armIci: ['Sans code d’équipe, la danse est rangée seulement sur cet appareil. D’accord ?', 'Sin código de equipo, la danza se guarda solo en este aparato. ¿De acuerdo?', 'Without the team code, the dance is stored on this device only. OK?'], armLocal: ['Dans l’armoire de cet appareil : ', 'En el armario de este aparato: ', 'In this device’s wardrobe: '],
   garder: ['Garder la séquence', 'Guardar la secuencia', 'Keep the sequence'], lissage: ['Lissage', 'Suavizado', 'Smoothing'],
   repeter: ['Répéter la séquence', 'Repetir la secuencia', 'Repeat the sequence'], tousCouples: ['Tous les couples la font', 'La hacen todas las parejas', 'All couples do it'],
   sansMvt: ['Ces danseurs n’ont pas encore de mouvement.', 'Estos bailarines todavía no tienen movimiento.', 'These dancers have no movement yet.'],
@@ -1173,17 +1188,105 @@ function choisit(i, t = 0) {
   H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig;
   modeCadre(false); choisis.clear(); groupes = []; metAxe(null); construit(); soigne(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); actifs.clear(); vu.clear(); recale = true; dessine(H.t()); regle(Math.max(100, 2 * Math.max(0, ...[...pose.values()].map(q => Math.max(Math.abs(q.x - 50), Math.abs(q.y - 50)) + (q.x || q.y ? 5 : 0))))); chargeMusique(d); dire(''); $('#motSeq').textContent = '';
   for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i));
-  for (const s of ['#lire', '#silence', '#decalage', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
+  for (const s of ['#armoire', '#lire', '#silence', '#decalage', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
   etatAnnuler(); sale = true;
 }
 function installe(d, nom) {
   /* normFigure complète la danse ; les champs qu'elle ne connaît pas (axes…) sont remis */
   P = Object.assign({}, d, { list: d.list.map(s => Object.assign({}, s, { fig: Object.assign({}, s.fig, Modele.normFigure(s.fig || {})) })) });
   nomFichier = nom; passe.clear(); aEnregistrer = false;
-  $('#danses').textContent = '';
-  P.list.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = s.name || s.fig.name; b.onclick = () => { choisit(i); gardeDanses(); }; $('#danses').appendChild(b); });
+  liste();
   choisit(Math.max(0, Math.min(P.list.length - 1, d.cur | 0)));
 }
+/* ---- la liste des danses ; double-clic : changer le nom ---- */
+function liste() {
+  const G = $('#danses'); G.textContent = '';
+  P.list.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = s.name || s.fig.name; b.setAttribute('aria-pressed', String(i === P.cur)); b.onclick = () => { if (i === P.cur && fig === s.fig) return; choisit(i); gardeDanses(); }; b.ondblclick = () => renomme(i, b); G.appendChild(b); });
+}
+function renomme(i, b) {
+  const e = document.createElement('input'); e.value = P.list[i].name; e.maxLength = 80; e.setAttribute('aria-label', T('nomDanse')); b.replaceWith(e); e.focus(); e.select(); let fini = false;
+  const fin = ok => { if (fini) return; fini = true; const v = e.value.trim(); if (ok && v && v !== P.list[i].name) { P.list[i].name = v; P.list[i].fig.name = v; aEnregistrer = true; gardeDanses(); } liste(); };
+  e.onkeydown = k => { k.stopPropagation(); if (k.key === 'Enter') fin(true); if (k.key === 'Escape') fin(false); }; e.onblur = () => fin(true);
+}
+/* ---- une musique glissée = une nouvelle danse ; plusieurs musiques : l'une après l'autre ---- */
+/* le tempo et la mesure d'une musique : { bpm, meter, s } ; à vérifier à l'oreille, d'où les cases modifiables */
+async function devineTempo(buf) {
+  const F = 11025, son = await new OfflineAudioContext(1, 1, F).decodeAudioData(buf), n = son.length, x = new Float32Array(n);
+  for (let c = 0; c < son.numberOfChannels; c++) { const v = son.getChannelData(c); for (let i = 0; i < n; i++) x[i] += v[i]; }
+  /* les attaques : ce qui monte d'un coup dans six bandes de fréquences, 100 fois par seconde */
+  const pas = F / 100, T = Math.floor(n / pas) - 1, O = new Float32Array(Math.max(0, T)), bandes = [90, 200, 400, 800, 1600, 3200];
+  for (const f of bandes) {
+    const w = 2 * Math.PI * f / F, al = Math.sin(w) / 2.4, a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0, e = 0, t = 0, av = 0, av2 = 0, max = 1e-9; const L = new Float32Array(T);
+    for (let i = 0; i < n && t < T; i++) { const y = b0 * (x[i] - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = y; e += (y * y - e) * .008; if (i >= (t + 1) * pas) { L[t++] = e; if (e > max) max = e; } }
+    for (let i = 0; i < T; i++) { const v = Math.log(1 + 3000 * L[i] / max); O[i] += Math.max(0, v - av2); av2 = av; av = v; }
+  }
+  const D = new Float32Array(T); for (let i = 0, s = 0; i < T; i++) { s += O[i] - (i >= 100 ? O[i - 100] : 0); D[i] = O[i] - s / Math.min(100, i + 1); }
+  const M = Math.min(T >> 1, 1300), ac = new Float32Array(M + 2); for (let l = 0; l <= M + 1; l++) { let s = 0; for (let i = 0; i + l < T; i++) s += D[i] * D[i + l]; ac[l] = s / (T - l); } const z = ac[0] || 1; for (let l = 0; l <= M + 1; l++) ac[l] /= z;
+  const a = l => { if (l > M) return 0; const k = Math.floor(l), u = l - k; return ac[k] + (ac[k + 1] - ac[k]) * u; }, pic = l => { let m = -1; for (let d = -.015; d <= .0151; d += .005) m = Math.max(m, a(l * (1 + d))); return m; };
+  /* la mesure : ce qui revient le plus nettement entre 48 et 90 fois par minute ; affinée sur huit mesures ; puis deux ou trois temps dedans */
+  let L = 100, b = -9; for (let l = 6000 / 90; l <= 6000 / 48; l += .25) if (a(l) > b) { b = a(l); L = l; }
+  let fin = L; b = -9; for (let l = L * .98; l <= L * 1.02; l += .02) { let s = 0; for (let k = 1; k <= 8; k++) s += a(k * l); if (s > b) { b = s; fin = l; } }
+  const t = pic(fin / 3) > pic(fin / 2) ? 3 : 2; return { bpm: Math.round(6000 / fin * t * 10) / 10, meter: t + '/4', duree: son.duration };
+}
+function cercleNeuf(nom, bpm, meter, duree) {              // huit couples en cercle, tournés vers le centre
+  const nodes = []; for (let c = 0; c < 8; c++) for (const k of ['H', 'D']) {
+    const a = 45 * c + (k === 'H' ? 11.25 : -11.25), x = r2(50 - 34 * Math.sin(a * Math.PI / 180)), y = r2(50 + 34 * Math.cos(a * Math.PI / 180)), rot = tour(a);
+    nodes.push({ id: k.toLowerCase() + (c + 1), label: k + (c + 1), kind: k, num: c + 1, color: Modele.COUPLE_COLORS[c], parent: null, cx: x, cy: y, radius: 0, speed: 0, facing: 'fixe', rot, keys: [{ t: 0, x, y, f: { facing: 'fixe', rot } }] });
+  }
+  return { formatVersion: 'orbites-1', name: nom, bpm, meter, loop: Math.max(1, Math.ceil(duree * bpm / 60 / Modele.METER_BEATS[meter])), nodes };
+}
+const file = []; let enCours = null;
+async function suivante() {
+  if (enCours || !file.length) return; const f = file.shift(); enCours = { f }; H.pause(); $('#glisse').disabled = true; $('#motSeq').textContent = T('jEcoute');
+  try {
+    const buf = await f.arrayBuffer(), type = f.type || 'audio/mpeg'; enCours.data = await new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok('data:' + type + l.result.slice(l.result.indexOf(';base64,'))); l.onerror = ko; l.readAsDataURL(f); }); enCours.type = type;
+    const t = await devineTempo(buf); enCours.duree = t.duree; $('#nNom').value = f.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim(); $('#nMes').value = t.meter; $('#nBpm').value = t.bpm;
+    $('#glisse').hidden = true; $('#neuve').hidden = false; $('#motSeq').textContent = T('tempoDit'); $('#nNom').focus(); $('#nNom').select();
+  } catch (_) { finNeuve(); $('#motSeq').textContent = T('pasMusique') + ' ' + f.name; }
+}
+function finNeuve() { enCours = null; $('#neuve').hidden = true; $('#glisse').hidden = false; $('#glisse').disabled = false; $('#motSeq').textContent = ''; if (file.length) setTimeout(suivante, 0); }
+$('#neuve').onsubmit = e => {
+  e.preventDefault(); const m = enCours, bpm = +$('#nBpm').value; if (!m || !(bpm >= 20 && bpm <= 400)) { $('#nBpm').focus(); return; } const nom = $('#nNom').value.trim() || m.f.name, F = cercleNeuf(nom, bpm, $('#nMes').value, m.duree);
+  if (!P) { P = { format: 'cheondanse-projet-1', cur: 0, list: [] }; nomFichier = 'Mes danses.json'; }
+  P.list.push({ name: nom, rep: 1, fig: Object.assign({}, F, Modele.normFigure(F)), audio: { name: m.f.name, type: m.type, data: m.data } }); liste(); choisit(P.list.length - 1); $('#danses').lastChild.scrollIntoView({ block: 'nearest' }); aEnregistrer = true; gardeTout(); finNeuve(); $('#motSeq').textContent = T('neuveOk');
+};
+$('#neuve').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') finNeuve(); }; $('#nNon').onclick = finNeuve;
+const prendMusiques = L => { const A = [...L].filter(f => /^audio\//.test(f.type) || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name)); if (!A.length) { $('#motSeq').textContent = T('pasMusique'); return; } file.push(...A); suivante(); };
+$('#glisse').onclick = () => $('#musique').click(); $('#musique').onchange = e => { const L = [...e.target.files]; e.target.value = ''; if (L.length) prendMusiques(L); };
+addEventListener('dragover', e => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); $('#glisse').classList.add('dessus'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) $('#glisse').classList.remove('dessus'); });
+addEventListener('drop', e => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); $('#glisse').classList.remove('dessus'); prendMusiques(e.dataTransfer.files); });
+
+/* ---- ranger la danse affichée dans l'armoire (la même que l'éditeur) ; un deuxième clic met à jour la même danse ---- */
+function pourArmoire(d) {                                  // la danse seule, sans les blocs de travail ; si le cercle dépasse le plan, tout est rapproché pour tenir dans le lecteur
+  const F = copie(fig); delete F.sequence; delete F.cercle; let m = 0; const c = v => 50 + (v - 50) * e; let e = 1;
+  for (const n of F.nodes) for (const k of n.keys || []) m = Math.max(m, Math.abs(k.x - 50), Math.abs(k.y - 50));
+  if (m > 46) { e = 46 / m; for (const n of F.nodes) { n.cx = r2(c(n.cx)); n.cy = r2(c(n.cy)); for (const k of n.keys || []) { k.x = r2(c(k.x)); k.y = r2(c(k.y)); if (k.path) k.path = k.path.map(p => [c(p[0]), c(p[1])]); } } }
+  const o = Object.assign({}, d, { fig: F }); delete o.armoire; return { format: 'cheondanse-projet-1', cur: 0, list: [o] };
+}
+/* fenêtre du code d'équipe : la touche Entrée vaut OK */
+addEventListener('keydown', e => { const b = e.key === 'Enter' && e.target.matches('dialog input[type=password]') && e.target.closest('dialog').querySelector('button[value=ok]'); if (b) { e.preventDefault(); e.stopPropagation(); b.click(); } }, true);
+const chargeNuage = () => window.Nuage ? Promise.resolve(window.Nuage) : new Promise((ok, ko) => { const e = document.createElement('script'); e.src = 'nuage.js'; e.onload = () => ok(window.Nuage); e.onerror = ko; document.head.appendChild(e); });
+async function rangeIci(d, p) {                            // l'armoire de cet appareil : même base que armoire.html
+  const db = await new Promise((ok, ko) => { const r = indexedDB.open('cheondanse-armoire', 1); r.onupgradeneeded = () => r.result.createObjectStore('danses', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const id = d.armoire && d.armoire.ici || 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  await new Promise((ok, ko) => { const t = db.transaction('danses', 'readwrite'); t.objectStore('danses').put({ id, name: d.name, tiroir: 'Mes danses', date: Date.now(), data: p }); t.oncomplete = ok; t.onerror = () => ko(t.error); }); db.close();
+  d.armoire = Object.assign({}, d.armoire, { ici: id });
+}
+$('#armoire').onclick = async () => {
+  if (!P || !fig || tenu) return; H.pause(); const d = P.list[P.cur], b = $('#armoire'), dit = m => { $('#motSeq').textContent = m; }; b.disabled = true;
+  try {
+    const p = pourArmoire(d), N = await chargeNuage().catch(() => null), c = N && await N.demanderCode();
+    if (!c) { if (!confirm(T('armIci'))) { dit(''); return; } await rangeIci(d, p); dit(T('armLocal') + d.name); }
+    else {
+      dit(T('armEnvoi')); const envoie = id => N.garder(p, d.name, id, (a, n) => dit(T('armEnvoi') + Math.round(a / n * 100) + ' %')); let id;
+      try { id = await envoie(d.armoire && d.armoire.commune || null); } catch (e) { if (!(d.armoire && d.armoire.commune) || !/introuvable|not found|no encontrada/i.test(e.message)) throw e; id = await envoie(null); }   // effacée de l'armoire entre-temps : on la range comme neuve
+      d.armoire = Object.assign({}, d.armoire, { commune: id }); dit(T('armOk') + d.name + '. ' + T('armSuite'));
+      const l = document.createElement('button'), url = new URL('danse.html?d=' + id, location.href).href; l.type = 'button'; l.id = 'lien'; l.textContent = T('lien'); l.onclick = async () => { try { await navigator.clipboard.writeText(url); l.textContent = T('lienOk'); } catch (_) { prompt(T('lien'), url); } }; $('#motSeq').append(l);
+    }
+    gardeDanses();
+  } catch (e) { dit(e.message || String(e)); } finally { b.disabled = false; }
+};
 $('#ouvrir').onclick = () => $('#fichier').click();
 $('#fichier').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
