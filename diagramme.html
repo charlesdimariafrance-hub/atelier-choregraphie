@@ -85,6 +85,7 @@ button:disabled{opacity:.4;cursor:default}
 <body>
 <div class="cote" id="gauche">
   <button type="button" id="ouvrir" data-t="ouvrir"></button>
+  <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
   <div id="danses"></div>
   <input type="file" id="fichier" accept=".json,application/json" hidden>
 </div>
@@ -112,7 +113,7 @@ button:disabled{opacity:.4;cursor:default}
   </div>
   <button type="button" class="axes" data-axe="axiale" data-t="axiale" aria-pressed="false" disabled></button>
   <label class="coche"><input type="checkbox" id="decalage" checked disabled><span data-t="decalage"></span></label>
-  <div class="rang"><button type="button" id="annuler" data-t="annuler" disabled></button><button type="button" id="enregistrer" data-t="enregistrer" disabled></button></div>
+  <div class="rang"><button type="button" id="annuler" data-t="annuler" disabled></button><button type="button" id="toutAnnuler" data-t="toutAnnuler" disabled></button></div>
   <p id="mot" role="status"></p>
 </div>
 <div id="temps"><input type="range" id="barre" min="0" max="1" step="0.001" value="0" data-ta="barre" disabled><span id="ou"></span></div>
@@ -146,6 +147,7 @@ const TXT = {
   aideAxe: ['Tire l’axe : tout le bloc bouge. Tire un pion : l’axe reste ferme.', 'Arrastra el eje: se mueve todo el bloque. Arrastra a un bailarín: el eje queda firme.', 'Drag the axis: the whole block moves. Drag a dancer: the axis stays firm.'],
 
   aideLigne: ['Tire la ligne, ou un de ses deux bouts. Clique encore sur le bouton pour l’enlever.', 'Arrastra la línea o uno de sus extremos. Haz clic otra vez en el botón para quitarla.', 'Drag the line or either end. Click the button again to remove it.'],
+  toutAnnuler: ['Tout annuler', 'Deshacer todo', 'Undo all'], aideTout: ['Tous les mouvements de cette danse sont effacés. Annuler les rend.', 'Se borraron todos los movimientos de esta danza. Deshacer los recupera.', 'All movements of this dance are cleared. Undo brings them back.'],
   annuler: ['Annuler', 'Deshacer', 'Undo'], enregistrer: ['Enregistrer', 'Guardar', 'Save'], public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'],
   plan: ['Plan de la danse', 'Plano de la danza', 'Dance floor plan'], barre: ['Barre du temps', 'Barra de tiempo', 'Time bar'], mesure: ['mesure', 'compás', 'bar'],
   mauvais: ['Ce fichier n’est pas un fichier de danses de l’Atelier.', 'Este archivo no es un archivo de danzas del Atelier.', 'This is not a dance file from the Atelier.'],
@@ -1136,14 +1138,14 @@ plan.addEventListener('pointerup', e => {
 plan.addEventListener('pointercancel', () => { if (cadre) modeCadre(false); });
 
 /* ================= BOUTONS ================= */
-function change() { aEnregistrer = true; $('#annuler').disabled = !(passe.get(P.cur) || []).length; gardeDanses(); }
+function change() { aEnregistrer = true; etatAnnuler(); gardeDanses(); }
 function choisit(i, t = 0) {
   if (tenu) lache();
   H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig;
   modeCadre(false); choisis.clear(); groupes = []; metAxe(null); construit(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); actifs.clear(); vu.clear(); recale = true; dessine(H.t()); chargeMusique(d); dire('');
   for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i));
   for (const s of ['#lire', '#silence', '#decalage', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
-  $('#annuler').disabled = !(passe.get(i) || []).length; sale = true;
+  etatAnnuler(); sale = true;
 }
 function installe(d, nom) {
   /* normFigure complète la danse ; les champs qu'elle ne connaît pas (axes…) sont remis */
@@ -1175,6 +1177,16 @@ function annule() {
   if (axe && a.axe && axe.type === a.axe.type && String(axe.ids) === String(a.axe.ids)) metAxe(a.axe); suisAxe(a.t); sale = true; change();
 }
 $('#annuler').onclick = annule;
+const bouge = F => F.nodes.some(n => estPion(n) && ((n.keys || []).length > 1 || n.repeat || n.parent || (!n.keys && (n.radius || n.speed))));
+function etatAnnuler() { $('#annuler').disabled = !(passe.get(P.cur) || []).length; $('#toutAnnuler').disabled = !bouge(fig); }
+/* chacun à sa place du début, sans aucun mouvement */
+function videDanse(F) { const Q = Modele.placeAll(F, Modele.instances(F), 0); for (const n of F.nodes) if (estPion(n) && (n.keys || []).length) { const q = Q.get(n.id); n.keys = [cle({ t: 0, x: q.x, y: q.y, h: q.rot })]; } }
+$('#toutAnnuler').onclick = () => {
+  if (tenu || !fig || !bouge(fig)) return;
+  H.pause(); const h = passe.get(P.cur) || []; h.push({ fig: JSON.stringify(fig), t: H.t(), axe: axe && copie(axe) }); passe.set(P.cur, h);
+  independants(); videDanse(fig); construit(); montreChoisis(); H.va(0); actifs.clear(); vu.clear(); recale = true; dessine(0);
+  if (axe && axe.type === 'axe') axeNeuf(); sale = true; change(); dire(T('aideTout'));
+};
 $('#enregistrer').onclick = () => {
   if (tenu) return;
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(P)], { type: 'application/json' }));
@@ -1200,9 +1212,9 @@ const gardeTout = () => ecrit({ danses: danses(), sons: P.list.map(s => ({ audio
 const MENAGE = '2026-12-27 13h17';                       // changer cette valeur refait le ménage une fois
 function pavaneNeuve() {
   const i = P.list.findIndex(x => /pavane/i.test(x.name || '')); if (i < 0) return;
-  const F = P.list[i].fig, avant = JSON.stringify(F), I = Modele.instances(F), Q = Modele.placeAll(F, I, 0);
-  if (!F.nodes.some(n => estPion(n) && (n.keys || []).length > 1)) return;
-  for (const n of F.nodes) if (estPion(n) && (n.keys || []).length > 1) { const q = Q.get(n.id); n.keys = [cle({ t: 0, x: q.x, y: q.y, h: q.rot })]; }
+  const F = P.list[i].fig, avant = JSON.stringify(F);
+  if (!bouge(F)) return;
+  videDanse(F);
   passe.set(i, [{ fig: avant, t: 0, axe: null }]); choisit(P.cur); change();
 }
 (async () => {
