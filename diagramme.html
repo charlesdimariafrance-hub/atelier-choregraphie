@@ -41,6 +41,8 @@ button:disabled{opacity:.4;cursor:default}
 #silence{width:20px;height:20px;flex:none;margin:0;accent-color:#0B62D6;cursor:pointer}
 #reglages{display:flex;flex-direction:column;gap:3px;padding-left:8px;border-left:2px solid #0B62D6}
 #reglages[hidden]{display:none}
+#rSens{display:flex;flex-direction:column;gap:3px}
+#tournant{stroke:#0B62D6;stroke-width:.45;stroke-dasharray:2 1.2;pointer-events:none}
 #reglages span{font-size:12px;line-height:14px;color:var(--muted);margin-top:2px}
 #reglages div{display:flex;gap:4px}
 #reglages button{min-height:32px;padding:3px 2px;font-size:12px;text-align:center}
@@ -83,7 +85,7 @@ button:disabled{opacity:.4;cursor:default}
 </div>
 <svg id="plan" viewBox="0 0 100 100" role="img" data-ta="plan">
   <!-- Public en haut : le plan est tourné d'un demi-tour, comme dans l'éditeur ; les données ne changent pas. -->
-  <g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><polyline id="fil"/><g id="pions"></g><g id="ligne" visibility="hidden"><line class="prise"/><line class="trait"/><circle r="1.9"/><circle r="1.9"/></g><g id="axe" visibility="hidden"><circle class="anneauAxe" r="4"/><g class="corpsAxe"><line y1="-2" y2="-5.5"/><circle class="plein" cy="-5.6" r="1.15"/><circle cy="3" r=".95"/><circle r="2.2"/><path d="M-1.3 0H1.3M0 -1.3V1.3"/></g></g><rect id="cadre" visibility="hidden"/></g>
+  <g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><polyline id="fil"/><g id="pions"></g><g id="ligne" visibility="hidden"><line class="prise"/><line class="trait"/><circle r="1.9"/><circle r="1.9"/></g><line id="tournant" visibility="hidden"/><g id="axe" visibility="hidden"><circle class="anneauAxe" r="4"/><g class="corpsAxe"><line y1="-2" y2="-5.5"/><circle class="plein" cy="-5.6" r="1.15"/><circle cy="3" r=".95"/><circle r="2.2"/><path d="M-1.3 0H1.3M0 -1.3V1.3"/></g></g><rect id="cadre" visibility="hidden"/></g>
   <text class="bord" x="50" y="2.6" data-t="public"></text><text class="bord" x="50" y="98.8" data-t="fond"></text>
 </svg>
 <div class="cote" id="droite">
@@ -93,9 +95,12 @@ button:disabled{opacity:.4;cursor:default}
   <button type="button" id="vider" data-t="vider" disabled></button>
   <button type="button" class="axes" data-axe="axe" data-t="axe" aria-pressed="false" disabled></button>
   <div id="reglages" hidden>
-    <button type="button" id="placer" data-t="placer" aria-pressed="false"></button>
+    <div><button type="button" id="placer" data-t="placer" aria-pressed="false"></button>
+    <button type="button" id="bTournant" data-t="tournant" aria-pressed="false"></button></div>
+    <section id="rSens">
     <span data-t="tourL"></span><div role="group" data-regle="tour"><button type="button" data-v="0" data-t="rien"></button><button type="button" data-v="1" data-t="meme"></button><button type="button" data-v="-1" data-t="contraire"></button></div>
-    <span data-t="nezL"></span><div role="group" data-regle="nez"><button type="button" data-v="0" data-t="rien"></button><button type="button" data-v="1" data-t="meme"></button><button type="button" data-v="-1" data-t="enMiroir"></button></div>
+    <span data-t="nezL"></span><div role="group" data-regle="nez"><button type="button" data-v="0" data-t="rien"></button><button type="button" data-v="1" data-t="meme"></button><button type="button" data-v="-1" data-t="contraire"></button></div>
+    </section>
     <span data-t="distL"></span><div role="group" data-regle="dist"><button type="button" data-v="1" data-t="bloquee"></button><button type="button" data-v="0" data-t="libre"></button></div>
   </div>
   <button type="button" class="axes" data-axe="axiale" data-t="axiale" aria-pressed="false" disabled></button>
@@ -116,13 +121,14 @@ const TXT = {
   cadrer: ['Sélectionner', 'Seleccionar', 'Select'], trace: ['Trace un cadre autour des danseurs.', 'Dibuja un marco alrededor de los bailarines.', 'Draw a frame around the dancers.'],
   choisis: ['Sélectionnés : ', 'Seleccionados: ', 'Selected: '], aucun: ['Aucun danseur sélectionné.', 'Ningún bailarín seleccionado.', 'No dancer selected.'],
   vider: ['Désélectionner', 'Deseleccionar', 'Deselect'],
-  axe: ['Symétrie axiale', 'Simetría axial', 'Axial symmetry'], placer: ['Déplacer l’axe seul', 'Mover solo el eje', 'Move the axis only'],
-  tourL: ['Autour de l’axe', 'Alrededor del eje', 'Around the axis'], nezL: ['Sur eux-mêmes', 'Sobre sí mismos', 'On themselves'], distL: ['Distance', 'Distancia', 'Distance'],
+  axe: ['Symétrie axiale', 'Simetría axial', 'Axial symmetry'], placer: ['Placer l’axe', 'Colocar el eje', 'Place the axis'],
+  tourL: ['Révolution (autour de l’axe)', 'Revolución (alrededor del eje)', 'Revolution (around the axis)'], nezL: ['Rotation (sur soi-même)', 'Rotación (sobre sí mismo)', 'Rotation (on the spot)'], distL: ['Distance', 'Distancia', 'Distance'],
+  tournant: ['Miroir tournant', 'Espejo giratorio', 'Rotating mirror'],
+  aideTournant: ['Le miroir reste entre eux et tourne avec eux.', 'El espejo queda entre ellos y gira con ellos.', 'The mirror stays between them and turns with them.'],
   rien: ['Rien', 'Nada', 'None'], meme: ['Même sens', 'Igual', 'Same way'], contraire: ['Contraire', 'Contrario', 'Opposite'], bloquee: ['Bloquée', 'Fija', 'Locked'], libre: ['Libre', 'Libre', 'Free'],
-  aideWX: ['Touche W : il tourne à gauche. Touche X : à droite.', 'Tecla W: gira a la izquierda. Tecla X: a la derecha.', 'W key: turns left. X key: turns right.'],
+  aideWX: ['X : rotation horaire. W : rotation anti-horaire.', 'X: rotación horaria. W: rotación antihoraria.', 'X: clockwise rotation. W: anticlockwise rotation.'],
   aidePlacer: ['Clique où tu veux mettre l’axe, même sur un pion.', 'Haz clic donde quieras poner el eje, incluso sobre un bailarín.', 'Click where you want the axis, even on a dancer.'],
   axiale: ['Miroir', 'Espejo', 'Mirror'],
-  enMiroir: ['En miroir', 'En espejo', 'Mirrored'],
   aideAxe: ['Tire l’axe : tout le bloc bouge. Tire un pion : l’axe reste ferme.', 'Arrastra el eje: se mueve todo el bloque. Arrastra a un bailarín: el eje queda firme.', 'Drag the axis: the whole block moves. Drag a dancer: the axis stays firm.'],
 
   aideLigne: ['Tire la ligne, ou un de ses deux bouts. Clique encore sur le bouton pour l’enlever.', 'Arrastra la línea o uno de sus extremos. Haz clic otra vez en el botón para quitarla.', 'Drag the line or either end. Click the button again to remove it.'],
@@ -707,9 +713,9 @@ plan.addEventListener('pointerdown', e => {
   /* bloc : on tient l'axe (ou le pion sur lequel il est posé), tout le groupe est attaché à lui */
   const avecAxe = axe && axe.type === 'axe' && (parAxe || choisis.has(c.id)); tenu.bloc = avecAxe && (parAxe || axe.pion === c.id);
   if (avecAxe && !tenu.bloc) { const vx = prise.x - axe.x, vy = prise.y - axe.y; tenu.centre = { x: axe.x, y: axe.y, phi: 0, bloque: !!regle.dist, g: Math.hypot(vx, vy) > 1 ? Math.atan2(vy, vx) * 180 / Math.PI : null }; }
-  const seul = !!tenu.centre && !regle.tour && !regle.nez;   // deux fois « rien » : les autres ne réagissent pas, leur trajet reste intact
+  const seul = !!tenu.centre && !regle.tour && !regle.nez && !regle.tournant;   // deux fois « rien » : les autres ne réagissent pas, leur trajet reste intact
   if (seul) { actifs.clear(); actifs.add(c.id); }
-  tenu.suite = seul || groupe.length < 2 && !parAxe ? [] : fig.nodes.filter(m => m.id !== c.id && choisis.has(m.id) && pose.has(m.id) && !(tenu.centre && axe.pion === m.id)).map(m => ({ n: m, d: Object.assign({}, pose.get(m.id)), r: avecAxe ? null : relation(c.id, m.id) }));
+  tenu.suite = seul || groupe.length < 2 && !parAxe ? [] : fig.nodes.filter(m => m.id !== c.id && choisis.has(m.id) && pose.has(m.id) && !(tenu.centre && axe.pion === m.id)).map(m => ({ n: m, d: Object.assign({}, pose.get(m.id)), r: avecAxe ? tenu.centre && regle.tournant ? reflet(c.id, m.id) : null : relation(c.id, m.id) }));
   try { plan.setPointerCapture(e.pointerId); } catch (_) {}
   plan.classList.add('tenu'); H.lire();
 });
@@ -746,7 +752,7 @@ function suitMain() {
   if (k.n) pose1(k.n.id, k.x, k.y, k.h);
   const now = { t: 0, x: k.x, y: k.y, h: k.h, p: k.p, phi: k.centre ? k.centre.phi : 0, ray: k.ray };
   for (const o of k.suite) { const q = suit(k, o, now); pose1(o.n.id, q.x, q.y, q.h); }
-  if (k.bloc) metAxe(Object.assign({}, axe, { x: k.x, y: k.y, rot: k.h }));
+  if (k.bloc) metAxe(Object.assign({}, axe, { x: k.x, y: k.y, rot: k.h })); else montreTournant();
 }
 /* distance libre : tiré par le nez en rond, un corps se rapprocherait tout seul de l'axe. Il ne s'en approche que si la main s'en approche,
    et il ne se colle jamais dessus. */
@@ -768,6 +774,7 @@ function suit(k, o, s) {
   const z = k.S[0], dh = s.h - z.h;
   if (k.bloc) { const q = tourneAutour(o.d, z, dh); return { t: s.t, x: borne(q.x + s.x - z.x), y: borne(q.y + s.y - z.y), h: tour(o.d.rot + dh) }; }
   if (k.centre) {                                         // phi : ce que le danseur tenu a tourné autour de l'axe ; seul : ce qu'il a tourné sur lui-même
+    if (o.r) { const q = tourneAutour(o.d, k.centre, s.phi), c = k.centre; return { t: s.t, x: borne(c.x + (q.x - c.x) * s.ray), y: borne(c.y + (q.y - c.y) * s.ray), h: tour(o.d.rot + s.phi + o.r.sens * (dh - s.phi) - o.r.e * s.p) }; }
     const c = k.centre, g = k.regle, porte = g.tour * s.phi;
     /* distance bloquée : le tour emporte le regard, comme main dans la main. Distance libre : le regard ne change que si le danseur tenu tourne la tête. */
     const seul = dh - (c.bloque ? s.phi : 0), regard = c.bloque ? porte : 0;
@@ -825,11 +832,13 @@ function montreChoisis() { for (const [id, e] of els) e.g.classList.toggle('choi
 /* ================= AXE (un pion de plus : tête, corps, queue) ET SYMÉTRIE AXIALE (une ligne) =================
    On tient l'axe : tout le groupe sélectionné est un bloc attaché à lui. Tête ou queue : il tourne (conversion) et avance ; corps : il glisse.
    On tient un danseur : l'axe reste ferme, et trois réglages disent ce que font les autres :
-     tour : autour de l'axe (0 rien, 1 même sens, -1 contraire) · nez : sur eux-mêmes (0 rien, 1 même sens, -1 en miroir) · dist : 1 bloquée, 0 libre.
+     tournant : miroir tournant, à la place de tour et nez. Le miroir passe par l'axe, à mi-chemin des deux danseurs, et tourne avec eux :
+       chacun est toujours le reflet de l'autre. À plus de deux, ceux de l'autre genre sont en miroir, les autres font pareil.
+     tour : révolution, autour de l'axe (0 rien, 1 même sens, -1 contraire) · nez : rotation, sur soi-même (0 rien, 1 même sens, -1 contraire) · dist : 1 bloquée, 0 libre.
    L'axe posé sur un danseur (axe.pion) : ce danseur devient l'axe. tr garde où était l'axe à chaque moment.
    Avec la ligne, ceux de l'autre côté font le geste en miroir ; ceux du même côté bougent en parallèle.
    Déplacer l'axe seul ou la ligne ne change aucun trajet déjà fait, seulement les gestes suivants. */
-const regle = { tour: 1, nez: 1, dist: 1 };
+const regle = { tour: 1, nez: 1, dist: 1, tournant: 0 };
 let axe = null;                                            // { type: 'axe', x, y, rot, mis (ne se recentre plus), main (posé à la main), pion, tr } ou { type: 'axiale', a: {x, y}, b: {x, y} }
 let placement = false;
 function modePlacer(oui) { placement = oui; $('#placer').setAttribute('aria-pressed', String(oui)); plan.classList.toggle('placement', oui); }
@@ -844,6 +853,22 @@ function metAxe(a) {
     for (const e of L.querySelectorAll('line')) { e.setAttribute('x1', a.a.x - ux); e.setAttribute('y1', a.a.y - uy); e.setAttribute('x2', a.b.x + ux); e.setAttribute('y2', a.b.y + uy); }
     [a.a, a.b].forEach((q, i) => { const c = L.querySelectorAll('circle')[i]; c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); });
   }
+  montreTournant();
+}
+/* miroir tournant : la réponse de b au danseur tenu a ; e : ce que son nez corrige peu à peu pour être le vrai reflet */
+function reflet(ida, idb) {
+  const A = pose.get(ida), B = pose.get(idb), g = q => Math.atan2(q.y - axe.y, q.x - axe.x) * 180 / Math.PI, l = q => Math.hypot(q.x - axe.x, q.y - axe.y);
+  if (choisis.size > 2 && els.get(ida).kind === els.get(idb).kind) return { sens: 1, e: 0 };
+  return { sens: -1, e: l(A) < .5 || l(B) < .5 ? 0 : ecart(g(A) + g(B) + 180 - A.rot, B.rot) };
+}
+function montreTournant() {                               // la ligne se voit quand deux danseurs sont sélectionnés
+  const L = $('#tournant'), Q = [...choisis].map(id => pose.get(id)); let oui = !!axe && axe.type === 'axe' && !!regle.tournant && Q.length === 2 && Q.every(Boolean);
+  if (oui) {
+    const [a, b] = Q.map(q => [q.x - axe.x, q.y - axe.y]), la = Math.hypot(...a), lb = Math.hypot(...b); oui = la > .5 && lb > .5;
+    if (oui) { let nx = a[0] / la - b[0] / lb, ny = a[1] / la - b[1] / lb; const n = Math.hypot(nx, ny); if (n < .01) { nx = -a[1] / la; ny = a[0] / la; } else { nx /= n; ny /= n; }
+      for (const [k, v] of [['x1', axe.x - ny * 14], ['y1', axe.y + nx * 14], ['x2', axe.x + ny * 14], ['y2', axe.y - nx * 14]]) L.setAttribute(k, v); }
+  }
+  L.setAttribute('visibility', oui ? 'visible' : 'hidden');
 }
 function milieu() { const Q = [...choisis].map(id => pose.get(id)).filter(Boolean); return { x: Q.reduce((s, q) => s + q.x, 0) / Q.length, y: Q.reduce((s, q) => s + q.y, 0) / Q.length, Q }; }
 /* l'axe neuf se pose au milieu des danseurs sélectionnés et regarde comme eux */
@@ -858,7 +883,7 @@ function suisAxe(t) {
   let k = axe.tr[0]; for (const q of axe.tr) if (q.t <= t + 1e-3) k = q; else break;
   const o = axe.mis ? k : milieu(); metAxe(Object.assign({}, axe, { x: o.x, y: o.y, rot: k.rot }));
 }
-/* « Déplacer l'axe seul » : on le pose où l'on veut ; sur un danseur, c'est lui qui devient l'axe */
+/* « Placer l'axe » : on le pose où l'on veut ; sur un danseur, c'est lui qui devient l'axe */
 function placeAxe(p) {
   let pres = null, m = 3; for (const [id, q] of pose) if (els.get(id).pion) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < m) { m = d; pres = id; } }
   const q = pres ? pose.get(pres) : { x: borne(p.x), y: borne(p.y), rot: axe.rot };
@@ -899,9 +924,10 @@ function relation(ida, idb) {
   for (const id of choisis) { const q = pose.get(id); if (q && id !== idb && !enFace(q)) { const d = Math.hypot(im.x - q.x, im.y - q.y); if (d < m - .01) { m = d; vis = q; } } }
   return { M, sens, e: ecart(nez(vis.rot), B.rot) };
 }
-function montreRegles() { document.querySelectorAll('[data-regle] button').forEach(b => b.setAttribute('aria-pressed', String(regle[b.parentNode.dataset.regle] === +b.dataset.v))); }
+function montreRegles() { $('#bTournant').setAttribute('aria-pressed', String(!!regle.tournant)); $('#rSens').hidden = !!regle.tournant; montreTournant(); document.querySelectorAll('[data-regle] button').forEach(b => b.setAttribute('aria-pressed', String(regle[b.parentNode.dataset.regle] === +b.dataset.v))); }
 document.querySelectorAll('[data-regle] button').forEach(b => b.onclick = () => { if (tenu) return; regle[b.parentNode.dataset.regle] = +b.dataset.v; montreRegles(); });
 montreRegles();
+$('#bTournant').onclick = () => { if (tenu) return; regle.tournant = regle.tournant ? 0 : 1; montreRegles(); dire(T(regle.tournant ? 'aideTournant' : 'aideAxe')); };
 $('#placer').onclick = () => { if (tenu) return; modeCadre(false); modePlacer(!placement); dire(T(placement ? 'aidePlacer' : 'aideAxe')); };
 document.querySelectorAll('.axes').forEach(b => b.onclick = () => {
   if (tenu) return; const type = b.dataset.axe;
