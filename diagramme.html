@@ -43,7 +43,7 @@ button:disabled{opacity:.4;cursor:default}
 #reglages{display:flex;flex-direction:column;gap:3px;padding-left:8px;border-left:2px solid #0B62D6}
 #reglages[hidden]{display:none}
 #rSens{display:flex;flex-direction:column;gap:3px}
-#tournants{stroke:#0B62D6;stroke-width:.45;stroke-dasharray:2 1.2;pointer-events:none}
+#tournants{stroke-width:.45;stroke-dasharray:2 1.2;pointer-events:none}
 #reglages span{font-size:12px;line-height:14px;color:var(--muted);margin-top:2px}
 #reglages div{display:flex;gap:4px}#reglages div[hidden]{display:none}
 #reglages button{min-height:32px;padding:3px 2px;font-size:12px;text-align:center}
@@ -129,10 +129,11 @@ const TXT = {
   tourL: ['Révolution (autour de l’axe)', 'Revolución (alrededor del eje)', 'Revolution (around the axis)'], nezL: ['Rotation (sur soi-même)', 'Rotación (sobre sí mismo)', 'Rotation (on the spot)'], distL: ['Distance', 'Distancia', 'Distance'],
   ajouter: ['+ Groupe', '+ Grupo', '+ Group'], dans: ['Dans le groupe', 'En el grupo', 'In the group'], entre: ['Entre groupes', 'Entre grupos', 'Between groups'],
   aideDeux: ['Pion : dans chaque groupe. Axe d’un groupe : entre les groupes. Grand axe : tout ensemble.', 'Bailarín: en cada grupo. Eje de un grupo: entre los grupos. Eje grande: todo junto.', 'Dancer: within each group. A group’s axis: between groups. Big axis: all together.'],
-  tournant: ['Miroir tournant', 'Espejo giratorio', 'Rotating mirror'],
-  aideTournant: ['Le miroir reste entre eux et tourne avec eux.', 'El espejo queda entre ellos y gira con ellos.', 'The mirror stays between them and turns with them.'],
+  tournant: ['Miroir sur l’axe', 'Espejo en el eje', 'Mirror on axis'],
+  aideTournant: ['Le miroir se met à mi-chemin, passe par l’axe et ne bouge plus.', 'El espejo se pone a mitad de camino, pasa por el eje y no se mueve más.', 'The mirror sets itself halfway, through the axis, and stays put.'],
   rien: ['Rien', 'Nada', 'None'], meme: ['Même sens', 'Igual', 'Same way'], contraire: ['Contraire', 'Contrario', 'Opposite'], bloquee: ['Bloquée', 'Fija', 'Locked'], libre: ['Libre', 'Libre', 'Free'],
-  aideWX: ['X : rotation horaire. W : rotation anti-horaire.', 'X: rotación horaria. W: rotación antihoraria.', 'X: clockwise rotation. W: anticlockwise rotation.'],
+  aideWX: ['X : rotation horaire. W : rotation anti-horaire. S : il reste sur place.', 'X: rotación horaria. W: rotación antihoraria. S: se queda en el lugar.', 'X: clockwise rotation. W: anticlockwise rotation. S: stays on the spot.'],
+  aideS: ['Garde S appuyé : il tourne sur place. Lâche S : il repart.', 'Mantén S: gira en el lugar. Suelta S: sigue.', 'Hold S: turns on the spot. Release S: moves on.'],
   aidePlacer: ['Clique où tu veux mettre l’axe, même sur un pion.', 'Haz clic donde quieras poner el eje, incluso sobre un bailarín.', 'Click where you want the axis, even on a dancer.'],
   axiale: ['Miroir', 'Espejo', 'Mirror'],
   aideAxe: ['Tire l’axe : tout le bloc bouge. Tire un pion : l’axe reste ferme.', 'Arrastra el eje: se mueve todo el bloque. Arrastra a un bailarín: el eje queda firme.', 'Drag the axis: the whole block moves. Drag a dancer: the axis stays firm.'],
@@ -707,7 +708,7 @@ plan.addEventListener('pointerdown', e => {
   if (!c) { if (pr) { e.preventDefault(); tireAxe = { quoi: pr.quoi, p, de: copie(axe), pid: e.pointerId }; try { plan.setPointerCapture(e.pointerId); } catch (_) {} } return; }
   e.preventDefault(); dire('');
   if (H.joue) { H.pause(); }
-  if (c.prise === 'corps') dire(T('aideWX'));
+  dire(T(c.prise === 'corps' ? 'aideWX' : 'aideS'));
   const parAxe = !els.has(c.id), groupe = parAxe || choisis.has(c.id) ? [...choisis] : [c.id];
   if (silence) { const m = vu.get(parAxe ? groupe[0] : c.id) ?? H.t(); if ((!parAxe || groupe.every(id => Math.abs(vu.get(id) - m) < 1e-3)) && Math.abs(m - H.t()) > 1e-3) H.va(m); }   // il repart du moment où on le voit
   const t0 = H.t();
@@ -719,8 +720,8 @@ plan.addEventListener('pointerdown', e => {
   const rang = parAxe && c.id !== 'axe' ? +c.id.slice(3) : null;        // l'axe de quel couple
   const q = !parAxe ? pose.get(c.id) : rang === null ? axe : axe.sub[rang], a = q.rot * Math.PI / 180, d = c.prise === 'nez' ? NEZ : c.prise === 'dos' ? -DOS : 0;
   const prise = { x: q.x + Math.sin(a) * d, y: q.y - Math.cos(a) * d };
-  tenu = { n, parAxe, axe: axe && copie(axe), prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, spin: 0, vise: 0, p: 0, suite: [], axes: [], S: [{ t: t0, x: q.x, y: q.y, h: q.rot, p: 0, phi: 0, ray: 1 }] };
-  if (groupe.length > 1) prepare(tenu, c.id, rang, prise);
+  tenu = { n, parAxe, axe: axe && copie(axe), prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, fige: toucheS, spin: 0, vise: 0, p: 0, suite: [], axes: [], S: [{ t: t0, x: q.x, y: q.y, h: q.rot, p: 0, phi: 0, ray: 1 }] };
+  if (groupe.length > 1) { const L = montreTournant(); prepare(tenu, c.id, rang, prise); if (tenu.centre) tenu.lignes = montreTournant() || L; }
   actifs.clear(); if (n) actifs.add(c.id); for (const o of tenu.suite) actifs.add(o.n.id);
   try { plan.setPointerCapture(e.pointerId); } catch (_) {}
   plan.classList.add('tenu'); H.lire();
@@ -733,7 +734,10 @@ function suitMain() {
   const k = tenu, m = k.main, x0 = k.x, y0 = k.y, h0 = k.h;
   if (!k.bouge) return;
   const deg = (p, q) => Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
-  if (k.centre && k.centre.bloque) {                      // distance bloquée : le danseur tenu reste sur son cercle autour de l'axe
+  if (k.fige) {                                           // S appuyé : il reste sur place et tourne seulement sur lui-même
+    if (k.prise === 'corps') k.h = tour(k.S[0].h + (k.centre && k.centre.bloque ? k.centre.phi : 0) + k.spin);
+    else if (Math.hypot(m.x - k.x, m.y - k.y) > .8) k.h = tour(deg(k, m) + (k.prise === 'dos' ? 270 : 90));
+  } else if (k.centre && k.centre.bloque) {                      // distance bloquée : le danseur tenu reste sur son cercle autour de l'axe
     const c = k.centre, pose2 = () => { const q = tourneAutour(k.S[0], c, c.phi); k.x = borne(q.x); k.y = borne(q.y); };
     if (k.prise === 'corps') {
       if (Math.hypot(m.x - c.x, m.y - c.y) > 1) { const g = deg(c, m); if (c.g !== null) c.phi += ecart(c.g, g); c.g = g; }
@@ -773,6 +777,19 @@ function ecarte(k) {
   if (l > .2) { c.ux = vx / l; c.uy = vy / l; } else if (c.ux === undefined) return;
   k.x = borne(c.x + c.ux * min); k.y = borne(c.y + c.uy * min);
 }
+/* S : appuyé, le danseur (ou l'axe) tenu reste sur place ; relâché, il repart d'où il est, sans saut */
+let toucheS = false;
+function fige(oui) {
+  toucheS = oui; const k = tenu; if (!k || !!k.fige === oui) return;
+  if (!oui) {
+    const a = k.h * Math.PI / 180, L = k.prise === 'nez' ? NEZ : k.prise === 'dos' ? -DOS : 0, but = { x: k.x + Math.sin(a) * L, y: k.y - Math.cos(a) * L };
+    k.dec.x += but.x - k.main.x; k.dec.y += but.y - k.main.y; k.main = but;
+    const c = k.centre; if (c && c.bloque && k.prise === 'corps' && Math.hypot(but.x - c.x, but.y - c.y) > 1) c.g = Math.atan2(but.y - c.y, but.x - c.x) * 180 / Math.PI;
+  }
+  k.fige = oui;
+}
+addEventListener('keyup', e => { if (e.key.toLowerCase() === 's') fige(false); });
+addEventListener('blur', () => fige(false));
 /* W et X : pendant qu'on tient un danseur par le corps, il tourne sur lui-même (20 appuis = un tour), en douceur */
 const PAS = 18;
 function tourneSeul(ms) {
@@ -787,7 +804,7 @@ function attache(d, z, s) { const q = tourneAutour(d, z, s.h - z.h); return { t:
 function repond(d, c, g, ref, s, h0) {
   const dh = s.h - h0, phi = s.phi;
   const place = u => { const q = tourneAutour(d, c, u); return { t: s.t, x: borne(c.x + (q.x - c.x) * s.ray), y: borne(c.y + (q.y - c.y) * s.ray) }; };
-  if (ref) return Object.assign(place(phi), { h: tour(d.rot + phi + ref.sens * (dh - phi) - ref.e * s.p) });
+  if (ref) return Object.assign(place(ref.sens * phi), { h: tour(d.rot + ref.sens * dh - ref.e * s.p) });
   const porte = g.tour * phi, h = tour(d.rot + (g.dist ? porte : 0) + g.nez * (dh - (g.dist ? phi : 0)));
   return g.tour ? Object.assign(place(porte), { h }) : { t: s.t, x: d.x, y: d.y, h };
 }
@@ -806,14 +823,16 @@ function prepare(k, id, rang, prise) {
   if (!S) {                                               // un seul axe, ferme : les autres répondent au danseur tenu
     const g = Object.assign({}, regles.dans); autour(G, g); k.fermes = [null];
     if (!g.tour && !g.nez && !g.tournant) return;         // deux fois « rien » : leur trajet reste intact
-    for (const i of choisis) if (i !== axe.pion && i !== id) { const d = lieu(i), ref = g.tournant ? reflet(z, d, G, choisis.size === 2 || els.get(id).kind !== els.get(i).kind) : null; met(i, s => repond(d, G, g, ref, s, z.h)); }
+    const autres = [...choisis].filter(i => i !== axe.pion && i !== id).map(i => [i, lieu(i)]), mir = g.tournant && miroirDe(G, z, autres.map(o => o[1]));
+    for (const [i, d] of autres) { const ref = mir && mir(d); met(i, s => repond(d, G, g, ref, s, z.h)); }
     return;
   }
   if (rang !== null) {                                    // on tient l'axe d'un couple : ce couple est un bloc, les autres couples lui répondent autour du grand axe
     const g = Object.assign({}, regles.entre); choisitOnglet('entre'); autour(G, g); k.fermes = [null];
+    const V = S.map(copieAxe), mir = g.tournant && miroirDe(G, z, V.filter((_, j) => j !== rang && j !== axe.couple));
     S.forEach((a, j) => {
       if (j !== rang && (axe.couple === j || (!g.tour && !g.nez && !g.tournant))) return;
-      const v = copieAxe(a), ref = g.tournant ? reflet(z, v, G, true) : null, F = j === rang ? s => s : s => repond(v, G, g, ref, s, z.h), z2 = { x: v.x, y: v.y, h: v.rot };
+      const v = V[j], ref = mir && j !== rang ? mir(v) : null, F = j === rang ? s => s : s => repond(v, G, g, ref, s, z.h), z2 = { x: v.x, y: v.y, h: v.rot };
       for (const i of a.ids) { const d = lieu(i); met(i, s => attache(d, z2, F(s))); }
       k.axes.push({ i: j, f: F });
     });
@@ -830,7 +849,8 @@ function prepare(k, id, rang, prise) {
   S.forEach((a, j) => {
     const meme = a.ids.filter(i => genre(i) === genre(id)), rm = S[w].ids.filter(i => genre(i) === genre(id)).indexOf(id), m = j === w ? id : meme[rm] || meme[0] || a.ids[rg] || a.ids[0], v = lieu(m);
     if (j !== w && a.pion !== m) met(m, s => repond(v, a, comme, null, s, z.h));
-    if (g.tour || g.nez || g.tournant) for (const o of a.ids) if (o !== m && o !== a.pion) { const d = lieu(o), ref = g.tournant ? reflet({ x: v.x, y: v.y, h: v.rot }, d, a, a.ids.length === 2 || genre(m) !== genre(o)) : null; met(o, s => repond(d, a, g, ref, s, z.h)); }
+    const autres = a.ids.filter(o => o !== m && o !== a.pion).map(o => [o, lieu(o)]), mir = g.tournant && miroirDe(a, { x: v.x, y: v.y, h: v.rot }, autres.map(o => o[1]));
+    if (g.tour || g.nez || g.tournant) for (const [o, d] of autres) { const ref = mir && mir(d); met(o, s => repond(d, a, g, ref, s, z.h)); }
   });
 }
 function avance(t) {
@@ -883,8 +903,8 @@ function montreChoisis() { for (const [id, e] of els) { e.g.classList.toggle('ch
 /* ================= AXE (un pion de plus : tête, corps, queue) ET SYMÉTRIE AXIALE (une ligne) =================
    On tient l'axe : tout le groupe sélectionné est un bloc attaché à lui. Tête ou queue : il tourne (conversion) et avance ; corps : il glisse.
    On tient un danseur : l'axe reste ferme, et trois réglages disent ce que font les autres :
-     tournant : miroir tournant, à la place de tour et nez. Le miroir passe par l'axe, à mi-chemin des deux danseurs, et tourne avec eux :
-       chacun est toujours le reflet de l'autre. À plus de deux, ceux de l'autre genre sont en miroir, les autres font pareil.
+     tournant : le miroir sur l'axe, à la place de tour et nez. La ligne passe par l'axe, là où le groupe est symétrique (à mi-chemin, pour deux),
+       et ne bouge pas pendant le geste : en face, on fait le reflet (révolution et rotation contraires) ; du même côté, on fait pareil.
      tour : révolution, autour de l'axe (0 rien, 1 même sens, -1 contraire) · nez : rotation, sur soi-même (0 rien, 1 même sens, -1 contraire) · dist : 1 bloquée, 0 libre.
    L'axe posé sur un danseur (axe.pion) : ce danseur devient l'axe. tr garde où était l'axe à chaque moment.
    Avec la ligne, ceux de l'autre côté font le geste en miroir ; ceux du même côté bougent en parallèle.
@@ -917,22 +937,42 @@ function metAxe(a) {
   }
   montreTournant();
 }
-/* miroir tournant : la réponse de B au danseur tenu A autour de c ; e : ce que son nez corrige peu à peu pour être le vrai reflet */
-function reflet(A, B, c, mir) {
-  const g = q => Math.atan2(q.y - c.y, q.x - c.x) * 180 / Math.PI, l = q => Math.hypot(q.x - c.x, q.y - c.y);
-  return mir ? { sens: -1, e: l(A) < .5 || l(B) < .5 ? 0 : ecart(g(A) + g(B) + 180 - A.h, B.rot) } : { sens: 1, e: 0 };
+/* la ligne du miroir : elle passe par l'axe c. Pour deux, à mi-chemin ; à plus de deux, là où ils sont le plus symétriques. Rend sa perpendiculaire [nx, ny] */
+function ligneAxe(c, Q) {
+  if (Q.length === 2) {
+    const [a, b] = Q.map(q => [q.x - c.x, q.y - c.y]), la = Math.hypot(...a), lb = Math.hypot(...b); if (la < .5 || lb < .5) return null;
+    const nx = a[0] / la - b[0] / lb, ny = a[1] / la - b[1] / lb, n = Math.hypot(nx, ny); return n < .01 ? [-a[1] / la, a[0] / la] : [nx / n, ny / n];
+  }
+  let m = null;
+  for (const deg of [0, 90, ...Array.from({ length: 360 }, (_, i) => i / 2)]) {
+    const nx = Math.cos(deg * Math.PI / 180), ny = Math.sin(deg * Math.PI / 180); let e = 0;
+    for (const q of Q) { const d = 2 * ((q.x - c.x) * nx + (q.y - c.y) * ny); e += Math.min(...Q.map(o => Math.hypot(o.x - q.x + d * nx, o.y - q.y + d * ny))); }
+    if (!m || e < m.e - .05 * Q.length) m = { e, n: [nx, ny] };
+  }
+  return m && m.n;
 }
-function montreTournant() {                               // une ligne entre deux danseurs, ou entre deux couples
-  const Z = $('#tournants'), L = []; Z.textContent = '';
+/* le miroir sur l'axe : comment chacun répond au danseur (ou au groupe) tenu A. sens -1 : en face, il fait le reflet ; e : ce que son nez corrige peu à peu pour être le vrai reflet */
+function miroirDe(c, A, autres) {
+  const T = [{ x: A.x, y: A.y, rot: A.h }, ...autres], n = ligneAxe(c, T); if (!n) return () => ({ sens: 1, e: 0 });
+  const cote = q => (q.x - c.x) * n[0] + (q.y - c.y) * n[1], k = cote(T[0]), dir = 2 * Math.atan2(n[1], n[0]) * 180 / Math.PI;      // nez : h devient dir - h
+  return B => {
+    if (T.length > 2 && cote(B) * k >= -1e-6) return { sens: 1, e: 0 };
+    const d = 2 * cote(B), x = B.x - d * n[0], y = B.y - d * n[1]; let vis = T[0], m = Math.hypot(x - vis.x, y - vis.y);           // son vis-à-vis
+    for (const q of T) if (q !== B && cote(q) * k >= 0) { const l = Math.hypot(x - q.x, y - q.y); if (l < m - .01) { m = l; vis = q; } }
+    return { sens: -1, e: ecart(dir - vis.rot, B.rot) };
+  };
+}
+function montreTournant() {                               // la ligne du miroir, dans chaque groupe ou entre les groupes
+  const Z = $('#tournants'), L = [], P2 = ids => ids.map(i => pose.get(i)); Z.textContent = '';
+  if (tenu && tenu.lignes) { for (const [c, n, l, t] of tenu.lignes) ligne(c, n, l, t); return; }       // pendant le geste, elle ne bouge pas
   if (axe && axe.type === 'axe') {
-    if (regles.dans.tournant) { if (axe.sub) for (const a of axe.sub) if (a.ids.length === 2) L.push([a, ...a.ids.map(i => pose.get(i))]); else if (choisis.size === 2) L.push([axe, ...[...choisis].map(i => pose.get(i))]); }
-    if (axe.sub && axe.sub.length === 2 && regles.entre.tournant) L.push([axe, ...axe.sub]);
+    const niveau = o => !tenu || !tenu.centre || onglet === o;                                        // pendant le geste, seulement la ligne qui sert
+    if (regles.dans.tournant && niveau('dans')) { if (axe.sub) axe.sub.forEach((a, i) => { if (a.ids.length > 1) L.push([a, P2(a.ids.filter(o => o !== a.pion)), 14, teinte(i)]); }); else L.push([axe, P2([...choisis].filter(o => o !== axe.pion)), 14, teinte(0)]); }
+    if (axe.sub && regles.entre.tournant && niveau('entre')) L.push([axe, axe.sub.filter((_, j) => j !== axe.couple), 40, '#18233A']);
   }
-  for (const [c, A, B] of L) {
-    if (!A || !B) continue; const a = [A.x - c.x, A.y - c.y], b = [B.x - c.x, B.y - c.y], la = Math.hypot(...a), lb = Math.hypot(...b); if (la < .5 || lb < .5) continue;
-    let nx = a[0] / la - b[0] / lb, ny = a[1] / la - b[1] / lb; const n = Math.hypot(nx, ny), l = c === axe && axe.sub ? 40 : 14; if (n < .01) { nx = -a[1] / la; ny = a[0] / la; } else { nx /= n; ny /= n; }
-    mk('line', { x1: c.x - ny * l, y1: c.y + nx * l, x2: c.x + ny * l, y2: c.y - nx * l }, Z);
-  }
+  const vues = []; for (const [c, Q, l, t] of L) if (Q.length > 1 && Q.every(Boolean)) { const n = ligneAxe(c, Q); if (n) { vues.push([{ x: c.x, y: c.y }, n, l, t]); ligne(c, n, l, t); } }
+  function ligne(c, [nx, ny], l, t) { mk('line', { x1: c.x - ny * l, y1: c.y + nx * l, x2: c.x + ny * l, y2: c.y - nx * l, stroke: t }, Z); }
+  return vues;
 }
 function milieu(ids) { const Q = ids.map(id => pose.get(id)).filter(Boolean); return { x: Q.reduce((s, q) => s + q.x, 0) / Q.length, y: Q.reduce((s, q) => s + q.y, 0) / Q.length, Q }; }
 /* un axe neuf se pose au milieu de ses danseurs et regarde comme eux */
@@ -1106,6 +1146,7 @@ $('#enregistrer').onclick = () => {
 addEventListener('keydown', e => {
   const wx = e.ctrlKey || e.metaKey || e.altKey ? 0 : { w: -1, x: 1 }[e.key.toLowerCase()];
   if (tenu && wx) { e.preventDefault(); if (tenu.prise === 'corps') tenu.vise += wx * PAS; return; }
+  if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (tenu) e.preventDefault(); fige(true); return; }
   if (!fig || e.repeat) return;
   if (e.code === 'Space' && !/^(BUTTON)$/.test(document.activeElement.tagName)) { e.preventDefault(); if (!tenu) $('#lire').click(); }
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); annule(); }
