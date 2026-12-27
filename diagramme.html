@@ -29,7 +29,9 @@ body{position:fixed;inset:0;font:14px var(--sans);color:var(--text);background:v
 #temps{grid-area:t;display:flex;align-items:center;gap:12px;padding:0 14px}
 #lignes{flex:1;min-width:0;display:flex;flex-direction:column}#frise{position:relative;height:15px;margin:0 8px;touch-action:none}
 #frise div{position:absolute;top:0;bottom:1px;box-sizing:border-box;background:#0B62D6;opacity:.75;border-radius:4px;border:1px solid #fff}
-#frise i{position:absolute;right:-5px;top:-1px;bottom:-1px;width:11px;cursor:ew-resize}#frise i::after{content:"";position:absolute;left:3px;top:2px;bottom:2px;width:4px;border-radius:2px;background:#18233A}
+#frise .mobile{cursor:grab;background:#3B86E8;opacity:.7}
+#frise i{position:absolute;margin-left:-6px;top:-1px;bottom:-1px;width:9px;cursor:ew-resize}#frise i::after{content:"";position:absolute;left:3px;top:2px;bottom:2px;width:4px;border-radius:2px;background:#18233A}
+#frise input{position:absolute;top:0;width:14px;height:14px;margin:0 0 0 5px;accent-color:#18233A;cursor:pointer}
 #barre{width:100%;height:20px;margin:0;accent-color:var(--red);cursor:pointer}
 #ou{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
 button{font:600 15px/1.25 var(--sans);color:var(--text);background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:46px;cursor:pointer;text-align:left;overflow-wrap:anywhere}
@@ -161,6 +163,9 @@ const TXT = {
   toutAnnuler: ['Tout annuler', 'Deshacer todo', 'Undo all'], aideTout: ['Tous les mouvements de cette danse sont effacés. Annuler les rend.', 'Se borraron todos los movimientos de esta danza. Deshacer los recupera.', 'All movements of this dance are cleared. Undo brings them back.'],
   cercle: ['Cercle', 'Círculo', 'Circle'], aideCercle: ['Cercle : seule la place des couples change. Molette sur le plan pour zoomer.', 'Círculo: solo cambia el lugar de las parejas. Rueda sobre el plano para el zoom.', 'Circle: only the couples’ places change. Wheel on the plan to zoom.'],
   duree: ['Durée de la séquence : ', 'Duración de la secuencia: ', 'Sequence length: '], mesures: ['mesures', 'compases', 'bars'], aideBloc: ['Tire le bord droit du bloc bleu, au-dessus de la barre du temps, pour l’allonger ou la réduire.', 'Arrastra el borde derecho del bloque azul, encima de la barra de tiempo, para alargarla o acortarla.', 'Drag the right edge of the blue block, above the time bar, to stretch or shrink it.'],
+  jEcoute: ['J’écoute la musique…', 'Escucho la música…', 'Listening to the music…'], calee: ['Calée là où la musique revient.', 'Colocada donde vuelve la música.', 'Placed where the music comes back.'],
+  raccord: ['Raccord', 'Enlace', 'Blend'], racOui: ['Raccord coché : la fin d’une séquence fond dans le début de l’autre.', 'Enlace activado: el final de una secuencia se funde con el comienzo de la otra.', 'Blend on: the end of one sequence fades into the start of the next.'], racNon: ['Raccord décoché : ça coupe net.', 'Enlace desactivado: corte seco.', 'Blend off: clean cut.'],
+  emboite: ['Emboîtée de ', 'Encajada ', 'Overlaps by '], commence: ['Commence à la mesure ', 'Empieza en el compás ', 'Starts at bar '],
   garder: ['Garder la séquence', 'Guardar la secuencia', 'Keep the sequence'], lissage: ['Lissage', 'Suavizado', 'Smoothing'],
   repeter: ['Répéter la séquence', 'Repetir la secuencia', 'Repeat the sequence'], tousCouples: ['Tous les couples la font', 'La hacen todas las parejas', 'All couples do it'],
   sansMvt: ['Ces danseurs n’ont pas encore de mouvement.', 'Estos bailarines todavía no tienen movimiento.', 'These dancers have no movement yet.'],
@@ -925,7 +930,11 @@ function lache() {
   const ax = i => i === null ? axe : axe.sub[i];
   for (const i of k.fermes || []) { const a = ax(i); if (!a.mis) { const ici = { t: k.t0, x: a.x, y: a.y, rot: a.rot }; a.tr = a.tr.length > 1 ? a.tr.filter(q => q.t < k.t0).concat(ici) : [Object.assign(ici, { t: -1 })]; } a.mis = true; }       // cet axe est resté ferme : il ne se recentre pas
   for (const m of k.axes) { const a = ax(m.i); a.tr = a.tr.filter(q => q.t < k.t0).concat(k.S.map(s => { const q = m.f(s); return { t: s.t, x: q.x, y: q.y, rot: q.h }; })); }
-  if (fig.sequence) { const q = fig.sequence, touche = [n && n.id, ...k.suite.map(o => o.n.id)]; if (q.qui.some(o => touche.includes(o.id))) q.places = q.places.filter(p => p + dureeSeq(q) <= k.t0 + 1e-3); if (touche.some(i => i && !q.qui.some(o => o.id === i))) q.tous = 0; }   // repris à la main : le curseur de lissage n'y touche plus
+  if (fig.sequence) {                                      // geste repris à la main : les blocs touchés gardent la retouche
+    const q = fig.sequence, d = dureeSeq(q), touche = [n && n.id, ...k.suite.map(o => o.n.id)]; listes(q);
+    if (q.qui.some(o => touche.includes(o.id))) { q.places.forEach((p, i) => { if (p + d > k.t0 + 1e-3 && p < t1 - 1e-3) q.libre[i] = true; }); if (silence) while (q.places.length > 1 && q.places[q.places.length - 1] > t1 - 1e-3) { q.places.pop(); q.raccord.pop(); q.libre.pop(); } }
+    if (touche.some(i => i && !q.qui.some(o => o.id === i))) q.tous = 0;
+  }
   const h = passe.get(P.cur) || []; h.push({ fig: k.avant, t: k.t0, axe: k.axe }); if (h.length > 100) h.shift(); passe.set(P.cur, h);
   H.va(t1); sale = true; change();
 }
@@ -1162,7 +1171,7 @@ function change() { aEnregistrer = true; etatAnnuler(); gardeDanses(); }
 function choisit(i, t = 0) {
   if (tenu) lache();
   H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig;
-  modeCadre(false); choisis.clear(); groupes = []; metAxe(null); construit(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); actifs.clear(); vu.clear(); recale = true; dessine(H.t()); chargeMusique(d); dire(''); $('#motSeq').textContent = '';
+  modeCadre(false); choisis.clear(); groupes = []; metAxe(null); construit(); soigne(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); actifs.clear(); vu.clear(); recale = true; dessine(H.t()); regle(Math.max(100, 2 * Math.max(0, ...[...pose.values()].map(q => Math.max(Math.abs(q.x - 50), Math.abs(q.y - 50)) + (q.x || q.y ? 5 : 0))))); chargeMusique(d); dire(''); $('#motSeq').textContent = '';
   for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i));
   for (const s of ['#lire', '#silence', '#decalage', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
   etatAnnuler(); sale = true;
@@ -1240,28 +1249,80 @@ function angleEntre(A, Z) {
   return Math.hypot(c, e) > .5 ? Math.atan2(e, c) : ecart(A[0][2], Z[0][2]) * Math.PI / 180;
 }
 const ici3 = (Q, id) => { const q = Q.get(id); return [q.x, q.y, q.rot]; };
-function poseSeq(q, t0, Z) {                               // les danseurs de la séquence la font à partir de t0, depuis leurs places Z
-  let M = q.qui.map(o => lisse(o.S, q.lisse));
-  if (M.every(L => { const z = L[L.length - 1]; return Math.hypot(z[0] - L[0][0], z[1] - L[0][1]) < 12 && Math.abs(ecart(z[2], L[0][2])) < 60; })) M = M.map(revient);
-  const a = angleEntre(M.map(L => L[0]), Z), C = Math.cos(a), S = Math.sin(a), pas = dureeSeq(q) / q.L / PAS_SEQ, t1 = t0 + dureeSeq(q), sil = silence; silence = false;
-  q.qui.forEach((o, j) => {
-    const n = fig.nodes.find(m => m.id === o.id), d = M[j][0];
-    ecrisTrajet(n, M[j].map((k, i) => { const x = k[0] - d[0], y = k[1] - d[1]; return { t: t0 + i * pas, x: Z[j][0] + x * C - y * S, y: Z[j][1] + x * S + y * C, h: Z[j][2] + k[2] - d[2] }; }), t0, t1, .08, 2);
-  });
-  silence = sil;
-}
-const places3 = (q, t) => { const Q = Modele.placeAll(fig, inst, t); return q.qui.map(o => ici3(Q, o.id)); };
-/* les séquences collées bout à bout restent collées ; une séquence posée plus loin garde sa mesure ; seulement des séquences complètes */
-function placesPour(q, D) { const V = [], d = dureeSeq(q); q.places.forEach((p, k) => { const fin = k ? V[k - 1] + D : p; V.push(k && Math.abs(p - q.places[k - 1] - d) < .05 ? fin : Math.max(p, fin)); }); return V.filter((p, k) => !k || p + D <= fig.loop + 1e-6); }
-function refait(q, D) {                                    // tout réécrire après un réglage ; les gestes faits après ou entre les séquences restent
-  const avant = q.places, d = dureeSeq(q), Z = avant.map(t => places3(q, t)), V = placesPour(q, D), couverts = avant.filter(p => p + d <= q.tous + .05).length;
-  for (const o of q.qui) { const n = fig.nodes.find(m => m.id === o.id); n.keys = n.keys.filter(c => !avant.some(p => c.t >= p - 2e-3 && c.t < p + d - 2e-3)); }
+/* raccord[k] : le raccord entre le bloc k-1 et le bloc k est coché ; libre[k] : bloc retouché à la main, on garde ce qui s'y fait vraiment */
+function listes(q) { q.raccord = q.places.map((_, k) => !q.raccord || q.raccord[k] !== false); q.libre = q.places.map((_, k) => !!(q.libre && q.libre[k])); }
+const proche = L => { const z = L[L.length - 1]; return Math.hypot(z[0] - L[0][0], z[1] - L[0][1]) < 12 && Math.abs(ecart(z[2], L[0][2])) < 60; };
+const entre3 = (L, x) => { x = Math.max(0, Math.min(L.length - 1, x)); const k = Math.min(L.length - 2, Math.floor(x)), u = x - k, a = L[k], b = L[k + 1]; return [0, 1, 2].map(c => a[c] + (b[c] - a[c]) * u); };
+/* les séquences collées ou emboîtées le restent ; une séquence posée plus loin garde sa mesure ; seulement des séquences complètes */
+function placesPour(q, D) { const V = [], P = q.places, d = dureeSeq(q); P.forEach((p, k) => { const o = k ? P[k - 1] + d - p : -1; V.push(!k ? p : o > -.05 ? V[k - 1] + D - Math.min(D / 2, Math.max(0, o)) : Math.max(p, V[k - 1] + D)); }); return V.filter((p, k) => !k || p + D <= fig.loop + 1e-6); }
+/* Tout réécrire : D la durée, V les places des blocs (avant : les anciennes). Les gestes faits après ou entre les blocs restent.
+   Deux blocs qui se couvrent : raccord coché, la fin de l'un fond dans le début de l'autre ; décoché, on coupe net au début du suivant. */
+function refait(q, { D = dureeSeq(q), V = placesPour(q, D) } = {}) {
+  listes(q); const P = q.places, d = dureeSeq(q), ids = q.qui.map(o => o.id), A = suit(ids), la = t => A.map(L => entre3(L, t * PAS_SEQ)), couverts = P.filter(p => p + d <= q.tous + .05).length, nd = Math.ceil(d * PAS_SEQ);
+  const pris = P.map((p, k) => q.libre[k] ? A.map(L => Array.from({ length: nd + 1 }, (_, i) => entre3(L, (p + d * i / nd) * PAS_SEQ))) : null);
   if (!q.serre && Math.abs(D - d) > 1e-6) {                 // séquence gardée avant ce réglage : on enlève d'abord ses attentes du début et de la fin
-    const S = q.qui.map(o => o.S), [i, f] = bornesEx(S); if (f > i) { const m = serre(S, i, f); q.L = m.L; q.qui.forEach((o, j) => { o.S = m.S[j]; }); V.forEach((p, k) => { V[k] = p + i / PAS_SEQ; }); while (V.length > 1 && V[V.length - 1] + D > fig.loop + 1e-6) V.pop(); } q.serre = true;
+    const S = q.qui.map(o => o.S), [i, f] = bornesEx(S); if (f > i) { const m = serre(S, i, f); q.L = m.L; q.qui.forEach((o, j) => { o.S = m.S[j]; }); V = V.map(p => p + i / PAS_SEQ); while (V.length > 1 && V[V.length - 1] + D > fig.loop + 1e-6) V.pop(); } q.serre = true;
   }
-  q.D = D; q.places = V; V.forEach((t, k) => poseSeq(q, t, Z[k]));
-  if (q.tous) copieTous(q, couverts === avant.length && q.tous > avant[couverts - 1] + d + 1.05 ? Math.max(q.tous, V[V.length - 1] + D) : couverts ? V[Math.min(couverts, V.length) - 1] + D : q.tous);
+  const uni = (W, L, e, k) => k > 0 && k < W.length && W[k] <= W[k - 1] + e + .05, M = q.qui.map(o => lisse(o.S, q.lisse)), ferme = M.every(proche), R = ferme ? M.map(revient) : M, B = [];
+  V.forEach((p, k) => {
+    const X = pris[k] || (uni(V, 0, D, k + 1) && q.raccord[k + 1] === false ? M : R), f = pris[k] ? X.every(proche) : ferme, av = B[k - 1];
+    const Z = !k ? la(P.length ? P[0] : p) : uni(V, 0, D, k) || uni(P, 0, d, k) ? av.f ? av.Z : av.X.map((_, j) => av.va(j, 1)) : la(k < P.length ? P[k] : p);
+    const a = angleEntre(X.map(L => L[0]), Z), C = Math.cos(a), S = Math.sin(a);
+    B.push({ p, X, Z, f, va: (j, u) => { const L = X[j], o = L[0], c = entre3(L, u * (L.length - 1)), x = c[0] - o[0], y = c[1] - o[1]; return [Z[j][0] + x * C - y * S, Z[j][1] + x * S + y * C, Z[j][2] + c[2] - o[2]]; } });
+  });
+  for (const id of ids) { const n = fig.nodes.find(m => m.id === id); if (n.keys) n.keys = n.keys.filter(c => !P.some(p => c.t >= p - 2e-3 && c.t < p + d - 2e-3)); }
+  q.D = D; q.places = V; listes(q); const sil = silence; silence = false;
+  for (let a = 0; a < V.length;) {                         // une suite de blocs qui se touchent = un seul trajet
+    let b = a; while (uni(V, 0, D, b + 1)) b++;
+    const t0 = V[a], t1 = V[b] + D, T = []; for (let i = 0; t0 + i / PAS_SEQ < t1 - 1e-3; i++) T.push(t0 + i / PAS_SEQ); T.push(t1);
+    ids.forEach((id, j) => {
+      const tours = B.map((_, k) => { if (k <= a || k > b) return 0; const m = (V[k] + V[k - 1] + D) / 2; return 360 * Math.round((B[k - 1].va(j, (m - V[k - 1]) / D)[2] - B[k].va(j, (m - V[k]) / D)[2]) / 360); });
+      let k = a, som = 0; ecrisTrajet(fig.nodes.find(m => m.id === id), T.map(t => {
+        while (k < b && t >= V[k + 1] - 1e-6) { k++; som += tours[k]; }
+        const c = B[k].va(j, (t - V[k]) / D), o = k > a ? V[k - 1] + D - V[k] : 0; c[2] += som;
+        if (o > .05 && q.raccord[k] && t < V[k] + o) { const v = (t - V[k]) / o, w = v * v * (3 - 2 * v), z = B[k - 1].va(j, (t - V[k - 1]) / D); z[2] += som - tours[k]; for (let i = 0; i < 3; i++) c[i] = z[i] + (c[i] - z[i]) * w; }
+        return { t, x: c[0], y: c[1], h: c[2] };
+      }), t0, t1, .08, 2);
+    });
+    a = b + 1;
+  }
+  silence = sil;
+  if (q.tous) copieTous(q, couverts === P.length && q.tous > P[couverts - 1] + d + 1.05 ? Math.max(q.tous, V[V.length - 1] + D) : couverts ? V[Math.min(couverts, V.length) - 1] + D : q.tous);
 }
+/* fichiers d'avant : un bloc retouché à la main avait disparu de la frise ; s'il commence comme les autres, on le remet */
+function soigne() {
+  const q = fig.sequence; if (!q || q.libre) return; listes(q); if (!q.places.length) return; const D = dureeSeq(q), A = suit(q.qui.map(o => o.id)), m = Math.floor(D * PAS_SEQ / 2);
+  for (;;) { const p = q.places[q.places.length - 1], a = Math.round(p * PAS_SEQ), b = Math.round((p + D) * PAS_SEQ); if (p + 2 * D > fig.loop + 1e-6) break; let e = 0; for (const L of A) for (let k = 0; k <= m; k++) e = Math.max(e, Math.hypot(L[a + k][0] - L[b + k][0], L[a + k][1] - L[b + k][1])); if (e > .3) break; q.places.push(p + D); q.raccord.push(true); q.libre.push(true); }
+}
+/* ---- écouter la musique : où revient-elle ? ---- */
+const ecoutees = new WeakMap();
+async function ecoute(d) {
+  if (ecoutees.has(d.audio)) return ecoutees.get(d.audio);
+  const F = 11025, buf = await (await fetch(d.audio.data)).arrayBuffer(), son = await new OfflineAudioContext(1, 1, F).decodeAudioData(buf), n = son.length, x = new Float32Array(n);
+  for (let c = 0; c < son.numberOfChannels; c++) { const v = son.getChannelData(c); for (let i = 0; i < n; i++) x[i] += v[i]; }
+  const N = 2048, pas = (Modele.METER_BEATS[d.fig.meter] || 2) * 60 / d.fig.bpm / 16 * F, T = Math.floor((n - N) / pas), E = [], cos = new Float32Array(N / 2), sin = new Float32Array(N / 2), han = new Float32Array(N), note = new Int8Array(N / 2).fill(-1);
+  for (let i = 0; i < N / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / N); sin[i] = -Math.sin(2 * Math.PI * i / N); const f = i * F / N; if (f > 120 && f < 2500) note[i] = ((Math.round(12 * Math.log2(f / 440)) % 12) + 12) % 12; }
+  for (let i = 0; i < N; i++) han[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
+  const re = new Float32Array(N), im = new Float32Array(N);
+  for (let t = 0; t < T; t++) {
+    const o = Math.floor(t * pas); for (let i = 0, j = 0; i < N; i++) { re[j] = x[o + i] * han[i]; im[j] = 0; let m = N >> 1; while (m >= 1 && j & m) { j ^= m; m >>= 1; } j |= m; }
+    for (let l = 2; l <= N; l <<= 1) for (let i = 0, h = l >> 1, s = N / l; i < N; i += l) for (let k = 0; k < h; k++) { const a = i + k, b = a + h, c = cos[k * s], g = sin[k * s], u = re[b] * c - im[b] * g, v = re[b] * g + im[b] * c; re[b] = re[a] - u; im[b] = im[a] - v; re[a] += u; im[a] += v; }
+    const c = new Float32Array(12); for (let i = 0; i < N / 2; i++) if (note[i] >= 0) c[note[i]] += Math.hypot(re[i], im[i]); E.push(c);
+  }
+  const norme = L => { for (const c of L) { const l = Math.hypot(...c) || 1; for (let i = 0; i < 12; i++) c[i] /= l; } }; norme(E);
+  const m = new Float32Array(12); for (const c of E) for (let i = 0; i < 12; i++) m[i] += c[i] / E.length; for (const c of E) for (let i = 0; i < 12; i++) c[i] -= m[i]; norme(E);
+  ecoutees.set(d.audio, E); return E;
+}
+/* où la musique qu'on entend à partir de p revient, un peu avant la fin de la séquence : [écart en mesures, ressemblance], les meilleurs d'abord */
+function retours(E, p, D) {
+  const a = Math.round(p * 16), R = [];
+  for (let lag = Math.ceil(D * .85 * 16); lag <= (D + .5) * 16; lag++) { let s = 0, n = 0; for (let k = a; k < a + D * 16 && k + lag < E.length; k++) { const u = E[k], v = E[k + lag]; for (let i = 0; i < 12; i++) s += u[i] * v[i]; n++; } if (n > D * 8) R.push([lag / 16, s / n]); }
+  const moy = R.reduce((a, r) => a + r[1], 0) / (R.length || 1), et = Math.sqrt(R.reduce((a, r) => a + (r[1] - moy) ** 2, 0) / (R.length || 1)) || 1;
+  return R.filter((r, i) => (!i || r[1] >= R[i - 1][1]) && (i === R.length - 1 || r[1] > R[i + 1][1])).map(r => [r[0], r[1], (r[1] - moy) / et]).sort((a, b) => b[1] - a[1]);
+}
+const oreille = new WeakMap();                            // le même résultat, sans attendre, pour l'aimant de la frise
+async function prepareEcoute(d) { try { if (!d.audio || !d.audio.data) return null; const E = await ecoute(d); oreille.set(d, E); return E; } catch (_) { return null; } }
+function retourMusique(E, p, D) { const r = E && retours(E, p, D)[0]; return r && r[1] > .12 && r[2] > 2.4 ? r[0] : null; }        // null : pas assez sûr
 function copieTous(q, fin) {                               // couple 5 → 6, 7, 8, 1… ; une séquence à deux couples passe de deux en deux
   const D = inst.filter(i => i.kind === 'H' || i.kind === 'D'), N = [...new Set(D.map(i => i.num))].sort((a, b) => a - b), rang = o => N.indexOf(o.num), pris = new Set(q.qui.map(rang)), faits = [];
   const ids = q.qui.map(o => o.id), deb = bornesMvt(suit(ids))[0], Q = Modele.placeAll(fig, inst, deb);
@@ -1291,39 +1352,55 @@ $('#garder').onclick = () => {
   faitSequence(() => {
     const S = suit(ids), [d, f] = bornesEx(S); if (!(f > d)) return { dit: T('sansMvt') };
     const m = serre(S, d, f), a = d / PAS_SEQ; if (a + m.L > fig.loop + 1e-6) return { dit: T('tropCourt') };
-    const q = { L: m.L, D: m.L, serre: true, lisse: +$('#lisse').value, places: [a], tous: 0, qui: ids.map((id, j) => { const i = inst.find(o => o.id === id); return { id, kind: i.kind, num: i.num, S: m.S[j] }; }) }, Z = places3(q, a);
+    const q = { L: m.L, D: m.L, serre: true, lisse: +$('#lisse').value, places: [a], tous: 0, qui: ids.map((id, j) => { const i = inst.find(o => o.id === id); return { id, kind: i.kind, num: i.num, S: m.S[j] }; }) };
     for (const id of ids) { const n = fig.nodes.find(o => o.id === id); n.keys = n.keys.filter((c, i) => !i || c.t < a); }
-    fig.sequence = q; poseSeq(q, a, Z); return { ok: true, va: a + m.L, dit: T('gardee') + nomsSeq(q) + ` · ${m.L} ${T('mesures')}. ` + T('aideBloc') };
+    q.places = []; fig.sequence = q; refait(q, { D: m.L, V: [a] }); return { ok: true, va: a + m.L, dit: T('gardee') + nomsSeq(q) + ` · ${m.L} ${T('mesures')}. ` + T('aideBloc') };
   });
 };
-$('#repeter').onclick = () => {
-  if (tenu || !fig || !fig.sequence) return;
+let attend = false;
+$('#repeter').onclick = async () => {
+  if (tenu || attend || !fig || !fig.sequence) return;
+  const F = fig, d = P.list[P.cur]; attend = true; $('#motSeq').textContent = T('jEcoute'); await new Promise(ok => setTimeout(ok, 30)); const E = await prepareEcoute(d); attend = false; if (tenu || fig !== F) { $('#motSeq').textContent = ''; return; }
   faitSequence(() => {
-    const q = fig.sequence, D = dureeSeq(q), bout = q.places.length ? q.places[q.places.length - 1] + D : 0, mvt = bornesEx(suit(q.qui.map(o => o.id)))[1] / PAS_SEQ;
+    const q = fig.sequence, D = dureeSeq(q), der = q.places[q.places.length - 1], bout = q.places.length ? der + D : 0, mvt = bornesEx(suit(q.qui.map(o => o.id)))[1] / PAS_SEQ;
     const colle = bout && mvt < bout + .1, fin = colle ? bout : mvt, ph = q.places.length ? q.places[0] % 1 : 0, ici = Math.round(H.t() - ph) + ph;       // plus loin : sur le même temps de la mesure
-    const t0 = ici > fin + .6 ? ici : colle ? bout : Math.max(0, Math.ceil(fin - ph - .02) + ph); if (t0 + D > fig.loop + 1e-6) return { dit: T('tropCourt') };
-    const Z = places3(q, t0); for (const o of q.qui) { const n = fig.nodes.find(m => m.id === o.id); if (n.keys) n.keys = n.keys.filter((c, i) => !i || c.t <= fin + .1); }
-    poseSeq(q, t0, Z); q.places.push(t0); return { ok: true, va: t0, dit: T('repetee') + nomsSeq(q) + deA(Math.floor(t0 + .02), Math.ceil(t0 + D - .02)) };
+    const lag = colle ? retourMusique(E, der, D) : null, cale = lag !== null && ici <= fin + .6, t0 = ici > fin + .6 ? ici : cale ? der + Math.max(D / 2, lag) : colle ? bout : Math.max(0, Math.ceil(fin - ph - .02) + ph);
+    if (t0 + D > fig.loop + 1e-6) return { dit: T('tropCourt') };
+    for (const o of q.qui) { const n = fig.nodes.find(m => m.id === o.id); if (n.keys) n.keys = n.keys.filter((c, i) => !i || c.t <= fin + .1); }
+    refait(q, { V: [...q.places, t0] }); return { ok: true, va: t0, dit: T('repetee') + nomsSeq(q) + deA(Math.floor(t0 + .02), Math.ceil(t0 + D - .02)) + (cale ? '. ' + T('calee') : '') };
   });
 };
 /* ---- la frise : un bloc par séquence, au-dessus de la barre du temps ; on tire le bord droit, comme dans un logiciel de son ---- */
 let etire = null;
 const nMes = D => String(Math.round(D * 100) / 100).replace('.', LANG === 'en' ? '.' : ',');
 function montreFrise() {
-  const F = $('#frise'), q = fig && fig.sequence; F.textContent = ''; if (!q) return; const D = etire ? etire.D : dureeSeq(q);
-  placesPour(q, D).forEach((p, k) => { const b = document.createElement('div'); b.style.left = p / fig.loop * 100 + '%'; b.style.width = D / fig.loop * 100 + '%'; const i = document.createElement('i'); i.dataset.k = k; b.appendChild(i); F.appendChild(b); });
+  const F = $('#frise'), q = fig && fig.sequence; F.textContent = ''; if (!q) return; const D = etire ? etire.D : dureeSeq(q), V = etire && etire.V || placesPour(q, D), pc = t => t / fig.loop * 100 + '%', suite = [];
+  const met = (tag, k, t) => { const e = document.createElement(tag); e.dataset.k = k; e.style.left = pc(t); return e; };
+  V.forEach((p, k) => {
+    const b = met('div', k, p); b.style.width = pc(D); if (k) b.className = 'mobile'; F.appendChild(b); suite.push(met('i', k, p + D));
+    if (k && p <= V[k - 1] + D + .05) { const c = met('input', k, V[k - 1] + D); c.type = 'checkbox'; c.checked = !q.raccord || q.raccord[k] !== false; c.title = T('raccord'); c.setAttribute('aria-label', T('raccord') + ' ' + k);
+      c.onchange = () => { const v = c.checked; if (tenu || etire) return; faitSequence(() => { listes(fig.sequence); fig.sequence.raccord[k] = v; refait(fig.sequence); return { ok: true, dit: T(v ? 'racOui' : 'racNon') }; }, true); }; suite.push(c); }
+  });
+  F.append(...suite);
 }
 $('#frise').addEventListener('pointerdown', e => {
-  if (tenu || etire || e.target.tagName !== 'I') return; e.preventDefault(); H.pause(); const q = fig.sequence;
-  etire = { pid: e.pointerId, k: +e.target.dataset.k, D: dureeSeq(q), D0: dureeSeq(q), x: e.clientX }; $('#frise').setPointerCapture(e.pointerId);
+  const g = e.target.tagName; if (tenu || etire || attend || g === 'INPUT' || e.target.dataset.k === undefined || (g === 'DIV' && !+e.target.dataset.k)) return; e.preventDefault(); H.pause(); const q = fig.sequence, D = dureeSeq(q);
+  etire = { pid: e.pointerId, k: +e.target.dataset.k, D, D0: D, x: e.clientX, bord: g === 'I', V: null, d: 0 }; $('#frise').setPointerCapture(e.pointerId); if (!etire.bord) prepareEcoute(P.list[P.cur]);
 });
 $('#frise').addEventListener('pointermove', e => {
-  if (!etire || e.pointerId !== etire.pid) return; const q = fig.sequence, b = temps_(), v = etire.D0 + (e.clientX - etire.x) / $('#frise').clientWidth * fig.loop / (etire.k + 1);   // le bord suit la souris, même sur le 3e bloc
-  const max = Math.min(q.L * 2, fig.loop - q.places[0]); etire.D = Math.max(Math.max(1 / b, q.L / 2), Math.min(max, Math.round(v * b) / b)); montreFrise(); $('#motSeq').textContent = `${T('duree')}${nMes(etire.D)} ${T('mesures')}`;
+  if (!etire || e.pointerId !== etire.pid) return; const q = fig.sequence, b = temps_(), k = etire.k, dx = (e.clientX - etire.x) / $('#frise').clientWidth * fig.loop;
+  if (etire.bord) {
+    const max = Math.min(q.L * 2, fig.loop - q.places[0]); etire.D = Math.max(Math.max(1 / b, q.L / 2), Math.min(max, Math.round((etire.D0 + dx / (k + 1)) * b) / b)); montreFrise(); $('#motSeq').textContent = `${T('duree')}${nMes(etire.D)} ${T('mesures')}`; return;   // le bord suit la souris, même sur le 3e bloc
+  }
+  /* glisser un bloc : les suivants viennent avec ; aimanté là où la musique revient, et à la fin du bloc d'avant */
+  const P0 = q.places, D = etire.D, E = oreille.get(P.list[P.cur]), lag = retourMusique(E, P0[k - 1], D); let p = P0[k] + Math.round(dx * 8) / 8, dit = '';
+  if (lag !== null && Math.abs(p - P0[k - 1] - lag) < .8) { p = P0[k - 1] + lag; dit = T('calee'); } else if (Math.abs(p - P0[k - 1] - D) < .5) p = P0[k - 1] + D;
+  p = Math.max(P0[k - 1] + D / 2, Math.min(P0[k] + fig.loop - D - P0[P0.length - 1], p)); etire.d = p - P0[k]; etire.V = P0.map((v, i) => i < k ? v : v + etire.d); montreFrise();
+  const o = P0[k - 1] + D - p; $('#motSeq').textContent = o > .05 ? `${T('emboite')}${nMes(o)} ${T('mesures')}. ${dit}` : `${T('commence')}${nMes(p + 1)}. ${dit}`;
 });
 for (const ev of ['pointerup', 'pointercancel']) $('#frise').addEventListener(ev, e => {
-  if (!etire || e.pointerId !== etire.pid) return; const { D, D0 } = etire; etire = null; if (ev === 'pointercancel' || Math.abs(D - D0) < 1e-6) { montreFrise(); return; }
-  faitSequence(() => { refait(fig.sequence, D); return { ok: true, dit: `${T('duree')}${nMes(D)} ${T('mesures')}` }; }, true);
+  if (!etire || e.pointerId !== etire.pid) return; const { D, D0, V, d } = etire, mot = $('#motSeq').textContent; etire = null; if (ev === 'pointercancel' || (Math.abs(D - D0) < 1e-6 && Math.abs(d) < 1e-6)) { montreFrise(); return; }
+  faitSequence(() => { refait(fig.sequence, V ? { V } : { D }); return { ok: true, dit: mot }; }, true);
 });
 /* ---- le cercle : chaque couple s'éloigne du centre (ou s'en rapproche), d'un bloc ; ses mouvements et la distance entre ses deux danseurs ne changent pas ---- */
 function elargis(d) {
@@ -1347,10 +1424,10 @@ $('#tousCouples').onclick = () => {
 };
 $('#lisse').onchange = e => {
   if (!fig || !fig.sequence) return; const v = +e.target.value; if (tenu) { etatSeq(); return; }
-  faitSequence(() => { const q = fig.sequence; q.lisse = v; refait(q, dureeSeq(q)); return { ok: true, dit: T('lissage') + ' : ' + v + ' %' }; }, true);
+  faitSequence(() => { const q = fig.sequence; q.lisse = v; refait(q); return { ok: true, dit: T('lissage') + ' : ' + v + ' %' }; }, true);
 };
 /* chacun à sa place du début, sans aucun mouvement */
-function videDanse(F) { const Q = Modele.placeAll(F, Modele.instances(F), 0); for (const n of F.nodes) if (estPion(n) && (n.keys || []).length) { const q = Q.get(n.id); n.keys = [cle({ t: 0, x: q.x, y: q.y, h: q.rot })]; } if (F.sequence) { F.sequence.places = []; F.sequence.tous = 0; } }
+function videDanse(F) { const Q = Modele.placeAll(F, Modele.instances(F), 0); for (const n of F.nodes) if (estPion(n) && (n.keys || []).length) { const q = Q.get(n.id); n.keys = [cle({ t: 0, x: q.x, y: q.y, h: q.rot })]; } if (F.sequence) { F.sequence.places = []; F.sequence.raccord = []; F.sequence.libre = []; F.sequence.tous = 0; } }
 $('#toutAnnuler').onclick = () => {
   if (tenu || !fig || !bouge(fig)) return;
   H.pause(); const h = passe.get(P.cur) || []; h.push({ fig: JSON.stringify(fig), t: H.t(), axe: axe && copie(axe) }); passe.set(P.cur, h);
