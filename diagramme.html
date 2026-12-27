@@ -116,12 +116,12 @@ const TXT = {
   cadrer: ['Sélectionner', 'Seleccionar', 'Select'], trace: ['Trace un cadre autour des danseurs.', 'Dibuja un marco alrededor de los bailarines.', 'Draw a frame around the dancers.'],
   choisis: ['Sélectionnés : ', 'Seleccionados: ', 'Selected: '], aucun: ['Aucun danseur sélectionné.', 'Ningún bailarín seleccionado.', 'No dancer selected.'],
   vider: ['Désélectionner', 'Deseleccionar', 'Deselect'],
-  axe: ['Axe', 'Eje', 'Axis'], placer: ['Déplacer l’axe seul', 'Mover solo el eje', 'Move the axis only'],
+  axe: ['Symétrie axiale', 'Simetría axial', 'Axial symmetry'], placer: ['Déplacer l’axe seul', 'Mover solo el eje', 'Move the axis only'],
   tourL: ['Autour de l’axe', 'Alrededor del eje', 'Around the axis'], nezL: ['Sur eux-mêmes', 'Sobre sí mismos', 'On themselves'], distL: ['Distance', 'Distancia', 'Distance'],
   rien: ['Rien', 'Nada', 'None'], meme: ['Même sens', 'Igual', 'Same way'], contraire: ['Contraire', 'Contrario', 'Opposite'], bloquee: ['Bloquée', 'Fija', 'Locked'], libre: ['Libre', 'Libre', 'Free'],
   aideWX: ['Touche W : il tourne à gauche. Touche X : à droite.', 'Tecla W: gira a la izquierda. Tecla X: a la derecha.', 'W key: turns left. X key: turns right.'],
   aidePlacer: ['Clique où tu veux mettre l’axe, même sur un pion.', 'Haz clic donde quieras poner el eje, incluso sobre un bailarín.', 'Click where you want the axis, even on a dancer.'],
-  axiale: ['Symétrie axiale', 'Simetría axial', 'Line symmetry'],
+  axiale: ['Miroir', 'Espejo', 'Mirror'],
   enMiroir: ['En miroir', 'En espejo', 'Mirrored'],
   aideAxe: ['Tire l’axe : tout le bloc bouge. Tire un pion : l’axe reste ferme.', 'Arrastra el eje: se mueve todo el bloque. Arrastra a un bailarín: el eje queda firme.', 'Drag the axis: the whole block moves. Drag a dancer: the axis stays firm.'],
 
@@ -821,6 +821,7 @@ let cadrage = false, cadre = null; const choisis = new Set();
 function modeCadre(oui) { cadrage = oui; cadre = null; $('#cadre').setAttribute('visibility', 'hidden'); $('#cadrer').setAttribute('aria-pressed', String(oui)); plan.classList.toggle('cadrage', oui); }
 function montreChoisis() { for (const [id, e] of els) e.g.classList.toggle('choisi', choisis.has(id)); $('#vider').disabled = !choisis.size; document.querySelectorAll('.axes').forEach(b => b.disabled = choisis.size < 2); }
 
+/* Noms des boutons, comme chez les danseurs : « Symétrie axiale » = l'axe, un point (type 'axe') ; « Miroir » = la ligne (type 'axiale'). */
 /* ================= AXE (un pion de plus : tête, corps, queue) ET SYMÉTRIE AXIALE (une ligne) =================
    On tient l'axe : tout le groupe sélectionné est un bloc attaché à lui. Tête ou queue : il tourne (conversion) et avance ; corps : il glisse.
    On tient un danseur : l'axe reste ferme, et trois réglages disent ce que font les autres :
