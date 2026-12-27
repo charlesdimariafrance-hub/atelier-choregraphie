@@ -65,6 +65,8 @@ button:disabled{opacity:.4;cursor:default}
 
 .anneau{display:none;fill:none;stroke:var(--g,#0B62D6);stroke-width:.6}
 .choisi .anneau{display:block}
+#motSeq{font-size:13px;line-height:1.35;color:var(--muted);margin:0}
+#garder{margin-top:8px}#lissage{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:2px}#lissage input{flex:1;min-width:0;height:24px;margin:0;accent-color:#0B62D6;cursor:pointer}
 #mot{font-size:13px;line-height:1.35;color:var(--muted);min-height:3.6em;margin:0}
 #plan text{font-family:var(--sans);pointer-events:none}
 .quad{stroke:var(--grid);stroke-width:.25}
@@ -87,6 +89,11 @@ button:disabled{opacity:.4;cursor:default}
   <button type="button" id="ouvrir" data-t="ouvrir"></button>
   <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
   <div id="danses"></div>
+  <button type="button" id="garder" data-t="garder" disabled></button>
+  <label id="lissage"><span data-t="lissage"></span><b>−</b><input type="range" id="lisse" min="0" max="100" step="5" value="50" disabled><b>+</b></label>
+  <button type="button" id="repeter" data-t="repeter" disabled></button>
+  <button type="button" id="tousCouples" data-t="tousCouples" disabled></button>
+  <p id="motSeq" role="status"></p>
   <input type="file" id="fichier" accept=".json,application/json" hidden>
 </div>
 <svg id="plan" viewBox="0 0 100 100" role="img" data-ta="plan">
@@ -148,6 +155,11 @@ const TXT = {
 
   aideLigne: ['Tire la ligne, ou un de ses deux bouts. Clique encore sur le bouton pour l’enlever.', 'Arrastra la línea o uno de sus extremos. Haz clic otra vez en el botón para quitarla.', 'Drag the line or either end. Click the button again to remove it.'],
   toutAnnuler: ['Tout annuler', 'Deshacer todo', 'Undo all'], aideTout: ['Tous les mouvements de cette danse sont effacés. Annuler les rend.', 'Se borraron todos los movimientos de esta danza. Deshacer los recupera.', 'All movements of this dance are cleared. Undo brings them back.'],
+  garder: ['Garder la séquence', 'Guardar la secuencia', 'Keep the sequence'], lissage: ['Lissage', 'Suavizado', 'Smoothing'],
+  repeter: ['Répéter la séquence', 'Repetir la secuencia', 'Repeat the sequence'], tousCouples: ['Tous les couples la font', 'La hacen todas las parejas', 'All couples do it'],
+  sansMvt: ['Ces danseurs n’ont pas encore de mouvement.', 'Estos bailarines todavía no tienen movimiento.', 'These dancers have no movement yet.'],
+  gardee: ['Séquence gardée : ', 'Secuencia guardada: ', 'Sequence kept: '], repetee: ['Répétée : ', 'Repetida: ', 'Repeated: '], tousFait: ['Tous les couples font comme : ', 'Todas las parejas hacen como: ', 'All couples do the same as: '],
+  tropCourt: ['Il ne reste pas assez de musique pour une séquence complète.', 'No queda música suficiente para una secuencia completa.', 'Not enough music left for a complete sequence.'],
   annuler: ['Annuler', 'Deshacer', 'Undo'], enregistrer: ['Enregistrer', 'Guardar', 'Save'], public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'],
   plan: ['Plan de la danse', 'Plano de la danza', 'Dance floor plan'], barre: ['Barre du temps', 'Barra de tiempo', 'Time bar'], mesure: ['mesure', 'compás', 'bar'],
   mauvais: ['Ce fichier n’est pas un fichier de danses de l’Atelier.', 'Este archivo no es un archivo de danzas del Atelier.', 'This is not a dance file from the Atelier.'],
@@ -880,13 +892,13 @@ function avance(t) {
   if (t - s.t >= 1e-4) k.S.push(now); else if (k.S.length > 1) Object.assign(s, { x: k.x, y: k.y, h: k.h, q: now.q, phi: now.phi, ray: now.ray });
   $('#fil').setAttribute('points', k.S.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(' '));
 }
-function ecrisTrajet(n, S, t0, t1) {
+function ecrisTrajet(n, S, t0, t1, tp, th) {
   const vieux = { nodes: [Object.assign({}, n, { parent: null })] }, ou = (F, t) => Modele.computeAll(F, t).get(n.id);
   const av = (n.keys || []).filter(c => c.t < t0 - 1e-3), ap = silence ? [] : (n.keys || []).filter(c => c.t > t1 + 1e-3);   // en silence, le nouveau trajet remplace l'ancien à partir d'ici
   const f0 = { facing: n.facing }; if (n.facing === 'fixe') f0.rot = n.rot; if (n.wall) f0.wall = n.wall;
   if (!av.length && t0 > 1e-3) { const p0 = Modele.computeAll(fig, 0).get(n.id); av.push({ t: 0, x: r2(p0.x), y: r2(p0.y), f: f0 }); }
   if (av.length && !av.some(c => c.f)) av[0].f = f0;
-  n.keys = av.concat(cles(S), ap);
+  n.keys = av.concat(cles(S, tp, th), ap);
   /* rien ne change avant t0 : la courbe passe par les images voisines, donc on fixe l'ancien trajet là où il aurait bougé */
   if (av.length > 1) for (let essai = 0; essai < 60; essai++) {
     const F = { nodes: [Object.assign({}, n, { parent: null })] }; let m = null, w = .05;
@@ -906,6 +918,7 @@ function lache() {
   const ax = i => i === null ? axe : axe.sub[i];
   for (const i of k.fermes || []) { const a = ax(i); if (!a.mis) { const ici = { t: k.t0, x: a.x, y: a.y, rot: a.rot }; a.tr = a.tr.length > 1 ? a.tr.filter(q => q.t < k.t0).concat(ici) : [Object.assign(ici, { t: -1 })]; } a.mis = true; }       // cet axe est resté ferme : il ne se recentre pas
   for (const m of k.axes) { const a = ax(m.i); a.tr = a.tr.filter(q => q.t < k.t0).concat(k.S.map(s => { const q = m.f(s); return { t: s.t, x: q.x, y: q.y, rot: q.h }; })); }
+  if (fig.sequence) { const q = fig.sequence, touche = [n && n.id, ...k.suite.map(o => o.n.id)]; if (q.qui.some(o => touche.includes(o.id))) q.places = q.places.filter(p => p + q.L <= k.t0 + 1e-3); if (touche.some(i => i && !q.qui.some(o => o.id === i))) q.tous = 0; }   // repris à la main : le curseur de lissage n'y touche plus
   const h = passe.get(P.cur) || []; h.push({ fig: k.avant, t: k.t0, axe: k.axe }); if (h.length > 100) h.shift(); passe.set(P.cur, h);
   H.va(t1); sale = true; change();
 }
@@ -918,7 +931,7 @@ let cadrage = false, cadre = null, ajoute = false; const choisis = new Set();
 let groupes = [];                                          // les sélections, dans l'ordre : chaque cadre ajouté est un groupe (ids)
 const TEINTES = ['#0B62D6', '#C2410C', '#0F7B3F', '#7A2FB5'], teinte = i => TEINTES[i % TEINTES.length];
 function modeCadre(oui, plus = false) { cadrage = oui; ajoute = oui && plus; $('#ajouter').setAttribute('aria-pressed', String(ajoute)); cadre = null; $('#cadre').setAttribute('visibility', 'hidden'); $('#cadrer').setAttribute('aria-pressed', String(oui && !plus)); plan.classList.toggle('cadrage', oui); }
-function montreChoisis() { for (const [id, e] of els) { e.g.classList.toggle('choisi', choisis.has(id)); e.g.style.setProperty('--g', teinte(Math.max(0, groupes.findIndex(g => g.includes(id))))); } $('#vider').disabled = $('#ajouter').disabled = !choisis.size; document.querySelectorAll('.axes').forEach(b => b.disabled = choisis.size < 2); }
+function montreChoisis() { for (const [id, e] of els) { e.g.classList.toggle('choisi', choisis.has(id)); e.g.style.setProperty('--g', teinte(Math.max(0, groupes.findIndex(g => g.includes(id))))); } $('#garder').disabled = $('#vider').disabled = $('#ajouter').disabled = !choisis.size; document.querySelectorAll('.axes').forEach(b => b.disabled = choisis.size < 2); }
 
 /* Noms des boutons, comme chez les danseurs : « Symétrie axiale » = l'axe, un point (type 'axe') ; « Miroir » = la ligne (type 'axiale'). */
 /* ================= AXE (un pion de plus : tête, corps, queue) ET SYMÉTRIE AXIALE (une ligne) =================
@@ -1142,7 +1155,7 @@ function change() { aEnregistrer = true; etatAnnuler(); gardeDanses(); }
 function choisit(i, t = 0) {
   if (tenu) lache();
   H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig;
-  modeCadre(false); choisis.clear(); groupes = []; metAxe(null); construit(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); actifs.clear(); vu.clear(); recale = true; dessine(H.t()); chargeMusique(d); dire('');
+  modeCadre(false); choisis.clear(); groupes = []; metAxe(null); construit(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); actifs.clear(); vu.clear(); recale = true; dessine(H.t()); chargeMusique(d); dire(''); $('#motSeq').textContent = '';
   for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i));
   for (const s of ['#lire', '#silence', '#decalage', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
   etatAnnuler(); sale = true;
@@ -1178,9 +1191,100 @@ function annule() {
 }
 $('#annuler').onclick = annule;
 const bouge = F => F.nodes.some(n => estPion(n) && ((n.keys || []).length > 1 || n.repeat || n.parent || (!n.keys && (n.radius || n.speed))));
-function etatAnnuler() { $('#annuler').disabled = !(passe.get(P.cur) || []).length; $('#toutAnnuler').disabled = !bouge(fig); }
+function etatAnnuler() { etatSeq(); $('#annuler').disabled = !(passe.get(P.cur) || []).length; $('#toutAnnuler').disabled = !bouge(fig); }
+/* ================= SÉQUENCE =================
+   Garder : tout ce que font les danseurs sélectionnés, du premier au dernier mouvement (mesures entières). S'ils finissent presque à leur place, ils y reviennent exactement.
+   fig.sequence = { L (mesures), lisse (0 à 100), qui: [{ id, kind, num, S: [[x, y, h] tous les 1/16 de mesure, sans lissage] }], places: [mesures où ils la font], tous: jusqu'où les autres couples les copient }.
+   Répéter : les mêmes danseurs la refont, à la mesure de la barre du temps, mais jamais avant la fin de leurs mouvements : rien n'est écrasé.
+   Tous les couples : chacun fait, en même temps, tout ce que ces danseurs font, depuis sa place. Curseur : refait la séquence partout où elle est posée. */
+const PAS_SEQ = 16;
+function suit(ids) {                                       // où sont ces danseurs, tous les 1/16 de mesure ; h ne saute pas à 360
+  const N = Math.round(fig.loop * PAS_SEQ), S = ids.map(() => []);
+  for (let k = 0; k <= N; k++) { const Q = Modele.placeAll(fig, inst, k / PAS_SEQ); ids.forEach((id, j) => { const q = Q.get(id), a = S[j][k - 1]; S[j].push([q.x, q.y, a ? a[2] + ecart(a[2], q.rot) : q.rot]); }); }
+  return S;
+}
+const pareille = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < .06 && Math.abs(a[2] - b[2]) < .6;
+function bornesMvt(S) {
+  let d = Infinity, f = 0;
+  for (const L of S) { const n = L.length - 1; for (let k = 0; k <= n; k++) if (!pareille(L[k], L[0])) { d = Math.min(d, k - 1); break; } for (let k = n; k >= 0; k--) if (!pareille(L[k], L[n])) { f = Math.max(f, k + 1); break; } }
+  return [Math.floor(d / PAS_SEQ + .02), Math.min(fig.loop, Math.ceil(f / PAS_SEQ - .02))];
+}
+function lisse(S, v) {                                     // moyenne douce, de 0 à 0,5 s, en deux passes : le tremblement s'en va, la taille des pas reste ; le premier et le dernier point ne bougent pas
+  const g = .5 * (v / 100) ** 1.5 * PAS_SEQ / versSec(1); if (g < .05) return S;
+  const m = Math.ceil(3 * g), n = S.length - 1, W = []; let p = 0; for (let j = -m; j <= m; j++) { W.push(Math.exp(-j * j / (2 * g * g))); p += W[j + m]; }
+  const passe1 = S => { const lit = (k, c) => k < 0 ? 2 * S[0][c] - S[Math.min(n, -k)][c] : k > n ? 2 * S[n][c] - S[Math.max(0, 2 * n - k)][c] : S[k][c]; return S.map((_, k) => [0, 1, 2].map(c => { let s = 0; for (let j = -m; j <= m; j++) s += W[j + m] * lit(k + j, c); return s / p; })); };
+  const A = passe1(S), B = passe1(S.map((q, k) => q.map((x, c) => x - A[k][c]))); return A.map((q, k) => q.map((x, c) => x + B[k][c]));
+}
+function revient(S) {                                      // les 4 dernières secondes (au plus la moitié) : le dernier pas se mélange avec un retour doux à la place du début
+  const n = S.length - 1, w = Math.min(n / 2, versMes(4) * PAS_SEQ), dx = S[0][0] - S[n][0], dy = S[0][1] - S[n][1], dh = ecart(S[n][2], S[0][2]);
+  return S.map((q, k) => { const v = Math.max(0, (k - n + w) / w), u = v * v * (3 - 2 * v); return [q[0] + dx * u, q[1] + dy * u, q[2] + dh * u]; });
+}
+/* de la place A (celle de la séquence) à la place Z d'un autre couple : le couple est tourné de tel angle ; seul, c'est son regard qui compte */
+function angleEntre(A, Z) {
+  const m = L => [0, 1].map(c => L.reduce((a, b) => a + b[c], 0) / L.length), ma = m(A), mz = m(Z); let c = 0, e = 0;
+  A.forEach((a, j) => { const x = a[0] - ma[0], y = a[1] - ma[1], u = Z[j][0] - mz[0], v = Z[j][1] - mz[1]; c += x * u + y * v; e += x * v - y * u; });
+  return Math.hypot(c, e) > .5 ? Math.atan2(e, c) : ecart(A[0][2], Z[0][2]) * Math.PI / 180;
+}
+const ici3 = (Q, id) => { const q = Q.get(id); return [q.x, q.y, q.rot]; };
+function poseSeq(q, t0, suite) {                           // les danseurs de la séquence la font à partir de t0 ; suite : garder ce qu'ils font après
+  let M = q.qui.map(o => lisse(o.S, q.lisse));
+  if (M.every(L => { const z = L[L.length - 1]; return Math.hypot(z[0] - L[0][0], z[1] - L[0][1]) < 12 && Math.abs(ecart(z[2], L[0][2])) < 60; })) M = M.map(revient);
+  const Q = Modele.placeAll(fig, inst, t0), Z = q.qui.map(o => ici3(Q, o.id)), a = angleEntre(M.map(L => L[0]), Z), C = Math.cos(a), S = Math.sin(a), t1 = t0 + q.L, sil = silence; silence = false;
+  q.qui.forEach((o, j) => {
+    const n = fig.nodes.find(m => m.id === o.id), d = M[j][0]; if (!suite && n.keys) n.keys = n.keys.filter((c, i) => !i || c.t < t1 - 1e-3);
+    ecrisTrajet(n, M[j].map((k, i) => { const x = k[0] - d[0], y = k[1] - d[1]; return { t: t0 + i / PAS_SEQ, x: Z[j][0] + x * C - y * S, y: Z[j][1] + x * S + y * C, h: Z[j][2] + k[2] - d[2] }; }), t0, t1, .08, 2);
+  });
+  silence = sil;
+}
+function copieTous(q, fin) {                               // couple 5 → 6, 7, 8, 1… ; une séquence à deux couples passe de deux en deux
+  const D = inst.filter(i => i.kind === 'H' || i.kind === 'D'), N = [...new Set(D.map(i => i.num))].sort((a, b) => a - b), rang = o => N.indexOf(o.num), pris = new Set(q.qui.map(rang)), faits = [];
+  const ids = q.qui.map(o => o.id), deb = bornesMvt(suit(ids))[0], Q = Modele.placeAll(fig, inst, deb);
+  for (let o = 1; o < N.length; o++) {
+    const I = [...new Set(q.qui.map(s => (rang(s) + o) % N.length))]; if (I.some(i => pris.has(i))) continue; I.forEach(i => pris.add(i));
+    const B = q.qui.map(s => [s, D.find(i => i.kind === s.kind && i.num === N[(rang(s) + o) % N.length])]).filter(([, i]) => i); if (!B.length) continue;
+    const a = angleEntre(B.map(([s]) => ici3(Q, s.id)), B.map(([, i]) => ici3(Q, i.id))), C = Math.cos(a), Si = Math.sin(a);
+    for (const [s, i] of B) {
+      const A = ici3(Q, s.id), Z = ici3(Q, i.id), src = fig.nodes.find(n => n.id === s.id), n = fig.nodes.find(m => m.id === i.id), va = (x, y) => [r2(Z[0] + (x - A[0]) * C - (y - A[1]) * Si), r2(Z[1] + (x - A[0]) * Si + (y - A[1]) * C)];
+      const fait = src.keys.filter(k => k.t <= fin + 1e-3).map(k => { const c = copie(k); [c.x, c.y] = va(k.x, k.y); if (c.path) c.path = c.path.map(p => va(p[0], p[1])); if (c.f && c.f.facing === 'fixe') c.f.rot = Math.round(tour(Z[2] + c.f.rot - A[2]) * 10) / 10; return c; });
+      const seul = !suit([i.id])[0].slice(0, deb * PAS_SEQ + 1).some((p, _, L) => !pareille(p, L[0]));
+      n.keys = seul ? fait : [...n.keys.filter(k => k.t < deb - 1 / 16), cle({ t: deb - 1 / 32, x: Z[0], y: Z[1], h: Z[2] }), ...fait.filter(k => k.t >= deb)]; faits.push(i.id);
+    }
+  }
+  q.tous = fin; return faits;
+}
+function etatSeq() { const q = fig && fig.sequence; $('#repeter').disabled = $('#lisse').disabled = !q; $('#tousCouples').disabled = !q || !q.places.length; if (q) $('#lisse').value = q.lisse; }
+function faitSequence(quoi, garde) {                       // un seul pas dans Annuler ; en cas d'impossibilité, rien ne change
+  H.pause(); const avant = JSON.stringify(fig), t = H.t(), a = axe && copie(axe); independants();
+  const mot = quoi(); $('#motSeq').textContent = mot.dit; if (!mot.ok) { fig = P.list[P.cur].fig = JSON.parse(avant); inst = Modele.instances(fig); sale = true; return; }
+  const h = passe.get(P.cur) || []; h.push({ fig: avant, t, axe: a }); if (h.length > 100) h.shift(); passe.set(P.cur, h);
+  if (!garde) { modeCadre(false); choisis.clear(); groupes = []; metAxe(null); dire(''); } construit(); montreChoisis(); H.va(mot.va ?? t); actifs.clear(); vu.clear(); recale = true; dessine(H.t()); sale = true; change();
+}
+const nomsSeq = q => q.qui.map(o => (inst.find(i => i.id === o.id) || {}).label).join(', '), deA = (a, b) => ` · ${T('mesure')} ${a + 1} → ${b}`;
+$('#garder').onclick = () => {
+  if (tenu || !choisis.size) return; const ids = inst.filter(i => choisis.has(i.id)).map(i => i.id);
+  faitSequence(() => {
+    const S = suit(ids), [a, b] = bornesMvt(S); if (!(b > a)) return { dit: T('sansMvt') };
+    const q = { L: b - a, lisse: +$('#lisse').value, places: [a], tous: 0, qui: ids.map((id, j) => { const i = inst.find(o => o.id === id); return { id, kind: i.kind, num: i.num, S: S[j].slice(a * PAS_SEQ, b * PAS_SEQ + 1).map(p => p.map(v => Math.round(v * 1000) / 1000)) }; }) };
+    fig.sequence = q; poseSeq(q, a); return { ok: true, va: b, dit: T('gardee') + nomsSeq(q) + deA(a, b) };
+  });
+};
+$('#repeter').onclick = () => {
+  if (tenu || !fig || !fig.sequence) return;
+  faitSequence(() => {
+    const q = fig.sequence, fin = bornesMvt(suit(q.qui.map(o => o.id)))[1], t0 = Math.max(Math.round(H.t()), fin); if (t0 + q.L > fig.loop + 1e-6) return { dit: T('tropCourt') };
+    poseSeq(q, t0); q.places.push(t0); return { ok: true, va: t0, dit: T('repetee') + nomsSeq(q) + deA(t0, t0 + q.L) };
+  });
+};
+$('#tousCouples').onclick = () => {
+  if (tenu || !fig || !fig.sequence) return;
+  faitSequence(() => { const q = fig.sequence, [a, b] = bornesMvt(suit(q.qui.map(o => o.id))); if (!(b > a)) return { dit: T('sansMvt') }; copieTous(q, b); return { ok: true, va: a, dit: T('tousFait') + nomsSeq(q) + deA(a, b) }; });
+};
+$('#lisse').onchange = e => {
+  if (!fig || !fig.sequence) return; const v = +e.target.value; if (tenu) { etatSeq(); return; }
+  faitSequence(() => { const q = fig.sequence; q.lisse = v; for (const t of q.places) poseSeq(q, t, true); if (q.tous) copieTous(q, q.tous); return { ok: true, dit: T('lissage') + ' : ' + v + ' %' }; }, true);
+};
 /* chacun à sa place du début, sans aucun mouvement */
-function videDanse(F) { const Q = Modele.placeAll(F, Modele.instances(F), 0); for (const n of F.nodes) if (estPion(n) && (n.keys || []).length) { const q = Q.get(n.id); n.keys = [cle({ t: 0, x: q.x, y: q.y, h: q.rot })]; } }
+function videDanse(F) { const Q = Modele.placeAll(F, Modele.instances(F), 0); for (const n of F.nodes) if (estPion(n) && (n.keys || []).length) { const q = Q.get(n.id); n.keys = [cle({ t: 0, x: q.x, y: q.y, h: q.rot })]; } if (F.sequence) { F.sequence.places = []; F.sequence.tous = 0; } }
 $('#toutAnnuler').onclick = () => {
   if (tenu || !fig || !bouge(fig)) return;
   H.pause(); const h = passe.get(P.cur) || []; h.push({ fig: JSON.stringify(fig), t: H.t(), axe: axe && copie(axe) }); passe.set(P.cur, h);
