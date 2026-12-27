@@ -768,10 +768,12 @@ function suit(k, o, s) {
   const z = k.S[0], dh = s.h - z.h;
   if (k.bloc) { const q = tourneAutour(o.d, z, dh); return { t: s.t, x: borne(q.x + s.x - z.x), y: borne(q.y + s.y - z.y), h: tour(o.d.rot + dh) }; }
   if (k.centre) {                                         // phi : ce que le danseur tenu a tourné autour de l'axe ; seul : ce qu'il a tourné sur lui-même
-    const c = k.centre, g = k.regle, porte = g.tour * s.phi, seul = dh - (g.tour || c.bloque ? s.phi : 0);
+    const c = k.centre, g = k.regle, porte = g.tour * s.phi;
+    /* distance bloquée : le tour emporte le regard, comme main dans la main. Distance libre : le regard ne change que si le danseur tenu tourne la tête. */
+    const seul = dh - (c.bloque ? s.phi : 0), regard = c.bloque ? porte : 0;
     if (!g.tour) return { t: s.t, x: o.d.x, y: o.d.y, h: tour(o.d.rot + g.nez * seul) };
     const q = tourneAutour(o.d, c, porte);
-    return { t: s.t, x: borne(c.x + (q.x - c.x) * s.ray), y: borne(c.y + (q.y - c.y) * s.ray), h: tour(o.d.rot + porte + g.nez * seul) };
+    return { t: s.t, x: borne(c.x + (q.x - c.x) * s.ray), y: borne(c.y + (q.y - c.y) * s.ray), h: tour(o.d.rot + regard + g.nez * seul) };
   }
   const a = k.S[0], vx = s.x - a.x, vy = s.y - a.y, r = o.r, M = r.M;
   return { t: s.t, x: borne(o.d.x + M[0] * vx + M[1] * vy), y: borne(o.d.y + M[2] * vx + M[3] * vy), h: tour(o.d.rot + r.sens * (s.h - a.h) - r.e * s.p) };
