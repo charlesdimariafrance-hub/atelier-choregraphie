@@ -1019,6 +1019,7 @@ const danses = () => Object.assign({}, P, { list: P.list.map(s => Object.assign(
 const gardeDanses = () => ecrit({ danses: danses(), etat: { nomFichier, aEnregistrer } });
 const gardeTout = () => ecrit({ danses: danses(), sons: P.list.map(s => ({ audio: s.audio, voix: s.voix })), etat: { nomFichier, aEnregistrer } });
 /* demandé le 27 décembre 2026 : une seule fois, la Pavane gardée dans ce navigateur repart de zéro (chacun à sa place du début). Annuler la rend. */
+const MENAGE = '2026-12-27 13h17';                       // changer cette valeur refait le ménage une fois
 function pavaneNeuve() {
   const i = P.list.findIndex(x => /pavane/i.test(x.name || '')); if (i < 0) return;
   const F = P.list[i].fig, avant = JSON.stringify(F), I = Modele.instances(F), Q = Modele.placeAll(F, I, 0);
@@ -1030,11 +1031,11 @@ function pavaneNeuve() {
   try {
     const s = (await base).transaction('p').objectStore('p'), lit = k => new Promise((ok, non) => { const r = s.get(k); r.onsuccess = () => ok(r.result); r.onerror = non; });
     const [d, sons, etat, menage] = await Promise.all([lit('danses'), lit('sons'), lit('etat'), lit('menage')]);
-    if (!menage) ecrit({ menage: '2026-12-27' });
+    if (menage !== MENAGE) ecrit({ menage: MENAGE });
     if (!d || !sons || P) return;
     d.list.forEach((x, i) => { x.audio = sons[i].audio; if (sons[i].voix) x.voix = sons[i].voix; else delete x.voix; });
     installe(d, etat.nomFichier); aEnregistrer = etat.aEnregistrer;
-    if (!menage) pavaneNeuve();
+    if (menage !== MENAGE) pavaneNeuve();
   } catch (_) {}
 })();
 bouton();
