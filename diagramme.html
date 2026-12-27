@@ -119,6 +119,7 @@ const TXT = {
   axe: ['Axe', 'Eje', 'Axis'], placer: ['Déplacer l’axe seul', 'Mover solo el eje', 'Move the axis only'],
   tourL: ['Autour de l’axe', 'Alrededor del eje', 'Around the axis'], nezL: ['Sur eux-mêmes', 'Sobre sí mismos', 'On themselves'], distL: ['Distance', 'Distancia', 'Distance'],
   rien: ['Rien', 'Nada', 'None'], meme: ['Même sens', 'Igual', 'Same way'], contraire: ['Contraire', 'Contrario', 'Opposite'], bloquee: ['Bloquée', 'Fija', 'Locked'], libre: ['Libre', 'Libre', 'Free'],
+  aideWX: ['Touche W : il tourne à gauche. Touche X : à droite.', 'Tecla W: gira a la izquierda. Tecla X: a la derecha.', 'W key: turns left. X key: turns right.'],
   aidePlacer: ['Clique où tu veux mettre l’axe, même sur un pion.', 'Haz clic donde quieras poner el eje, incluso sobre un bailarín.', 'Click where you want the axis, even on a dancer.'],
   axiale: ['Symétrie axiale', 'Simetría axial', 'Line symmetry'],
   enMiroir: ['En miroir', 'En espejo', 'Mirrored'],
@@ -616,12 +617,13 @@ function montreTemps(t) {
   $('#ou').textContent = `${T('mesure')} ${Math.min(fig.loop, Math.floor(t + 1e-6) + 1)} / ${fig.loop} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 let sale = true;
-(function boucle() {
-  requestAnimationFrame(boucle);
+let avantIci = 0;
+(function boucle(ici = 0) {
+  requestAnimationFrame(boucle); const ms = ici - avantIci; avantIci = ici;
   if (!fig || (!H.joue && !sale)) return;
   H.cale();
   const t = H.t();
-  if (tenu) avance(t); else dessine(t);
+  if (tenu) { tourneSeul(ms); avance(t); } else dessine(t);
   montreTemps(t); sale = false;
   if (H.joue && t >= fig.loop - 1e-6) { if (tenu) lache(); else H.pause(); }
 })();
@@ -690,6 +692,7 @@ plan.addEventListener('pointerdown', e => {
   if (!c) { if (pr) { e.preventDefault(); tireAxe = { quoi: pr.quoi, p, de: copie(axe), pid: e.pointerId }; try { plan.setPointerCapture(e.pointerId); } catch (_) {} } return; }
   e.preventDefault(); dire('');
   if (H.joue) { H.pause(); }
+  if (c.prise === 'corps') dire(T('aideWX'));
   const parAxe = c.id === 'axe', groupe = parAxe || choisis.has(c.id) ? [...choisis] : [c.id];
   if (silence) { const m = vu.get(parAxe ? groupe[0] : c.id) ?? H.t(); if ((!parAxe || groupe.every(id => Math.abs(vu.get(id) - m) < 1e-3)) && Math.abs(m - H.t()) > 1e-3) H.va(m); }   // il repart du moment où on le voit
   const t0 = H.t();
@@ -700,7 +703,7 @@ plan.addEventListener('pointerdown', e => {
   if (silence) { const Q = Modele.placeAll(fig, inst, t0); for (const id of groupe) if (id !== c.id && Math.abs(vu.get(id) - t0) > 1e-3) { const o = Q.get(id); pose1(id, o.x, o.y, o.rot); } suisAxe(t0); }
   const q = parAxe ? axe : pose.get(c.id), a = q.rot * Math.PI / 180, d = c.prise === 'nez' ? NEZ : c.prise === 'dos' ? -DOS : 0;
   const prise = { x: q.x + Math.sin(a) * d, y: q.y - Math.cos(a) * d };
-  tenu = { n, parAxe, axe: axe && copie(axe), prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, regle: Object.assign({}, regle), p: 0, S: [{ t: t0, x: q.x, y: q.y, h: q.rot, p: 0, phi: 0, ray: 1 }] };
+  tenu = { n, parAxe, axe: axe && copie(axe), prise: c.prise, pid: e.pointerId, t0, dernier: t0, avant, x: q.x, y: q.y, h: q.rot, dec: { x: prise.x - p.x, y: prise.y - p.y }, main: prise, bouge: false, spin: 0, vise: 0, regle: Object.assign({}, regle), p: 0, S: [{ t: t0, x: q.x, y: q.y, h: q.rot, p: 0, phi: 0, ray: 1 }] };
   /* bloc : on tient l'axe (ou le pion sur lequel il est posé), tout le groupe est attaché à lui */
   const avecAxe = axe && axe.type === 'axe' && (parAxe || choisis.has(c.id)); tenu.bloc = avecAxe && (parAxe || axe.pion === c.id);
   if (avecAxe && !tenu.bloc) { const vx = prise.x - axe.x, vy = prise.y - axe.y; tenu.centre = { x: axe.x, y: axe.y, phi: 0, bloque: !!regle.dist, g: Math.hypot(vx, vy) > 1 ? Math.atan2(vy, vx) * 180 / Math.PI : null }; }
@@ -722,17 +725,17 @@ function suitMain() {
     const c = k.centre, pose2 = () => { const q = tourneAutour(k.S[0], c, c.phi); k.x = borne(q.x); k.y = borne(q.y); };
     if (k.prise === 'corps') {
       if (Math.hypot(m.x - c.x, m.y - c.y) > 1) { const g = deg(c, m); if (c.g !== null) c.phi += ecart(c.g, g); c.g = g; }
-      pose2(); k.h = tour(k.S[0].h + c.phi);
+      pose2(); k.h = tour(k.S[0].h + c.phi + k.spin);
     } else {                                              // par le nez ou le dos : il tourne sur lui-même ; si on tire plus loin, il avance sur son cercle
       const L = k.prise === 'nez' ? NEZ : DOS, l = Math.hypot(m.x - k.x, m.y - k.y);
       if (l > L && Math.hypot(k.x - c.x, k.y - c.y) > .5) { const v = { x: m.x - (m.x - k.x) / l * L, y: m.y - (m.y - k.y) / l * L }; if (Math.hypot(v.x - c.x, v.y - c.y) > 1) { c.phi += ecart(deg(c, k), deg(c, v)); pose2(); } }
       if (Math.hypot(m.x - k.x, m.y - k.y) > .8) k.h = tour(deg(k, m) + (k.prise === 'dos' ? 270 : 90));
     }
-  } else if (k.prise === 'corps') { k.x = borne(m.x); k.y = borne(m.y); }
+  } else if (k.prise === 'corps') { k.x = borne(m.x); k.y = borne(m.y); ecarte(k); k.h = tour(k.S[0].h + k.spin); }
   else {                                                  // la prise tourne autour du corps ; si on tire plus loin, le corps suit
     const L = k.prise === 'nez' ? NEZ : DOS, vx = m.x - k.x, vy = m.y - k.y, l = Math.hypot(vx, vy);
-    if (l > .8) { if (l > L) { k.x = borne(m.x - vx / l * L); k.y = borne(m.y - vy / l * L); }
-      k.h = tour(Math.atan2(vx, -vy) * 180 / Math.PI + (k.prise === 'dos' ? 180 : 0)); }
+    if (l > .8) { if (l > L) { k.x = borne(m.x - vx / l * L); k.y = borne(m.y - vy / l * L); ecarte(k); }
+      k.h = tour(Math.atan2(m.x - k.x, k.y - m.y) * 180 / Math.PI + (k.prise === 'dos' ? 180 : 0)); }
   }
   k.p = Math.min(1, k.p + Math.hypot(k.x - x0, k.y - y0) / 8 + Math.abs(ecart(h0, k.h)) / 60);   // le regard des autres se met en place peu à peu
   k.ray = 1;
@@ -744,6 +747,21 @@ function suitMain() {
   const now = { t: 0, x: k.x, y: k.y, h: k.h, p: k.p, phi: k.centre ? k.centre.phi : 0, ray: k.ray };
   for (const o of k.suite) { const q = suit(k, o, now); pose1(o.n.id, q.x, q.y, q.h); }
   if (k.bloc) metAxe(Object.assign({}, axe, { x: k.x, y: k.y, rot: k.h }));
+}
+/* distance libre : tiré par le nez en rond, un corps se rapprocherait tout seul de l'axe. Il ne s'en approche que si la main s'en approche,
+   et il ne se colle jamais dessus. */
+function ecarte(k) {
+  const c = k.centre; if (!c || c.bloque) return;
+  const r0 = Math.hypot(k.S[0].x - c.x, k.S[0].y - c.y), min = Math.max(Math.min(r0, 2 * R), k.prise === 'corps' ? 0 : Math.min(r0, Math.hypot(k.main.x - c.x, k.main.y - c.y)));
+  let vx = k.x - c.x, vy = k.y - c.y, l = Math.hypot(vx, vy); if (l >= min) { c.ux = vx / l; c.uy = vy / l; return; }
+  if (l > .2) { c.ux = vx / l; c.uy = vy / l; } else if (c.ux === undefined) return;
+  k.x = borne(c.x + c.ux * min); k.y = borne(c.y + c.uy * min);
+}
+/* W et X : pendant qu'on tient un danseur par le corps, il tourne sur lui-même (20 appuis = un tour), en douceur */
+const PAS = 18;
+function tourneSeul(ms) {
+  const k = tenu, d = k.vise - k.spin; if (!d) return;
+  k.spin = Math.abs(d) < .1 ? k.vise : k.spin + d * (1 - Math.exp(-Math.min(ms, 100) / 120)); k.bouge = true; suitMain();
 }
 function tourneAutour(p, c, deg) { const a = deg * Math.PI / 180, x = p.x - c.x, y = p.y - c.y; return { x: c.x + x * Math.cos(a) - y * Math.sin(a), y: c.y + x * Math.sin(a) + y * Math.cos(a) }; }
 function suit(k, o, s) {
@@ -958,6 +976,8 @@ $('#enregistrer').onclick = () => {
   aEnregistrer = false; gardeDanses(); dire(T('fait'));
 };
 addEventListener('keydown', e => {
+  const wx = e.ctrlKey || e.metaKey || e.altKey ? 0 : { w: -1, x: 1 }[e.key.toLowerCase()];
+  if (tenu && wx) { e.preventDefault(); if (tenu.prise === 'corps') tenu.vise += wx * PAS; return; }
   if (!fig || e.repeat) return;
   if (e.code === 'Space' && !/^(BUTTON)$/.test(document.activeElement.tagName)) { e.preventDefault(); if (!tenu) $('#lire').click(); }
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); annule(); }
@@ -969,13 +989,23 @@ const ecrit = async o => { try { const s = (await base).transaction('p', 'readwr
 const danses = () => Object.assign({}, P, { list: P.list.map(s => Object.assign({}, s, { audio: null, voix: undefined })) });
 const gardeDanses = () => ecrit({ danses: danses(), etat: { nomFichier, aEnregistrer } });
 const gardeTout = () => ecrit({ danses: danses(), sons: P.list.map(s => ({ audio: s.audio, voix: s.voix })), etat: { nomFichier, aEnregistrer } });
+/* demandé le 27 décembre 2026 : une seule fois, la Pavane gardée dans ce navigateur repart de zéro (chacun à sa place du début). Annuler la rend. */
+function pavaneNeuve() {
+  const i = P.list.findIndex(x => /pavane/i.test(x.name || '')); if (i < 0) return;
+  const F = P.list[i].fig, avant = JSON.stringify(F), I = Modele.instances(F), Q = Modele.placeAll(F, I, 0);
+  if (!F.nodes.some(n => estPion(n) && (n.keys || []).length > 1)) return;
+  for (const n of F.nodes) if (estPion(n) && (n.keys || []).length > 1) { const q = Q.get(n.id); n.keys = [cle({ t: 0, x: q.x, y: q.y, h: q.rot })]; }
+  passe.set(i, [{ fig: avant, t: 0, axe: null }]); choisit(P.cur); change();
+}
 (async () => {
   try {
     const s = (await base).transaction('p').objectStore('p'), lit = k => new Promise((ok, non) => { const r = s.get(k); r.onsuccess = () => ok(r.result); r.onerror = non; });
-    const [d, sons, etat] = await Promise.all([lit('danses'), lit('sons'), lit('etat')]);
+    const [d, sons, etat, menage] = await Promise.all([lit('danses'), lit('sons'), lit('etat'), lit('menage')]);
+    if (!menage) ecrit({ menage: '2026-12-27' });
     if (!d || !sons || P) return;
     d.list.forEach((x, i) => { x.audio = sons[i].audio; if (sons[i].voix) x.voix = sons[i].voix; else delete x.voix; });
     installe(d, etat.nomFichier); aEnregistrer = etat.aEnregistrer;
+    if (!menage) pavaneNeuve();
   } catch (_) {}
 })();
 bouton();
