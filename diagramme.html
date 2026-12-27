@@ -97,6 +97,7 @@ button:disabled{opacity:.4;cursor:default}
 <div class="cote" id="gauche">
   <button type="button" id="ouvrir" data-t="ouvrir"></button>
   <div class="rang"><button type="button" id="enregistrer" data-t="enregistrer" disabled></button><button type="button" id="armoire" data-t="armoire" disabled></button></div>
+  <button type="button" id="versMots" data-t="versMots" disabled></button>
   <div id="danses"></div>
   <button type="button" id="glisse" data-t="glisse"></button><input type="file" id="musique" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
   <form id="neuve" hidden><label><span data-t="nomDanse"></span><input id="nNom" maxlength="80" autocomplete="off"></label>
@@ -174,6 +175,7 @@ const TXT = {
   jEcoute: ['J’écoute la musique…', 'Escucho la música…', 'Listening to the music…'], calee: ['Calée là où la musique revient.', 'Colocada donde vuelve la música.', 'Placed where the music comes back.'],
   raccord: ['Raccord', 'Enlace', 'Blend'], racOui: ['Raccord coché : la fin d’une séquence fond dans le début de l’autre.', 'Enlace activado: el final de una secuencia se funde con el comienzo de la otra.', 'Blend on: the end of one sequence fades into the start of the next.'], racNon: ['Raccord décoché : ça coupe net.', 'Enlace desactivado: corte seco.', 'Blend off: clean cut.'],
   emboite: ['Emboîtée de ', 'Encajada ', 'Overlaps by '], commence: ['Commence à la mesure ', 'Empieza en el compás ', 'Starts at bar '],
+  versMots: ['Mots sur diagramme →', 'Palabras sobre el diagrama →', 'Words on diagram →'],
   armoire: ['Armoire', 'Armario', 'Wardrobe'], glisse: ['Glisse ta musique ici', 'Arrastra tu música aquí', 'Drop your music here'], nomDanse: ['Nom de la danse', 'Nombre de la danza', 'Name of the dance'], mesureL: ['Mesure', 'Compás', 'Meter'], tempoL: ['Tempo', 'Tempo', 'Tempo'],
   creer: ['Créer', 'Crear', 'Create'], laisser: ['Annuler', 'Cancelar', 'Cancel'], pasMusique: ['Je n’arrive pas à lire cette musique.', 'No puedo leer esta música.', 'I can’t read this music.'],
   neuveOk: ['Nouvelle danse, huit couples en cercle. Double-clic sur son nom pour le changer.', 'Nueva danza, ocho parejas en círculo. Doble clic en el nombre para cambiarlo.', 'New dance, eight couples in a circle. Double-click its name to change it.'],
@@ -1188,16 +1190,25 @@ function choisit(i, t = 0) {
   H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig;
   modeCadre(false); choisis.clear(); groupes = []; metAxe(null); construit(); soigne(); montreChoisis(); H.m0 = 0; $('#barre').max = fig.loop; H.va(t); actifs.clear(); vu.clear(); recale = true; dessine(H.t()); regle(Math.max(100, 2 * Math.max(0, ...[...pose.values()].map(q => Math.max(Math.abs(q.x - 50), Math.abs(q.y - 50)) + (q.x || q.y ? 5 : 0))))); chargeMusique(d); dire(''); $('#motSeq').textContent = '';
   for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i));
-  for (const s of ['#armoire', '#lire', '#silence', '#decalage', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
+  for (const s of ['#versMots', '#armoire', '#lire', '#silence', '#decalage', '#cadrer', '#enregistrer', '#barre']) $(s).disabled = false;
   etatAnnuler(); sale = true;
 }
 function installe(d, nom) {
   /* normFigure complète la danse ; les champs qu'elle ne connaît pas (axes…) sont remis */
   P = Object.assign({}, d, { list: d.list.map(s => Object.assign({}, s, { fig: Object.assign({}, s.fig, Modele.normFigure(s.fig || {})) })) });
+  for (const x of P.list) if (!x.id) x.id = idNeuf();
   nomFichier = nom; passe.clear(); aEnregistrer = false;
   liste();
   choisit(Math.max(0, Math.min(P.list.length - 1, d.cur | 0)));
 }
+/* ---- les mots (chapitres, figures, paroles) sont écrits dans mots.html ; ici on les joint au fichier et à l'armoire ---- */
+const idNeuf = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const litCle = async k => { const s = (await base).transaction('p').objectStore('p'); return new Promise((ok, non) => { const r = s.get(k); r.onsuccess = () => ok(r.result); r.onerror = non; }); };
+async function joinsMots() { const [M, L] = await Promise.all([litCle('mots'), litCle('liens')]).catch(() => []); for (const d of P.list) { if (M && M[d.id]) d.mots = M[d.id]; if (L && L[d.id]) d.armoire = Object.assign({}, d.armoire, { commune: L[d.id] }); } }
+async function rangeMots() {                               // un fichier ouvert apporte ses mots
+  const N = {}; for (const d of P.list) if (d.mots) N[d.id] = d.mots; const s = (await base).transaction('p', 'readwrite').objectStore('p'), r = s.get('mots'); r.onsuccess = () => s.put(Object.assign({}, r.result, N), 'mots');
+}
+$('#versMots').onclick = async () => { if (tenu || !P) return; H.pause(); await gardeTout(); setTimeout(() => { location.href = 'mots.html'; }, 150); };
 /* ---- la liste des danses ; double-clic : changer le nom ---- */
 function liste() {
   const G = $('#danses'); G.textContent = '';
@@ -1248,7 +1259,7 @@ function finNeuve() { enCours = null; $('#neuve').hidden = true; $('#glisse').hi
 $('#neuve').onsubmit = e => {
   e.preventDefault(); const m = enCours, bpm = +$('#nBpm').value; if (!m || !(bpm >= 20 && bpm <= 400)) { $('#nBpm').focus(); return; } const nom = $('#nNom').value.trim() || m.f.name, F = cercleNeuf(nom, bpm, $('#nMes').value, m.duree);
   if (!P) { P = { format: 'cheondanse-projet-1', cur: 0, list: [] }; nomFichier = 'Mes danses.json'; }
-  P.list.push({ name: nom, rep: 1, fig: Object.assign({}, F, Modele.normFigure(F)), audio: { name: m.f.name, type: m.type, data: m.data } }); liste(); choisit(P.list.length - 1); $('#danses').lastChild.scrollIntoView({ block: 'nearest' }); aEnregistrer = true; gardeTout(); finNeuve(); $('#motSeq').textContent = T('neuveOk');
+  P.list.push({ id: idNeuf(), name: nom, rep: 1, fig: Object.assign({}, F, Modele.normFigure(F)), audio: { name: m.f.name, type: m.type, data: m.data } }); liste(); choisit(P.list.length - 1); $('#danses').lastChild.scrollIntoView({ block: 'nearest' }); aEnregistrer = true; gardeTout(); finNeuve(); $('#motSeq').textContent = T('neuveOk');
 };
 $('#neuve').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') finNeuve(); }; $('#nNon').onclick = finNeuve;
 const prendMusiques = L => { const A = [...L].filter(f => /^audio\//.test(f.type) || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name)); if (!A.length) { $('#motSeq').textContent = T('pasMusique'); return; } file.push(...A); suivante(); };
@@ -1259,7 +1270,8 @@ addEventListener('drop', e => { if (![...e.dataTransfer.types].includes('Files')
 
 /* ---- ranger la danse affichée dans l'armoire (la même que l'éditeur) ; un deuxième clic met à jour la même danse ---- */
 function pourArmoire(d) {                                  // la danse seule, sans les blocs de travail ; si le cercle dépasse le plan, tout est rapproché pour tenir dans le lecteur
-  const F = copie(fig); delete F.sequence; delete F.cercle; let m = 0; const c = v => 50 + (v - 50) * e; let e = 1;
+  const F = copie(fig), W = d.mots; if (W) { F.marks = W.figures.filter(o => o.t !== null).map(o => ({ t: o.t, name: o.nom + (o.trad ? ' · ' + o.trad : '') })); F.chapitres = W.chapitres.map(o => ({ t: o.t, name: o.nom + (o.trad ? ' · ' + o.trad : '') })); F.paroles = W.paroles.filter(o => o.t !== null).map(o => ({ t: o.t, texte: o.nom })); }   // le Player lit marks, chapitres et paroles
+  delete F.sequence; delete F.cercle; let m = 0; const c = v => 50 + (v - 50) * e; let e = 1;
   for (const n of F.nodes) for (const k of n.keys || []) m = Math.max(m, Math.abs(k.x - 50), Math.abs(k.y - 50));
   if (m > 46) { e = 46 / m; for (const n of F.nodes) { n.cx = r2(c(n.cx)); n.cy = r2(c(n.cy)); for (const k of n.keys || []) { k.x = r2(c(k.x)); k.y = r2(c(k.y)); if (k.path) k.path = k.path.map(p => [c(p[0]), c(p[1])]); } } }
   const o = Object.assign({}, d, { fig: F }); delete o.armoire; return { format: 'cheondanse-projet-1', cur: 0, list: [o] };
@@ -1276,12 +1288,12 @@ async function rangeIci(d, p) {                            // l'armoire de cet a
 $('#armoire').onclick = async () => {
   if (!P || !fig || tenu) return; H.pause(); const d = P.list[P.cur], b = $('#armoire'), dit = m => { $('#motSeq').textContent = m; }; b.disabled = true;
   try {
-    const p = pourArmoire(d), N = await chargeNuage().catch(() => null), c = N && await N.demanderCode();
+    await joinsMots(); const p = pourArmoire(d), N = await chargeNuage().catch(() => null), c = N && await N.demanderCode();
     if (!c) { if (!confirm(T('armIci'))) { dit(''); return; } await rangeIci(d, p); dit(T('armLocal') + d.name); }
     else {
       dit(T('armEnvoi')); const envoie = id => N.garder(p, d.name, id, (a, n) => dit(T('armEnvoi') + Math.round(a / n * 100) + ' %')); let id;
       try { id = await envoie(d.armoire && d.armoire.commune || null); } catch (e) { if (!(d.armoire && d.armoire.commune) || !/introuvable|not found|no encontrada/i.test(e.message)) throw e; id = await envoie(null); }   // effacée de l'armoire entre-temps : on la range comme neuve
-      d.armoire = Object.assign({}, d.armoire, { commune: id }); dit(T('armOk') + d.name + '. ' + T('armSuite'));
+      d.armoire = Object.assign({}, d.armoire, { commune: id }); ecrit({ liens: Object.assign({}, await litCle('liens').catch(() => null), { [d.id]: id }) }); dit(T('armOk') + d.name + '. ' + T('armSuite'));
       const l = document.createElement('button'), url = new URL('danse.html?d=' + id, location.href).href; l.type = 'button'; l.id = 'lien'; l.textContent = T('lien'); l.onclick = async () => { try { await navigator.clipboard.writeText(url); l.textContent = T('lienOk'); } catch (_) { prompt(T('lien'), url); } }; $('#motSeq').append(l);
     }
     gardeDanses();
@@ -1293,7 +1305,7 @@ $('#fichier').onchange = async e => {
   let d = null; try { d = JSON.parse(await f.text()); } catch (_) {}
   if (!d || d.format !== 'cheondanse-projet-1' || !Array.isArray(d.list) || !d.list.length) { dire(T('mauvais')); return; }
   if (aEnregistrer && !confirm(T('remplacer'))) return;
-  installe(d, f.name); gardeTout();
+  installe(d, f.name); gardeTout(); rangeMots();
 };
 $('#lire').onclick = () => { if (H.joue) H.pause(); else { if (H.t() >= fig.loop - 1e-6) { H.va(0); recale = true; } H.lire(); } };
 $('#decalage').onchange = e => { reelle = !e.target.checked; dire(T(reelle ? 'aideSans' : 'aideAvec')); };
@@ -1537,8 +1549,8 @@ $('#toutAnnuler').onclick = () => {
   independants(); videDanse(fig); construit(); montreChoisis(); H.va(0); actifs.clear(); vu.clear(); recale = true; dessine(0);
   if (axe && axe.type === 'axe') axeNeuf(); sale = true; change(); dire(T('aideTout'));
 };
-$('#enregistrer').onclick = () => {
-  if (tenu) return;
+$('#enregistrer').onclick = async () => {
+  if (tenu) return; await joinsMots();
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(P)], { type: 'application/json' }));
   a.download = nomFichier; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   aEnregistrer = false; gardeDanses(); dire(T('fait'));
@@ -1574,7 +1586,7 @@ function pavaneNeuve() {
     if (menage !== MENAGE) ecrit({ menage: MENAGE });
     if (!d || !sons || P) return;
     d.list.forEach((x, i) => { x.audio = sons[i].audio; if (sons[i].voix) x.voix = sons[i].voix; else delete x.voix; });
-    installe(d, etat.nomFichier); aEnregistrer = etat.aEnregistrer;
+    const sansId = d.list.some(x => !x.id); installe(d, etat.nomFichier); aEnregistrer = etat.aEnregistrer; if (sansId) gardeDanses();
     if (menage !== MENAGE) pavaneNeuve();
   } catch (_) {}
 })();

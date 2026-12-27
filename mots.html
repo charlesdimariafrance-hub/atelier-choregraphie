@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mots sur diagramme — Che, on danse !</title>
+<!--
+  Deuxième atelier : les chapitres, les figures et les paroles, posés sur la musique de la danse faite dans diagramme.html.
+  Les danses viennent du même navigateur (base « cheondanse-diagramme ») ; cette page n'écrit QUE la clé « mots », jamais les mouvements.
+  mots[id de la danse] = { chapitres: [{ t, nom, trad }], figures: [{ t, nom, trad }], paroles: [{ t, nom }] } ; t en mesures ; une parole sans t n'est pas encore placée (null).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18233A;--red:#A8262F;--board:#fbfaf6;--grid:#ebe5d8;--line:#D5DCE6;--mist:#EDF1F6;--muted:#5A6880;--text:#22304A;--ch:#18233A;--fi:#0B62D6;--pa:#8A4B08;--bas:132px;--sans:"Work Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{position:fixed;inset:0;font:14px var(--sans);color:var(--text);background:var(--mist);user-select:none;-webkit-user-select:none;display:grid;grid-template:auto minmax(0,1fr) var(--bas)/230px minmax(0,1fr) 250px;grid-template-areas:"g titre d" "g plan d" "t t t"}
+.cote{min-height:0;overflow:hidden;padding:8px 10px;display:flex;flex-direction:column;gap:6px}#gauche{grid-area:g}#droite{grid-area:d}
+button{font:600 14px/1.25 var(--sans);color:var(--text);background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:38px;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+button:hover{border-color:var(--ink)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:1px}button:disabled{opacity:.4;cursor:default}
+#lire{background:var(--ink);border-color:var(--ink);color:#fff;font-size:18px;min-height:50px}
+#danses{display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:70px;flex:0 1 auto}#danses button{flex:none;font-weight:400}#danses button[aria-pressed=true]{font-weight:600;border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+#titre{grid-area:titre;min-height:62px;text-align:center;padding:6px 8px 2px;line-height:1.2}#cChap{font-size:13px;font-weight:600;color:var(--muted);min-height:16px}#cFig{font-size:22px;font-weight:600;color:var(--fi);min-height:27px}#cFig small{font-weight:400;color:var(--muted);font-size:16px}
+#centre{grid-area:plan;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px}#plan{flex:1 1 0;min-height:0;aspect-ratio:1;max-width:100%;background:var(--board);border:1.5px solid var(--ink);border-radius:12px}
+#cPar{min-height:26px;font-size:18px;font-weight:500;text-align:center;color:var(--pa);line-height:1.3;padding:0 6px 2px}
+h2{font-size:13px;margin:2px 0 0;padding-left:7px;border-left:5px solid var(--c)}
+.pose{display:flex;gap:5px}.pose button{flex:1}input,textarea{font:inherit;color:var(--text);background:#fff;border:1px solid var(--line);border-radius:5px;padding:6px;width:100%;min-width:0}
+#puces{display:flex;flex-wrap:wrap;gap:4px;overflow-y:auto;min-height:40px;flex:0 1 auto}#puces button{flex:none;font-size:13px;min-height:32px;padding:4px 8px;color:var(--fi);border-color:#A9C8F2}
+#paroles{resize:none;flex:1 1 60px;min-height:44px;font-size:13px;line-height:1.35}
+#choix{border:2px solid var(--c,var(--ink));border-radius:6px;background:#fff;padding:7px;display:flex;flex-direction:column;gap:5px}
+#mot{font-size:13px;line-height:1.35;color:var(--muted);margin:0}#mot button{display:block;width:100%;margin-top:4px;text-align:center}
+#temps{grid-area:t;padding:0 14px 4px;display:flex;flex-direction:column;gap:2px}#voies{position:relative;flex:1;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:text}
+#blocs{position:absolute;inset:0}.bloc{position:absolute;top:2px;bottom:2px;border-radius:4px;color:#fff;background:var(--c);font-size:12px;font-weight:500;line-height:1.15;padding:3px 6px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:grab;border-left:4px solid rgba(255,255,255,.75)}.bloc.choisi{outline:2.5px solid var(--red);outline-offset:-1px}
+.regle{position:absolute;top:0;bottom:0;border-left:1px solid #E3E8EF;font-size:9px;color:var(--muted);padding-left:2px;pointer-events:none}#tete{position:absolute;top:0;bottom:0;width:2px;background:var(--red);pointer-events:none;z-index:3}
+#ligne{display:flex;align-items:center;gap:12px}#barre{flex:1;min-width:0;height:22px;margin:0;accent-color:var(--red);cursor:pointer}#ou{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+#plan text{font-family:var(--sans);pointer-events:none}.quad{stroke:var(--grid);stroke-width:.25}.bord{font-size:1.9px;letter-spacing:.3px;fill:var(--muted);text-anchor:middle}.num{font-size:2.2px;font-weight:600;text-anchor:middle;dominant-baseline:central}.lbl{font-size:2.2px;fill:var(--muted);text-anchor:middle}.anneau{display:none}
+@media (max-height:700px){#puces{max-height:76px}button{min-height:32px;padding:5px 9px}#lire{min-height:40px}.cote{gap:4px;padding:5px 10px}:root{--bas:112px}#puces button{min-height:28px}}
+</style>
+</head>
+<body>
+<div class="cote" id="gauche">
+  <button type="button" id="versDiag" data-t="versDiag"></button>
+  <div id="danses"></div>
+  <button type="button" id="lire" disabled></button>
+  <button type="button" id="annuler" data-t="annuler" disabled></button>
+  <button type="button" id="armoire" data-t="armoire" disabled></button>
+  <p id="mot" role="status"></p>
+</div>
+<div id="titre"><div id="cChap"></div><div id="cFig"></div></div>
+<div id="centre"><svg id="plan" viewBox="0 0 100 100" role="img"><rect width="100" height="100" fill="none" stroke="#5A6880" stroke-width=".25"/><g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><g id="pions"></g></g><text class="bord" x="50" y="2.8" data-t="public"></text><text class="bord" x="50" y="98.8" data-t="fond"></text></svg><div id="cPar"></div></div>
+<div class="cote" id="droite">
+  <form id="choix" hidden><b id="chTitre"></b><input id="chNom" maxlength="200" data-p="nom"><input id="chTrad" maxlength="200" data-p="trad"><div class="pose"><button data-t="ok"></button><button type="button" id="effacer" data-t="effacer"></button></div></form>
+  <h2 style="--c:var(--ch)" data-t="chapitres"></h2>
+  <form class="pose" id="fChap"><input id="nChap" maxlength="80" data-p="exChap"><button style="flex:none" data-t="poser"></button></form>
+  <h2 style="--c:var(--fi)" data-t="figures"></h2>
+  <div id="puces"></div>
+  <form id="fFig" style="display:flex;flex-direction:column;gap:4px"><div class="pose"><input id="nFig" maxlength="80" data-p="exFig"><input id="nTrad" maxlength="80" data-p="trad"></div><button data-t="poserFig"></button></form>
+  <h2 style="--c:var(--pa)" data-t="lesParoles"></h2>
+  <textarea id="paroles" data-p="exPar"></textarea>
+  <button type="button" id="suivante" disabled></button>
+</div>
+<div id="temps"><div id="voies"><div id="blocs"></div><div id="tete"></div></div><div id="ligne"><input type="range" id="barre" min="0" max="1" step="0.001" value="0" disabled><span id="ou"></span></div></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const LANG = (() => { try { const l = localStorage.getItem('choreo.lang'); return ['fr', 'es', 'en'].includes(l) ? l : 'fr'; } catch (_) { return 'fr'; } })();
+const TXT = {
+  versDiag: ['← Diagramme', '← Diagrama', '← Diagram'], lire: ['▶ Lire', '▶ Reproducir', '▶ Play'], pause: ['❚❚ Pause', '❚❚ Pausa', '❚❚ Pause'], annuler: ['Annuler', 'Deshacer', 'Undo'], armoire: ['Armoire', 'Armario', 'Wardrobe'],
+  public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'], mesure: ['mesure', 'compás', 'bar'],
+  chapitres: ['Chapitres', 'Capítulos', 'Chapters'], figures: ['Figures', 'Figuras', 'Figures'], lesParoles: ['Paroles', 'Letra', 'Lyrics'], poser: ['Poser', 'Poner', 'Place'], poserFig: ['Poser cette figure', 'Poner esta figura', 'Place this figure'],
+  exChap: ['Première partie, A, B…', 'Primera parte, A, B…', 'First part, A, B…'], exFig: ['Figure', 'Figura (francés)', 'Figure (French)'], trad: ['Traduction', 'Traducción', 'Translation'], nom: ['Nom', 'Nombre', 'Name'],
+  exPar: ['Colle les paroles ici, une phrase par ligne.', 'Pega la letra aquí, una frase por línea.', 'Paste the lyrics here, one phrase per line.'], suivante: ['Poser : ', 'Poner: ', 'Place: '], plusDe: ['Toutes les phrases sont posées', 'Todas las frases están puestas', 'All phrases are placed'], sansPar: ['Poser la phrase suivante', 'Poner la frase siguiente', 'Place the next phrase'],
+  ok: ['OK', 'OK', 'OK'], effacer: ['Effacer', 'Borrar', 'Delete'], chapitre: ['Chapitre', 'Capítulo', 'Chapter'], figure: ['Figure', 'Figura', 'Figure'], parole: ['Phrase', 'Frase', 'Phrase'],
+  vide: ['Aucune danse ici. Fais-en une dans le diagramme, puis reviens.', 'Aquí no hay danzas. Haz una en el diagrama y vuelve.', 'No dance here. Make one in the diagram, then come back.'],
+  aide: ['Lance la musique et clique sur une figure au bon moment. Glisse un bloc pour le déplacer, clique dessus pour le corriger.', 'Pon la música y haz clic en una figura en el momento justo. Arrastra un bloque para moverlo, haz clic para corregirlo.', 'Play the music and click a figure at the right moment. Drag a block to move it, click it to correct it.'],
+  armEnvoi: ['Je range dans l’armoire… ', 'Guardando en el armario… ', 'Storing in the wardrobe… '], armOk: ['Dans l’armoire, avec les mots : ', 'En el armario, con las palabras: ', 'In the wardrobe, with the words: '], armCode: ['Il faut le code d’équipe pour ranger dans l’armoire commune.', 'Hace falta el código de equipo para el armario común.', 'The team code is needed for the shared wardrobe.'],
+  armSuite: ['Range-la dans un tiroir « visible par tous ».', 'Guárdala en un cajón « visible para todos ».', 'Put it in a drawer “visible to all”.'], lien: ['Copier le lien pour le Player', 'Copiar el enlace para el Player', 'Copy the link for the Player'], lienOk: ['Lien copié', 'Enlace copiado', 'Link copied']
+};
+const T = k => TXT[k][{ fr: 0, es: 1, en: 2 }[LANG]];
+document.documentElement.lang = LANG; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); }); document.querySelectorAll('[data-p]').forEach(e => { e.placeholder = T(e.dataset.p); e.setAttribute('aria-label', T(e.dataset.p)); });
+const tour = h => ((h % 360) + 360) % 360, copie = o => JSON.parse(JSON.stringify(o)), r2 = v => Math.round(v * 100) / 100, dire = s => { $('#mot').textContent = s; };
+
+/* ---- le modèle, copié tel quel de diagramme.html ---- */
+const Modele = (() => {
+  const TAU = Math.PI * 2, D2R = Math.PI / 180;
+  const COUPLE_COLORS = ['#146fc7', '#f6a31a', '#1f8a5f', '#8a3ffc', '#d1495b', '#00838f'];
+  const EXTRA_COLORS = ['#D9B26A', '#18233A', '#9aa0ad'];
+  const DEFAULTS = { label: '', parent: null, cx: 50, cy: 50, radius: 10, speed: 0.25, phase: 0,
+    shape: 'cercle', ratio: 0.6, tilt: 0, facing: 'centre', rot: 0, kind: 'H', num: 1, color: COUPLE_COLORS[0], size: 2.2 };
+
+  const newId = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const frac = x => x - Math.floor(x);
+
+  function normNode(n) {
+    const o = Object.assign({}, DEFAULTS, n);
+    for (const k of ['cx','cy','radius','speed','phase','ratio','tilt','rot','num','size']) { o[k] = +o[k]; if (!Number.isFinite(o[k])) o[k] = DEFAULTS[k]; }
+    // tracé libre : liste de points [x, y] normalisés (rayon = échelle)
+    const okPath = Array.isArray(o.path) && o.path.length >= 2 && o.path.every(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]));
+    if (okPath) { o.path = o.path.map(p => [+p[0], +p[1]]); o.closed = !!o.closed && o.path.length >= 3; } else { delete o.path; delete o.closed; }
+    if (!['cercle','ellipse','huit','ligne','carre','rect','triangle','trace'].includes(o.shape) || (o.shape === 'trace' && !okPath)) o.shape = 'cercle';
+    if (!['H','D','astre','point'].includes(o.kind)) o.kind = 'H';
+    if (!['centre','exterieur','marche','fixe','public','fond','mur','groupe'].includes(o.facing)) o.facing = 'centre';
+    // images-clés : positions mémorisées {t (mesures), x, y, path? = chemin tracé pour arriver ici}
+    if (Array.isArray(o.keys)) {
+      o.keys = o.keys.filter(k => k && Number.isFinite(+k.t) && Number.isFinite(+k.x) && Number.isFinite(+k.y)).map(k => {
+        const r = { t: +k.t, x: +k.x, y: +k.y };
+        if (k.f && typeof k.f === 'object' && typeof k.f.facing === 'string') { r.f = { facing: k.f.facing }; if (Number.isFinite(+k.f.rot)) r.f.rot = +k.f.rot; if (Array.isArray(k.f.vis)) r.f.vis = k.f.vis.map(String); if (k.f.wall) r.f.wall = String(k.f.wall); }
+        if (Array.isArray(k.path) && k.path.length >= 2) r.path = k.path.map(q => [+q[0], +q[1]]);
+        return r; }).sort((a, b) => a.t - b.t);
+      if (!o.keys.length) delete o.keys;
+    } else delete o.keys;
+    if (o.facing === 'mur' && !o.wall) o.facing = 'centre';
+    // répétition / symétrie (groupe) : facultative
+    if (o.repeat && typeof o.repeat === 'object') {
+      const r = o.repeat, num = (v, d) => Number.isFinite(+v) ? +v : d;
+      o.repeat = {
+        sym: ['rotation', 'miroir', 'both', 'parallele'].includes(r.sym) ? r.sym : 'rotation',
+        count: Math.max(2, Math.min(24, Math.round(num(r.count, 4)))),
+        axis: ['vertical', 'horizontal', 'diag1', 'diag2', 'libre'].includes(r.axis) ? r.axis : 'vertical',
+        ang: num(r.ang, 90), sx: num(r.sx, 12), sy: num(r.sy, 0), drawn: !!r.drawn,
+        center: r.center ? String(r.center) : null, cx: num(r.cx, 50), cy: num(r.cy, 50),
+        delay: num(r.delay, 0), recolor: r.recolor !== false, alt: !!r.alt
+      };
+    } else delete o.repeat;
+    o.label = String(o.label ?? '');
+    o.parent = o.parent ? String(o.parent) : null;
+    o.id = String(o.id || newId());
+    return o;
+  }
+  const METER_BEATS = { '2/4': 2, '3/4': 3, '4/4': 4, '6/8': 2, '9/8': 3, '12/8': 4 };
+  function normFigure(f) {
+    const meter = METER_BEATS[f.meter] ? f.meter : '2/4';
+    const fig = { formatVersion: 'orbites-1', name: String(f.name || 'Figure'), bpm: +f.bpm || 120, meter,
+      loop: Math.max(1, Math.round(+f.loop || 8)), nodes: (f.nodes || []).map(normNode) };
+    const seen = new Set();                       // ids uniques
+    fig.nodes.forEach(n => { while (seen.has(n.id)) n.id = newId(); seen.add(n.id); });
+    fig.nodes.forEach(n => { if (n.parent && (!seen.has(n.parent) || n.parent === n.id)) n.parent = null; });
+    fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => { const o = { t: Math.max(0, +m.t), name: String(m.name || '') }; if (Number.isFinite(+m.vs)) o.vs = +m.vs; if (Number.isFinite(+m.ve)) o.ve = +m.ve; if (m.vr) o.vr = +m.vr; return o; }).sort((a, b) => a.t - b.t);
+    fig.parts = (Array.isArray(f.parts) ? f.parts : []).filter(p => p && Number.isFinite(+p.t)).map(p => ({ t: Math.max(0, +p.t), k: p.k === 'c' ? 'c' : 'i', n: Math.max(1, +p.n | 0) })).sort((a, b) => a.t - b.t);
+    fig.groups = (Array.isArray(f.groups) ? f.groups : []).filter(g => g && Array.isArray(g.ids)).map(g => ({ name: String(g.name || ''), ids: g.ids.map(String).filter(id => seen.has(id)) }));
+    return fig;
+  }
+
+  /** Angle sur l'orbite au temps t (mesures). -π/2 : phase 0 = vers le fond. */
+  const angleAt = (n, t) => TAU * (n.phase + n.speed * t) - Math.PI / 2;
+
+  /* ---- Tracé libre : courbe de Catmull-Rom (= Bézier cubiques raccordées)
+     passant par les points du tracé, parcourue à vitesse constante grâce à
+     une table de longueurs d'arc calculée une seule fois par tracé. ---- */
+  const lutCache = new WeakMap();
+  function catmull(p0, p1, p2, p3, u) {
+    const u2 = u * u, u3 = u2 * u, f = j => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * u + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * u3);
+    return [f(0), f(1)];
+  }
+  function traceLUT(n) {
+    let lut = lutCache.get(n.path);
+    if (lut) return lut;
+    const P = n.path, m = P.length, closed = !!n.closed;
+    const get = i => closed ? P[((i % m) + m) % m] : P[Math.max(0, Math.min(m - 1, i))];
+    const segs = closed ? m : m - 1, per = Math.max(4, Math.ceil(400 / segs));
+    const pts = [];
+    for (let i = 0; i < segs; i++) for (let k = 0; k < per; k++) pts.push(catmull(get(i - 1), get(i), get(i + 1), get(i + 2), k / per));
+    pts.push(closed ? pts[0].slice() : P[m - 1].slice());
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    lut = { pts, cum, len: cum[cum.length - 1] || 1e-9 };
+    lutCache.set(P, lut);
+    return lut;
+  }
+  /** Fraction de chemin parcourue pour une fraction de tour u :
+      fermé = on tourne ; ouvert = aller-retour avec arrêt doux aux extrémités. */
+  const traceS = (n, u) => n.closed ? frac(u) : (1 - Math.cos(TAU * u)) / 2;
+  function tracePoint(n, s) {
+    const { pts, cum, len } = traceLUT(n), target = s * len;
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= target) lo = mid; else hi = mid; }
+    const seg = cum[hi] - cum[lo] || 1, f = Math.min(1, Math.max(0, (target - cum[lo]) / seg));
+    return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f];
+  }
+  /** Enregistre un tracé (points relatifs au centre, en unités de piste) dans le noeud. */
+  function setPath(n, pts, closed) {
+    const R = Math.max(1e-3, ...pts.map(p => Math.hypot(p[0], p[1])));
+    n.path = pts.map(p => [Math.round(p[0] / R * 1e4) / 1e4, Math.round(p[1] / R * 1e4) / 1e4]);
+    n.closed = !!closed && pts.length >= 3;
+    n.radius = Math.round(R * 100) / 100; n.tilt = 0; n.shape = 'trace';
+  }
+  /** Le centre d'un tracé change (nouveau parent) : on décale le chemin pour qu'il reste en place. */
+  function shiftPath(n, dx, dy) {
+    const a = (n.tilt || 0) * D2R, c = Math.cos(a), s = Math.sin(a), r = n.radius;
+    setPath(n, n.path.map(([x, y]) => [(x * c - y * s) * r + dx, (x * s + y * c) * r + dy]), n.closed);
+  }
+
+  /** Déplacement par rapport au parent pour un angle donné, selon la forme. */
+  /* polygones : départ en haut (0,-1), même sens que le cercle */
+  const SQR = [[0, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]], TRI = [[0, -1], [0.866, 0.5], [-0.866, 0.5]];
+  function polyAt(V, u) {
+    const L = [], m = V.length; let tot = 0;
+    for (let i = 0; i < m; i++) { const a = V[i], b = V[(i + 1) % m], d = Math.hypot(b[0] - a[0], b[1] - a[1]); L.push(d); tot += d; }
+    let s = u * tot;
+    for (let i = 0; i < m; i++) {
+      if (s <= L[i] || i === m - 1) { const a = V[i], b = V[(i + 1) % m], k = L[i] ? Math.min(1, s / L[i]) : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+      s -= L[i];
+    }
+    return V[0];
+  }
+  function shapeOffset(n, th) {
+    const r = n.radius, q = n.ratio;
+    let x, y;
+    switch (n.shape) {
+      case 'trace': {
+        const p = tracePoint(n, traceS(n, (th + Math.PI / 2) / TAU));
+        x = p[0] * r; y = p[1] * r; break;
+      }
+      case 'ellipse': x = r * Math.cos(th); y = r * q * Math.sin(th); break;
+      case 'huit':    x = r * Math.cos(th); y = r * q * Math.sin(2 * th); break;   // lemniscate de Gerono
+      case 'ligne':   x = r * Math.cos(th); y = 0; break;                          // va-et-vient doux
+      case 'carre': case 'rect': case 'triangle': {                              // polygones : vitesse constante sur le contour
+        const p = polyAt(n.shape === 'triangle' ? TRI : n.shape === 'rect' ? SQR.map(v => [v[0], v[1] * q]) : SQR, frac((th + Math.PI / 2) / TAU));
+        x = p[0] * r; y = p[1] * r; break;
+      }
+      default:        x = r * Math.cos(th); y = r * Math.sin(th);
+    }
+    if (!n.tilt) return { x, y };
+    const a = n.tilt * D2R, c = Math.cos(a), s = Math.sin(a);
+    return { x: x * c - y * s, y: x * s + y * c };
+  }
+
+  /** Positions de tous les noeuds au temps t. Chaque entrée garde aussi le centre (bx, by). */
+  /* ---- IMAGES-CLÉS ----------------------------------------------------
+     Un noeud qui a « keys » suit ses positions mémorisées (coordonnées de la piste) :
+     entre deux images-clés, courbe douce (Catmull-Rom) ou chemin tracé à la main.
+     DRAFT = positions déplacées mais pas encore mémorisées (seulement à l'instant DRAFT.t). */
+  const DRAFT = { t: 0, map: new Map() };
+  const pathLUT = new WeakMap();
+  function pathAt(pts, u) {
+    let L = pathLUT.get(pts);
+    if (!L) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); L = { cum, len: cum[cum.length - 1] }; pathLUT.set(pts, L); }
+    const s = Math.max(0, Math.min(1, u)) * L.len;
+    let i = 1; while (i < pts.length - 1 && L.cum[i] < s) i++;
+    const d = (L.cum[i] - L.cum[i - 1]) || 1, f = (s - L.cum[i - 1]) / d;
+    return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
+  }
+  /** Coupe un chemin à la fraction u de sa longueur → [avant, après]. */
+  function splitPath(pts, u) {
+    const m = pathAt(pts, u), L = pathLUT.get(pts), s = u * L.len, a = [], b = [m];
+    pts.forEach((q, i) => { (L.cum[i] < s ? a : b).push(q); });
+    a.push(m); if (b.length < 2) b.push(m.slice());
+    return [a, b];
+  }
+  function keyPos(n, t) {
+    const K = n.keys, last = K[K.length - 1];
+    if (t <= K[0].t) return K[0];
+    if (t >= last.t) return last;
+    let i = 0; while (i < K.length - 2 && t >= K[i + 1].t) i++;
+    const a = K[i], b = K[i + 1], u = (t - a.t) / ((b.t - a.t) || 1);
+    if (b.path) { const q = pathAt(b.path, u); return { x: q[0], y: q[1] }; }
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) return a;
+    const p0 = K[i - 1] || a, p3 = K[i + 2] || b, u2 = u * u, u3 = u2 * u;
+    const cr = (P0, P1, P2, P3) => 0.5 * (2 * P1 + (P2 - P0) * u + (2 * P0 - 5 * P1 + 4 * P2 - P3) * u2 + (3 * P1 - P0 - 3 * P2 + P3) * u3);
+    return { x: cr(p0.x, a.x, b.x, p3.x), y: cr(p0.y, a.y, b.y, p3.y) };
+  }
+
+  function computeAll(fig, t) {
+    const idx = new Map(fig.nodes.map(n => [n.id, n]));
+    const out = new Map();
+    const useDraft = DRAFT.map.size && Math.abs(t - DRAFT.t) < 1e-6;
+    const visit = (n, depth) => {
+      let p = out.get(n.id);
+      if (p) return p;
+      const par = n.parent ? idx.get(n.parent) : null;
+      const dr = useDraft ? DRAFT.map.get(n.id) : null;
+      if (dr || n.keys) {
+        const q = dr || keyPos(n, t), b = (par && depth < 40) ? visit(par, depth + 1) : q;
+        p = { x: q.x, y: q.y, bx: b.x, by: b.y }; out.set(n.id, p); return p;
+      }
+      const base = (par && depth < 40) ? visit(par, depth + 1) : { x: n.cx, y: n.cy };
+      const o = shapeOffset(n, angleAt(n, t));
+      p = { x: base.x + o.x, y: base.y + o.y, bx: base.x, by: base.y };
+      out.set(n.id, p);
+      return p;
+    };
+    fig.nodes.forEach(n => visit(n, 0));
+    return out;
+  }
+
+  /** Cap en degrés (0 = fond, 90 = droite), comme la « rayita » du site. */
+  function bearing(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if (dx * dx + dy * dy < 1e-9) return null;
+    return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+  }
+  function facingOf(n, p, pNext) {
+    let r = null;
+    if (n.facing === 'centre') r = bearing(p, { x: p.bx, y: p.by });
+    else if (n.facing === 'exterieur') r = bearing({ x: p.bx, y: p.by }, p);
+    else if (n.facing === 'marche' && pNext) r = bearing(p, pNext);
+    else if (n.facing === 'fixe') r = n.rot;
+    else if (n.facing === 'fond') r = 0;
+    else if (n.facing === 'public') r = 180;
+    return r == null ? n.rot : r;
+  }
+
+  /** Un noeud boucle proprement si speed × longueur de boucle est entier. */
+  const loopsClean = (n, L) => Math.abs(n.speed * L - Math.round(n.speed * L)) < 1e-6;
+
+  function descendants(fig, id) {
+    const set = new Set(), stack = [id];
+    while (stack.length) { const cur = stack.pop(); for (const n of fig.nodes) if (n.parent === cur && !set.has(n.id)) { set.add(n.id); stack.push(n.id); } }
+    return set;
+  }
+
+  /** Règle rayon + phase pour que le noeud passe par le point p au temps t (sans saut). */
+  function keepPlace(n, p, base, t) {
+    const dx = p.x - base.x, dy = p.y - base.y, a = -(n.tilt || 0) * D2R;
+    const ux = dx * Math.cos(a) - dy * Math.sin(a), uy = dx * Math.sin(a) + dy * Math.cos(a);
+    let th, r;
+    if (n.shape === 'trace') {
+      // tracé : le danseur glisse le long de son chemin jusqu'au point le plus proche
+      const { pts, cum, len } = traceLUT(n), lx = ux / (n.radius || 1), ly = uy / (n.radius || 1);
+      let best = 0, bd = Infinity;
+      pts.forEach((q, i) => { const d = (q[0] - lx) ** 2 + (q[1] - ly) ** 2; if (d < bd) { bd = d; best = i; } });
+      const s = cum[best] / len, u = n.closed ? s : Math.acos(Math.max(-1, Math.min(1, 1 - 2 * s))) / TAU;
+      n.phase = Math.round(frac(u - n.speed * t) * 3600) / 3600;
+      return;
+    }
+    if (n.shape === 'cercle') { th = Math.atan2(uy, ux); r = Math.hypot(ux, uy); }
+    else if (n.shape === 'ellipse') { const q = n.ratio || 1; th = Math.atan2(uy / q, ux); r = Math.hypot(ux, uy / q); }
+    else { n.radius = Math.round(Math.max(0.5, Math.hypot(ux, uy)) * 2) / 2; return; }
+    n.radius = Math.round(r * 10) / 10;
+    if (r > 0.05) n.phase = Math.round(frac((th + Math.PI / 2) / TAU - n.speed * t) * 3600) / 3600;
+  }
+
+  /** Change le centre d'un noeud (nouveau parent ou point fixe) sans le faire sauter.
+      p = position actuelle, oldBase/newBase = ancien et nouveau centre au même instant t. */
+  function moveBase(n, p, oldBase, newBase, t) {
+    if (n.shape === 'trace') shiftPath(n, oldBase.x - newBase.x, oldBase.y - newBase.y);
+    else keepPlace(n, p, newBase, t);
+  }
+
+  /* ---- GROUPES / SYMETRIES ----------------------------------------------
+     Un noeud qui a « repeat » est la source d'un groupe : lui et tout ce qui
+     tourne autour de lui (son « motif ») est recopié par rotation et/ou miroir
+     autour d'un centre. Les copies ne sont pas stockées : elles sont
+     recalculées à chaque image à partir de l'original (fonction pure du temps).
+     Les groupes peuvent s'emboîter (ex. H → D par rotation autour du couple,
+     puis le couple × 4 autour du centre). Matrices 2×2 = [a, b, c, d]. */
+  const AXES = { vertical: 90, horizontal: 0, diag1: 45, diag2: 135 };
+  const matRot = a => [Math.cos(a), -Math.sin(a), Math.sin(a), Math.cos(a)];      // sens horaire à l'écran
+  const matMul = (A, B) => [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3]];
+  const matMirror = axisDeg => { const a = 2 * axisDeg * D2R; return [Math.cos(a), Math.sin(a), Math.sin(a), -Math.cos(a)]; };
+
+  /** Les copies d'un groupe : j = numéro de copie (0 = l'original, non listé). */
+  const axisDeg = rep => rep.axis === 'libre' ? rep.ang : AXES[rep.axis];
+  function groupOps(rep) {
+    // copies parallèles : même mouvement, même direction, décalées de (sx, sy) à chaque copie
+    if (rep.sym === 'parallele') { const ops = []; for (let r = 1; r < rep.count; r++) ops.push({ M: [1, 0, 0, 1], j: r, mir: false, tx: r * rep.sx, ty: r * rep.sy }); return ops; }
+    const N = rep.sym === 'miroir' ? 1 : rep.count, ops = [];
+    if (rep.sym !== 'miroir') for (let r = 1; r < N; r++) ops.push({ M: matRot(TAU * r / N), j: r, mir: false });
+    if (rep.sym !== 'rotation') { const Mm = matMirror(axisDeg(rep)); for (let r = 0; r < N; r++) ops.push({ M: matMul(matRot(TAU * r / N), Mm), j: r + N, mir: true }); }
+    return ops;
+  }
+
+  /** Liste de tout ce qu'on dessine : les noeuds réels + leurs copies. */
+  function instances(fig) {
+    const idx = new Map(fig.nodes.map(n => [n.id, n]));
+    const depth = n => { let d = 0, p = n; while (p.parent && idx.has(p.parent) && d < 40) { p = idx.get(p.parent); d++; } return d; };
+    const isPion = k => k === 'H' || k === 'D';
+    const inst = fig.nodes.map(n => ({ id: n.id, src: n, ops: [], kind: n.kind, num: n.num, color: n.color, label: n.label, copy: false }));
+    // les groupes les plus profonds d'abord, pour que les groupes englobants recopient aussi leurs copies
+    const sources = fig.nodes.filter(n => n.repeat).sort((a, b) => depth(b) - depth(a));
+    for (const g of sources) {
+      const rep = g.repeat, sub = descendants(fig, g.id); sub.add(g.id);
+      const center = rep.center && idx.has(rep.center) && !sub.has(rep.center) ? rep.center : null;
+      const members = inst.filter(i => sub.has(i.src.id));
+      const nums = members.filter(i => isPion(i.kind)).map(i => i.num);
+      const span = nums.length ? Math.max(...nums) - Math.min(...nums) + 1 : 1;
+      for (const op of groupOps(rep)) {
+        const step = rep.alt ? Math.floor(op.j / 2) : op.j, flip = rep.alt && op.j % 2 === 1;
+        for (const m of members) {
+          let kind = m.kind;
+          if (flip && isPion(kind)) kind = kind === 'H' ? 'D' : 'H';
+          const num = m.num + (rep.recolor ? step * span : 0);
+          const color = rep.recolor && isPion(kind) ? COUPLE_COLORS[((num - 1) % 6 + 6) % 6] : m.color;
+          let label = m.label;
+          const hd = /^([HD])(\d+)$/.exec(label);
+          if (hd) label = (isPion(kind) ? kind : hd[1]) + num;
+          else if (rep.recolor && /\d+$/.test(label)) label = label.replace(/\d+$/, String(num));
+          inst.push({ id: m.id + '~' + g.id + '.' + op.j, src: m.src, kind, num, color, label, copy: true,
+            ops: [...m.ops, { g: g.id, center, cx: rep.cx, cy: rep.cy, M: op.M, tx: op.tx || 0, ty: op.ty || 0, delay: rep.delay * step }] });
+        }
+      }
+    }
+    return inst;
+  }
+
+  /** Positions (et regard) de toutes les instances au temps t. */
+  /** Regard au temps t : la dernière image-clé qui porte un regard (f) l'emporte sur le réglage du danseur. */
+  function facingAt(n, t) {
+    if (!n.keys) return n;
+    let f = null, ta = 0, g = null, tb = 0;
+    for (const k of n.keys) { if (k.f) { if (k.t <= t + 1e-6) { f = k.f; ta = k.t; } else { g = k.f; tb = k.t; break; } } }
+    if (!f) return n;
+    const o = Object.create(n); o.facing = f.facing; if (f.rot != null) o.rot = f.rot; o.vis = f.vis; o.wall = f.wall;
+    // regard fixe suivi d'un autre regard fixe : on tourne progressivement de l'un à l'autre (par le plus court)
+    if (f.facing === 'fixe' && g && g.facing === 'fixe' && f.rot != null && g.rot != null && tb > ta) {
+      const d = ((g.rot - f.rot) % 360 + 540) % 360 - 180;
+      o.rot = (f.rot + d * Math.min(1, Math.max(0, (t - ta) / (tb - ta))) + 360) % 360;
+    }
+    return o;
+  }
+  function placeAll(fig, inst, t) {
+    const cache = new Map();
+    const at = tt => { const k = tt.toFixed(6); let v = cache.get(k); if (!v) { v = computeAll(fig, tt); cache.set(k, v); } return v; };
+    const res = new Map();
+    for (const i of inst) {
+      const tt = t - i.ops.reduce((s, o) => s + o.delay, 0), PA = at(tt), p0 = PA.get(i.src.id);
+      let x = p0.x, y = p0.y, bx = p0.bx, by = p0.by;
+      const S = facingAt(i.src, tt);
+      let pn = S.facing === 'marche' ? at(tt + 0.02).get(i.src.id) : null;
+      if (pn && Math.hypot(pn.x - p0.x, pn.y - p0.y) < 1e-4) {
+        pn = null;
+        for (const dt of [0.125, 0.25, 0.5, 1, 2, 4, 8]) { const f = at(tt + dt).get(i.src.id); if (Math.hypot(f.x - p0.x, f.y - p0.y) > 1e-3) { pn = f; break; } }
+        if (!pn) for (const dt of [0.125, 0.25, 0.5, 1, 2, 4, 8]) { const b = at(tt - dt).get(i.src.id); if (Math.hypot(b.x - p0.x, b.y - p0.y) > 1e-3) { pn = { x: 2 * p0.x - b.x, y: 2 * p0.y - b.y }; break; } }
+      }
+      const r0 = facingOf(S, p0, pn) * D2R;
+      let dx = Math.sin(r0), dy = -Math.cos(r0);
+      for (const o of i.ops) {                       // du groupe le plus intérieur au plus extérieur
+        const c = o.center ? PA.get(o.center) : { x: o.cx, y: o.cy }, M = o.M;
+        let ux = x - c.x, uy = y - c.y; x = c.x + M[0] * ux + M[1] * uy; y = c.y + M[2] * ux + M[3] * uy;
+        ux = bx - c.x; uy = by - c.y; bx = c.x + M[0] * ux + M[1] * uy; by = c.y + M[2] * ux + M[3] * uy;
+        if (o.tx || o.ty) { x += o.tx || 0; y += o.ty || 0; bx += o.tx || 0; by += o.ty || 0; }
+        const ndx = M[0] * dx + M[1] * dy, ndy = M[2] * dx + M[3] * dy; dx = ndx; dy = ndy;
+      }
+      let rot = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+      // regard absolu (public, fond, mur) : il ne tourne pas avec les copies du groupe
+      const fc = S.facing;
+      if (fc === 'fond') rot = 0;
+      else if (fc === 'public') rot = 180;
+      else if (fc === 'mur') {
+        const w = fig.nodes.find(m => m.id === S.wall && m.wall);
+        if (w) { const a = w.wall.ang * D2R, nx = -Math.sin(a), ny = Math.cos(a), d = (w.cx - x) * nx + (w.cy - y) * ny, sg = d < 0 ? -1 : 1;
+          rot = (Math.atan2(sg * nx, -sg * ny) * 180 / Math.PI + 360) % 360; }
+      }
+      res.set(i.id, { x, y, bx, by, rot, tt, S });
+    }
+    for (const i of inst) {
+      const S = res.get(i.id).S, v = S.facing === 'groupe' && Array.isArray(S.vis) ? S.vis.filter(id => id !== i.src.id && res.has(id)) : null;
+      if (!v || !v.length) continue;
+      const r = res.get(i.id); let cx = 0, cy = 0;
+      v.forEach(id => { const q = res.get(id); cx += q.x; cy += q.y; });
+      const b = bearing(r, { x: cx / v.length, y: cy / v.length }); if (b != null) r.rot = b;
+    }
+    return res;
+  }
+
+  /** Inverse : un point posé sur une copie → le point correspondant pour l'original. */
+  function unplace(fig, inst, p, t) {
+    const tt = t - inst.ops.reduce((s, o) => s + o.delay, 0), PA = computeAll(fig, tt);
+    let x = p.x, y = p.y;
+    for (const o of [...inst.ops].reverse()) {
+      x -= o.tx || 0; y -= o.ty || 0;
+      const c = o.center ? PA.get(o.center) : { x: o.cx, y: o.cy }, M = o.M, ux = x - c.x, uy = y - c.y;
+      x = c.x + M[0] * ux + M[2] * uy; y = c.y + M[1] * ux + M[3] * uy;          // transposée = inverse
+    }
+    return { x, y, tt, P: PA };
+  }
+
+  return { COUPLE_COLORS, EXTRA_COLORS, METER_BEATS, DEFAULTS, AXES, axisDeg, DRAFT, keyPos, pathAt, splitPath, newId, frac, normNode, normFigure,
+           angleAt, shapeOffset, computeAll, bearing, facingOf, facingAt, loopsClean, descendants, keepPlace,
+           catmull, setPath, moveBase, traceLUT, groupOps, instances, placeAll, unplace };
+})();
+
+let P = null, fig = null, inst = [], M = null, tous = {};     // M : les mots de la danse affichée
+/* ================= TEMPS ET MUSIQUE (comme diagramme.html) ================= */
+const temps_ = () => Modele.METER_BEATS[fig.meter] || 2;
+const versMes = s => s * fig.bpm / 60 / temps_(), versSec = m => m * temps_() * 60 / fig.bpm;
+const audio = new Audio(); let audioUrl = '', aMusique = false;
+const H = {
+  joue: false, m0: 0, r0: 0,
+  t() { if (!fig) return 0; const m = this.m0 + (this.joue ? versMes((performance.now() - this.r0) / 1000) : 0); return Math.max(0, Math.min(fig.loop, m)); },
+  va(m) { this.m0 = Math.max(0, Math.min(fig.loop, m)); this.r0 = performance.now(); if (aMusique && !this.joue) try { audio.currentTime = versSec(this.m0); } catch (_) {} },
+  lire() {
+    if (this.joue) return; this.r0 = performance.now(); this.joue = true;
+    const s = versSec(this.m0);
+    if (aMusique && s < (audio.duration || Infinity)) { if (Math.abs(audio.currentTime - s) > 0.05) audio.currentTime = s; audio.play().catch(() => {}); }
+    bouton();
+  },
+  pause() { if (this.joue) { this.m0 = this.t(); this.joue = false; } audio.pause(); bouton(); },
+  /* le plan suit la musique : on ne touche jamais au son pendant qu'il joue */
+  cale() {
+    if (!this.joue || !aMusique || audio.paused || audio.seeking || audio.readyState < 3) return;
+    if (Math.abs(audio.currentTime - versSec(this.t())) > 0.06) { this.m0 = versMes(audio.currentTime); this.r0 = performance.now(); }
+  }
+};
+function bouton() { $('#lire').textContent = T(H.joue ? 'pause' : 'lire'); }
+async function chargeMusique(d) {
+  audio.pause(); if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = ''; aMusique = false; audio.removeAttribute('src'); audio.load();
+  if (!d.audio || !d.audio.data) return;
+  const b = await (await fetch(d.audio.data)).blob();
+  if (P.list[P.cur] !== d) return;                       // on a changé de danse entre-temps
+  audioUrl = URL.createObjectURL(b); audio.src = audioUrl; aMusique = true;
+  audio.addEventListener('loadedmetadata', () => { if (!H.joue) audio.currentTime = versSec(H.t()); }, { once: true });
+}
+
+/* ================= DESSIN ================= */
+const plan = $('#plan'), els = new Map(), pose = new Map();   // pose : ce qui est VRAIMENT à l'écran
+function mk(tag, a, parent) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); parent.appendChild(e); return e; }
+for (let i = 10; i < 100; i += 10) { mk('line', { x1: i, y1: 0, x2: i, y2: 100, class: 'quad' }, $('#quadrillage')); mk('line', { x1: 0, y1: i, x2: 100, y2: i, class: 'quad' }, $('#quadrillage')); }
+const TAILLE = .82, NEZ = 5.6 * TAILLE, DOS = 3 * TAILLE, R = 2.2 * TAILLE;                       // TAILLE : la grosseur des pions et des axes à l'écran
+function construit() {
+  const G = $('#pions'); G.textContent = ''; els.clear(); pose.clear();
+  inst = Modele.instances(fig);
+  for (const i of inst) {
+    if (i.kind === 'point') continue;
+    const g = mk('g', { class: 'pion', 'data-id': i.id }, G), pion = i.kind === 'H' || i.kind === 'D';
+    const tourne = mk('g', {}, g);
+    if (pion) {
+      mk('line', { x1: 0, y1: -2, x2: 0, y2: -5.5, stroke: '#18233A', 'stroke-width': .8, 'stroke-linecap': 'round' }, tourne);
+      mk('circle', { r: 2.2, fill: i.kind === 'H' ? i.color : '#fff', stroke: i.color, 'stroke-width': i.kind === 'H' ? .3 : .5 }, g);
+      mk('circle', { cy: -5.6, r: 1.15, fill: '#A8262F' }, tourne);
+      mk('circle', { cy: 3, r: .95, fill: '#D9B26A' }, tourne);
+      if (i.num) mk('text', { class: 'num', y: .1, transform: 'rotate(180)', fill: i.kind === 'H' ? '#fff' : i.color }, g).textContent = i.num;
+      mk('circle', { r: 3, fill: 'transparent' }, g); mk('circle', { cy: -5.6, r: 2.4, fill: 'transparent' }, tourne);
+    } else mk('circle', { r: i.src.size, fill: i.color }, g);
+    if (i.label) mk('text', { class: 'lbl', y: 6.4, transform: 'rotate(180)' }, g).textContent = i.label;
+    if (pion) mk('circle', { r: 3.1, class: 'anneau' }, g);
+    els.set(i.id, { g, tourne, pion, kind: i.kind });
+  }
+}
+function pose1(id, x, y, rot) {
+  const e = els.get(id); if (!e) return; pose.set(id, { x, y, rot });
+  e.g.setAttribute('transform', `translate(${x.toFixed(3)} ${y.toFixed(3)}) scale(${TAILLE})`);
+  if (e.pion) e.tourne.setAttribute('transform', `rotate(${rot.toFixed(1)})`);
+}
+
+let sale = true;
+function montre(t) {
+  const Q = Modele.placeAll(fig, inst, t); for (const i of inst) { const q = Q.get(i.id); pose1(i.id, q.x, q.y, q.rot); }
+  $('#barre').value = t; const s = Math.floor(versSec(t) + 1e-6); $('#ou').textContent = `${T('mesure')} ${Math.min(fig.loop, Math.floor(t + 1e-6) + 1)} / ${fig.loop} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const la = L => { let r = null; for (const o of L) if (o.t !== null && o.t <= t + 1e-6 && (!r || o.t >= r.t)) r = o; return r; }, c = la(M.chapitres), f = la(M.figures), p = la(M.paroles), dit = (e, o, petit) => { const k = o ? o.nom + '|' + (o.trad || '') : ''; if (e.dataset.k === k) return; e.dataset.k = k; e.textContent = o ? o.nom : ''; if (o && o.trad) { const m = document.createElement(petit ? 'small' : 'span'); m.textContent = ' · ' + o.trad; e.append(m); } };
+  dit($('#cChap'), c); dit($('#cFig'), f, true); dit($('#cPar'), p); placeVoies(t);
+}
+(function boucle() { requestAnimationFrame(boucle); if (!fig || (!H.joue && !sale)) return; H.cale(); const t = H.t(); montre(t); sale = false; if (H.joue && t >= fig.loop - 1e-6) H.pause(); })();
+
+/* ================= LES TROIS VOIES : on voit 32 mesures autour de la musique ================= */
+const VOIES = ['chapitres', 'figures', 'paroles'], COUL = ['var(--ch)', 'var(--fi)', 'var(--pa)'], VUE = 32; let origine = 0, choix = null, glisse = null;
+const large = () => $('#voies').clientWidth, versX = t => (t - origine) / VUE * large();
+function placeVoies(t) {
+  if (!glisse) origine = Math.max(0, Math.min(Math.max(0, fig.loop - VUE), t - VUE * .35));
+  $('#blocs').style.transform = `translateX(${-origine / VUE * large()}px)`; $('#tete').style.left = versX(t) + 'px';
+}
+function voies() {
+  const G = $('#blocs'), w = large() / VUE; G.textContent = '';
+  for (let m = 0; m < fig.loop; m += 4) { const r = document.createElement('div'); r.className = 'regle'; r.style.left = m * w + 'px'; r.textContent = m + 1; G.append(r); }
+  VOIES.forEach((v, i) => { const L = M[v].filter(o => o.t !== null).sort((a, b) => a.t - b.t); L.forEach((o, k) => { const b = document.createElement('div'), fin = k + 1 < L.length ? L[k + 1].t : fig.loop; b.className = 'bloc' + (choix && choix.o === o ? ' choisi' : ''); b.style.cssText = `--c:${COUL[i]};left:${o.t * w}px;width:${Math.max(8, (fin - o.t) * w - 1)}px;top:calc(${i * 33.33}% + 2px);bottom:auto;height:calc(33.33% - 4px)`; b.textContent = o.nom + (o.trad ? ' · ' + o.trad : ''); b._o = o; b._v = v; G.append(b); }); });
+  sale = true;
+}
+$('#voies').addEventListener('pointerdown', e => {
+  if (!fig) return; e.preventDefault(); const b = e.target.closest('.bloc'); H.pause(); if (document.activeElement) document.activeElement.blur();
+  if (!b) { const r = $('#voies').getBoundingClientRect(); H.va(origine + (e.clientX - r.left) / r.width * VUE); choisit1(null); return; }
+  glisse = { o: b._o, v: b._v, x: e.clientX, t: b._o.t, avant: JSON.stringify(M), bouge: false }; $('#voies').setPointerCapture(e.pointerId);
+});
+$('#voies').addEventListener('pointermove', e => {
+  if (!glisse) return; const d = (e.clientX - glisse.x) / large() * VUE; if (!glisse.bouge && Math.abs(e.clientX - glisse.x) < 4) return; glisse.bouge = true;
+  const n = temps_() * 2; glisse.o.t = Math.max(0, Math.min(fig.loop - .1, Math.round((glisse.t + d) * n) / n)); H.va(glisse.o.t); voies();          // au demi-temps
+});
+for (const ev of ['pointerup', 'pointercancel']) $('#voies').addEventListener(ev, () => { if (!glisse) return; const g = glisse; glisse = null; if (g.bouge) { empile(g.avant); garde(); } else H.va(g.t); choisit1({ o: g.o, v: g.v }); });
+addEventListener('resize', () => { if (fig) voies(); });
+
+/* ================= POSER, CORRIGER, EFFACER ================= */
+const passe = []; const empile = a => { passe.push(a); if (passe.length > 200) passe.shift(); $('#annuler').disabled = false; };
+const ici = () => { const n = temps_() * 2; return Math.max(0, Math.min(fig.loop - .1, Math.round((H.t() - (H.joue ? versMes(.12) : 0)) * n) / n)); };      // le doigt arrive toujours un peu après la musique
+function pose2(v, o) {
+  if (!fig) return; empile(JSON.stringify(M)); o.t = ici(); if (v !== 'paroles') { const k = M[v].findIndex(x => Math.abs(x.t - o.t) < .01); if (k >= 0) M[v].splice(k, 1); M[v].push(o); } M[v === 'paroles' ? 'chapitres' : v].sort((a, b) => a.t - b.t); garde(); voies(); puces(); etatParoles();
+}
+function choisit1(c) {
+  choix = c; $('#choix').hidden = !c; if (c) { const i = VOIES.indexOf(c.v); $('#choix').style.setProperty('--c', COUL[i]); $('#chTitre').textContent = T(['chapitre', 'figure', 'parole'][i]) + ` · ${T('mesure')} ${Math.floor(c.o.t + 1e-6) + 1}`; $('#chNom').value = c.o.nom; $('#chTrad').value = c.o.trad || ''; $('#chTrad').hidden = c.v === 'paroles'; } voies();
+}
+$('#choix').onsubmit = e => { e.preventDefault(); const n = $('#chNom').value.trim(); if (!choix || !n) return; empile(JSON.stringify(M)); choix.o.nom = n; const tr = $('#chTrad').value.trim(); if (choix.v !== 'paroles') { if (tr) choix.o.trad = tr; else delete choix.o.trad; } else ecritParoles(); garde(); choisit1(null); puces(); etatParoles(); };
+$('#effacer').onclick = () => { if (!choix) return; empile(JSON.stringify(M)); if (choix.v === 'paroles') choix.o.t = null; else M[choix.v].splice(M[choix.v].indexOf(choix.o), 1); garde(); choisit1(null); etatParoles(); };
+$('#annuler').onclick = () => { if (!passe.length) return; M = tous[P.list[P.cur].id] = JSON.parse(passe.pop()); $('#annuler').disabled = !passe.length; garde(); choisit1(null); ecritParoles(); puces(); etatParoles(); };
+$('#fChap').onsubmit = e => { e.preventDefault(); const n = $('#nChap').value.trim(); if (!n) return; pose2('chapitres', { nom: n }); $('#nChap').value = ''; $('#nChap').blur(); };
+$('#fFig').onsubmit = e => { e.preventDefault(); const n = $('#nFig').value.trim(), tr = $('#nTrad').value.trim(); if (!n) return; pose2('figures', tr ? { nom: n, trad: tr } : { nom: n }); $('#nFig').value = $('#nTrad').value = ''; document.activeElement.blur(); };
+/* les figures à portée de clic : les quatre du départ, puis toutes celles déjà écrites dans les danses */
+const DEPART = [['Révérence', 'Reverencia'], ['Conversion', 'Conversión'], ['Croisé', 'Cruce'], ['Échange', 'Intercambio']];
+function puces() {
+  const V = new Map(DEPART.map(([n, t]) => [n.toLowerCase(), { nom: n, trad: t }])); for (const k in tous) for (const f of tous[k].figures) V.set(f.nom.toLowerCase(), { nom: f.nom, trad: f.trad });
+  const G = $('#puces'); G.textContent = ''; for (const f of V.values()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = f.nom; b.title = f.trad || ''; b.disabled = !fig; b.onclick = () => { pose2('figures', copie(f)); b.blur(); }; G.append(b); }
+}
+/* les paroles : une phrase par ligne ; les phrases déjà posées gardent leur place quand on corrige le texte */
+function ecritParoles() { $('#paroles').value = M.paroles.map(p => p.nom).join('\n'); }
+$('#paroles').onchange = () => {
+  if (!fig) return; const L = $('#paroles').value.split('\n').map(s => s.trim()).filter(Boolean), A = M.paroles; empile(JSON.stringify(M)); let d = 0, f = 0; while (d < L.length && d < A.length && L[d] === A[d].nom) d++; while (f < L.length - d && f < A.length - d && L[L.length - 1 - f] === A[A.length - 1 - f].nom) f++;
+  const meme = L.length === A.length; M.paroles = L.map((nom, i) => ({ t: i < d || meme ? A[i].t : i >= L.length - f ? A[A.length - (L.length - i)].t : null, nom })); garde(); choisit1(null); etatParoles();
+};
+const prochaine = () => M && M.paroles.find(p => p.t === null);
+function etatParoles() { const p = prochaine(), b = $('#suivante'); b.disabled = !p; b.textContent = p ? T('suivante') + p.nom : T(M && M.paroles.length ? 'plusDe' : 'sansPar'); }
+$('#suivante').onclick = () => { const p = prochaine(); if (p) { pose2('paroles', p); $('#suivante').blur(); } };
+
+/* ================= LES DANSES DE CE NAVIGATEUR ================= */
+const base = new Promise((ok, non) => { const r = indexedDB.open('cheondanse-diagramme', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = non; });
+const lit = async k => { const s = (await base).transaction('p').objectStore('p'); return new Promise((ok, non) => { const r = s.get(k); r.onsuccess = () => ok(r.result); r.onerror = non; }); };
+/* on relit avant d'écrire : les mots d'une autre danse, posés ailleurs, ne sont jamais écrasés */
+const garde = async () => { const id = P.list[P.cur].id, m = copie(M), s = (await base).transaction('p', 'readwrite').objectStore('p'), r = s.get('mots'); r.onsuccess = () => s.put(Object.assign({}, r.result, { [id]: m }), 'mots'); };
+const neufs = m => ({ chapitres: m && m.chapitres || [], figures: m && m.figures || [], paroles: m && m.paroles || [] });
+function choisit(i) {
+  H.pause(); P.cur = i; const d = P.list[i]; fig = d.fig; M = tous[d.id] = neufs(tous[d.id]); passe.length = 0; $('#annuler').disabled = true; choix = null; construit(); $('#barre').max = fig.loop; H.m0 = 0; H.va(0);
+  let m = 0; for (const n of fig.nodes) for (const k of n.keys || []) m = Math.max(m, Math.abs(k.x - 50), Math.abs(k.y - 50)); const v = Math.max(100, 2 * (Math.min(m, 100) + 5)); plan.setAttribute('viewBox', `${50 - v / 2} ${50 - v / 2} ${v} ${v}`);
+  for (const b of $('#danses').children) b.setAttribute('aria-pressed', String(+b.dataset.i === i)); for (const s of ['#lire', '#barre', '#armoire']) $(s).disabled = false; choisit1(null); ecritParoles(); etatParoles(); puces(); chargeMusique(d); dire(T('aide'));
+}
+$('#lire').onclick = () => { if (H.joue) H.pause(); else { if (H.t() >= fig.loop - 1e-6) H.va(0); H.lire(); } $('#lire').blur(); };
+let reprise = false; $('#barre').oninput = e => { if (H.joue) reprise = true; H.pause(); H.va(+e.target.value); sale = true; }; $('#barre').onchange = () => { $('#barre').blur(); if (reprise) { reprise = false; H.lire(); } };
+$('#versDiag').onclick = () => { location.href = 'diagramme.html'; };
+addEventListener('keydown', e => { if (!fig || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range') return; if (e.code === 'Space') { e.preventDefault(); $('#lire').click(); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); $('#annuler').click(); } else if (e.key === 'Delete' && choix) $('#effacer').click(); });
+
+/* ================= ARMOIRE : la danse avec ses mots ; le même lien que depuis le diagramme ================= */
+function pourArmoire(d) {                                  // la danse seule, sans les blocs de travail ; si le cercle dépasse le plan, tout est rapproché pour tenir dans le lecteur
+  const F = copie(fig), W = d.mots; if (W) { F.marks = W.figures.filter(o => o.t !== null).map(o => ({ t: o.t, name: o.nom + (o.trad ? ' · ' + o.trad : '') })); F.chapitres = W.chapitres.map(o => ({ t: o.t, name: o.nom + (o.trad ? ' · ' + o.trad : '') })); F.paroles = W.paroles.filter(o => o.t !== null).map(o => ({ t: o.t, texte: o.nom })); }   // le Player lit marks, chapitres et paroles
+  delete F.sequence; delete F.cercle; let m = 0; const c = v => 50 + (v - 50) * e; let e = 1;
+  for (const n of F.nodes) for (const k of n.keys || []) m = Math.max(m, Math.abs(k.x - 50), Math.abs(k.y - 50));
+  if (m > 46) { e = 46 / m; for (const n of F.nodes) { n.cx = r2(c(n.cx)); n.cy = r2(c(n.cy)); for (const k of n.keys || []) { k.x = r2(c(k.x)); k.y = r2(c(k.y)); if (k.path) k.path = k.path.map(p => [c(p[0]), c(p[1])]); } } }
+  const o = Object.assign({}, d, { fig: F }); delete o.armoire; return { format: 'cheondanse-projet-1', cur: 0, list: [o] };
+}
+/* fenêtre du code d'équipe : la touche Entrée vaut OK */
+addEventListener('keydown', e => { const b = e.key === 'Enter' && e.target.matches('dialog input[type=password]') && e.target.closest('dialog').querySelector('button[value=ok]'); if (b) { e.preventDefault(); e.stopPropagation(); b.click(); } }, true);
+const chargeNuage = () => window.Nuage ? Promise.resolve(window.Nuage) : new Promise((ok, ko) => { const e = document.createElement('script'); e.src = 'nuage.js'; e.onload = () => ok(window.Nuage); e.onerror = ko; document.head.appendChild(e); });
+
+$('#armoire').onclick = async () => {
+  H.pause(); const d = P.list[P.cur], b = $('#armoire'); b.disabled = true;
+  try {
+    const p = pourArmoire(Object.assign({}, d, { mots: M })), N = await chargeNuage(); if (!await N.demanderCode()) { dire(T('armCode')); return; }
+    dire(T('armEnvoi')); const L = await lit('liens') || {}, vieux = L[d.id] || d.armoire && d.armoire.commune || null, id = await N.garder(p, d.name, vieux, (a, n) => dire(T('armEnvoi') + Math.round(a / n * 100) + ' %')); if (!id) return;
+    const s = (await base).transaction('p', 'readwrite').objectStore('p'), r = s.get('liens'); r.onsuccess = () => s.put(Object.assign({}, r.result, { [d.id]: id }), 'liens');
+    dire(T('armOk') + d.name + '. ' + T('armSuite')); const l = document.createElement('button'), url = new URL('danse.html?d=' + id, location.href).href; l.type = 'button'; l.id = 'lien'; l.textContent = T('lien'); l.onclick = async () => { try { await navigator.clipboard.writeText(url); l.textContent = T('lienOk'); } catch (_) { prompt(T('lien'), url); } }; $('#mot').append(l);
+  } catch (e) { dire(e.message || String(e)); } finally { b.disabled = false; }
+};
+(async () => {
+  puces(); etatParoles(); bouton();
+  try {
+    const [d, sons, mots] = await Promise.all([lit('danses'), lit('sons'), lit('mots')]); if (!d || !sons || !d.list.length) { dire(T('vide')); return; }
+    tous = mots || {}; P = d; P.list.forEach((x, i) => { x.audio = sons[i] && sons[i].audio; x.id = x.id || 'n' + i; const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = x.name; b.onclick = () => choisit(i); $('#danses').append(b); }); for (const k in tous) tous[k] = neufs(tous[k]);
+    choisit(Math.max(0, Math.min(P.list.length - 1, d.cur | 0)));
+  } catch (_) { dire(T('vide')); }
+})();
+</script>
+</body>
+</html>
