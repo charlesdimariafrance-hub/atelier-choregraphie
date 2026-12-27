@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#18233A;--red:#A8262F;--gold:#D9B26A;--board:#fbfaf6;--grid:#ebe5d8;--line:#D5DCE6;--mist:#EDF1F6;--muted:#5A6880;--text:#22304A;
-  --sans:"Work Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bas:30px}
+  --sans:"Work Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bas:36px}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
@@ -27,7 +27,10 @@ body{position:fixed;inset:0;font:14px var(--sans);color:var(--text);background:v
 #plan{grid-area:plan;display:block;height:calc(100vh - var(--bas) - 4px);height:calc(100dvh - var(--bas) - 4px);aspect-ratio:1;max-width:calc(100vw - 260px);margin:4px 0 0;align-self:center;
   background:var(--board);border:1.5px solid var(--ink);border-radius:12px;touch-action:none}
 #temps{grid-area:t;display:flex;align-items:center;gap:12px;padding:0 14px}
-#barre{flex:1;min-width:0;height:24px;margin:0;accent-color:var(--red);cursor:pointer}
+#lignes{flex:1;min-width:0;display:flex;flex-direction:column}#frise{position:relative;height:15px;margin:0 8px;touch-action:none}
+#frise div{position:absolute;top:0;bottom:1px;box-sizing:border-box;background:#0B62D6;opacity:.75;border-radius:4px;border:1px solid #fff}
+#frise i{position:absolute;right:-5px;top:-1px;bottom:-1px;width:11px;cursor:ew-resize}#frise i::after{content:"";position:absolute;left:3px;top:2px;bottom:2px;width:4px;border-radius:2px;background:#18233A}
+#barre{width:100%;height:20px;margin:0;accent-color:var(--red);cursor:pointer}
 #ou{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
 button{font:600 15px/1.25 var(--sans);color:var(--text);background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:46px;cursor:pointer;text-align:left;overflow-wrap:anywhere}
 button:hover{border-color:var(--ink)}
@@ -66,7 +69,7 @@ button:disabled{opacity:.4;cursor:default}
 .anneau{display:none;fill:none;stroke:var(--g,#0B62D6);stroke-width:.6}
 .choisi .anneau{display:block}
 #motSeq{font-size:13px;line-height:1.35;color:var(--muted);margin:0}
-#garder{margin-top:8px}#lissage{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:2px}#lissage input{flex:1;min-width:0;height:24px;margin:0;accent-color:#0B62D6;cursor:pointer}
+#lCercle{margin-top:6px}.curseur{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:2px}.curseur input{flex:1;min-width:0;height:24px;margin:0;accent-color:#0B62D6;cursor:pointer}
 #mot{font-size:13px;line-height:1.35;color:var(--muted);min-height:3.6em;margin:0}
 #plan text{font-family:var(--sans);pointer-events:none}
 .quad{stroke:var(--grid);stroke-width:.25}
@@ -89,8 +92,9 @@ button:disabled{opacity:.4;cursor:default}
   <button type="button" id="ouvrir" data-t="ouvrir"></button>
   <button type="button" id="enregistrer" data-t="enregistrer" disabled></button>
   <div id="danses"></div>
+  <label class="curseur" id="lCercle"><span data-t="cercle"></span><b>−</b><input type="range" id="cercle" min="-20" max="50" step="1" value="0" disabled><b>+</b></label>
   <button type="button" id="garder" data-t="garder" disabled></button>
-  <label id="lissage"><span data-t="lissage"></span><b>−</b><input type="range" id="lisse" min="0" max="100" step="5" value="50" disabled><b>+</b></label>
+  <label class="curseur"><span data-t="lissage"></span><b>−</b><input type="range" id="lisse" min="0" max="100" step="5" value="50" disabled><b>+</b></label>
   <button type="button" id="repeter" data-t="repeter" disabled></button>
   <button type="button" id="tousCouples" data-t="tousCouples" disabled></button>
   <p id="motSeq" role="status"></p>
@@ -123,7 +127,7 @@ button:disabled{opacity:.4;cursor:default}
   <div class="rang"><button type="button" id="annuler" data-t="annuler" disabled></button><button type="button" id="toutAnnuler" data-t="toutAnnuler" disabled></button></div>
   <p id="mot" role="status"></p>
 </div>
-<div id="temps"><input type="range" id="barre" min="0" max="1" step="0.001" value="0" data-ta="barre" disabled><span id="ou"></span></div>
+<div id="temps"><div id="lignes"><div id="frise"></div><input type="range" id="barre" min="0" max="1" step="0.001" value="0" data-ta="barre" disabled></div><span id="ou"></span></div>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -155,6 +159,8 @@ const TXT = {
 
   aideLigne: ['Tire la ligne, ou un de ses deux bouts. Clique encore sur le bouton pour l’enlever.', 'Arrastra la línea o uno de sus extremos. Haz clic otra vez en el botón para quitarla.', 'Drag the line or either end. Click the button again to remove it.'],
   toutAnnuler: ['Tout annuler', 'Deshacer todo', 'Undo all'], aideTout: ['Tous les mouvements de cette danse sont effacés. Annuler les rend.', 'Se borraron todos los movimientos de esta danza. Deshacer los recupera.', 'All movements of this dance are cleared. Undo brings them back.'],
+  cercle: ['Cercle', 'Círculo', 'Circle'], aideCercle: ['Cercle : seule la place des couples change. Molette sur le plan pour zoomer.', 'Círculo: solo cambia el lugar de las parejas. Rueda sobre el plano para el zoom.', 'Circle: only the couples’ places change. Wheel on the plan to zoom.'],
+  duree: ['Durée de la séquence : ', 'Duración de la secuencia: ', 'Sequence length: '], mesures: ['mesures', 'compases', 'bars'], aideBloc: ['Tire le bord droit du bloc bleu, au-dessus de la barre du temps, pour l’allonger ou la réduire.', 'Arrastra el borde derecho del bloque azul, encima de la barra de tiempo, para alargarla o acortarla.', 'Drag the right edge of the blue block, above the time bar, to stretch or shrink it.'],
   garder: ['Garder la séquence', 'Guardar la secuencia', 'Keep the sequence'], lissage: ['Lissage', 'Suavizado', 'Smoothing'],
   repeter: ['Répéter la séquence', 'Repetir la secuencia', 'Repeat the sequence'], tousCouples: ['Tous les couples la font', 'La hacen todas las parejas', 'All couples do it'],
   sansMvt: ['Ces danseurs n’ont pas encore de mouvement.', 'Estos bailarines todavía no tienen movimiento.', 'These dancers have no movement yet.'],
@@ -818,8 +824,9 @@ const visible = q => Math.abs(q.x - 50) < vueL / 2 && Math.abs(q.y - 50) < vueL 
 plan.addEventListener('wheel', e => {
   e.preventDefault(); if (tenu) return;
   vueL = Math.max(100, Math.min(300, vueL * Math.exp(Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) / 700))); if (vueL < 101) vueL = 100;
-  plan.setAttribute('viewBox', `${50 - vueL / 2} ${50 - vueL / 2} ${vueL} ${vueL}`); plan.classList.toggle('loin', vueL > 100);
+  regle(vueL);
 }, { passive: false });
+function regle(l) { vueL = Math.min(300, l); plan.setAttribute('viewBox', `${50 - vueL / 2} ${50 - vueL / 2} ${vueL} ${vueL}`); plan.classList.toggle('loin', vueL > 100); }
 /* W et X : pendant qu'on tient un danseur par le corps, il tourne sur lui-même (20 appuis = un tour), en douceur */
 const PAS = 18;
 function tourneSeul(ms) {
@@ -918,7 +925,7 @@ function lache() {
   const ax = i => i === null ? axe : axe.sub[i];
   for (const i of k.fermes || []) { const a = ax(i); if (!a.mis) { const ici = { t: k.t0, x: a.x, y: a.y, rot: a.rot }; a.tr = a.tr.length > 1 ? a.tr.filter(q => q.t < k.t0).concat(ici) : [Object.assign(ici, { t: -1 })]; } a.mis = true; }       // cet axe est resté ferme : il ne se recentre pas
   for (const m of k.axes) { const a = ax(m.i); a.tr = a.tr.filter(q => q.t < k.t0).concat(k.S.map(s => { const q = m.f(s); return { t: s.t, x: q.x, y: q.y, rot: q.h }; })); }
-  if (fig.sequence) { const q = fig.sequence, touche = [n && n.id, ...k.suite.map(o => o.n.id)]; if (q.qui.some(o => touche.includes(o.id))) q.places = q.places.filter(p => p + q.L <= k.t0 + 1e-3); if (touche.some(i => i && !q.qui.some(o => o.id === i))) q.tous = 0; }   // repris à la main : le curseur de lissage n'y touche plus
+  if (fig.sequence) { const q = fig.sequence, touche = [n && n.id, ...k.suite.map(o => o.n.id)]; if (q.qui.some(o => touche.includes(o.id))) q.places = q.places.filter(p => p + dureeSeq(q) <= k.t0 + 1e-3); if (touche.some(i => i && !q.qui.some(o => o.id === i))) q.tous = 0; }   // repris à la main : le curseur de lissage n'y touche plus
   const h = passe.get(P.cur) || []; h.push({ fig: k.avant, t: k.t0, axe: k.axe }); if (h.length > 100) h.shift(); passe.set(P.cur, h);
   H.va(t1); sale = true; change();
 }
@@ -1194,7 +1201,7 @@ const bouge = F => F.nodes.some(n => estPion(n) && ((n.keys || []).length > 1 ||
 function etatAnnuler() { etatSeq(); $('#annuler').disabled = !(passe.get(P.cur) || []).length; $('#toutAnnuler').disabled = !bouge(fig); }
 /* ================= SÉQUENCE =================
    Garder : tout ce que font les danseurs sélectionnés, du premier au dernier mouvement (mesures entières). S'ils finissent presque à leur place, ils y reviennent exactement.
-   fig.sequence = { L (mesures), lisse (0 à 100), qui: [{ id, kind, num, S: [[x, y, h] tous les 1/16 de mesure, sans lissage] }], places: [mesures où ils la font], tous: jusqu'où les autres couples les copient }.
+   fig.sequence = { L (mesures, au naturel), D (durée choisie en tirant le bord du bloc : tout est étiré), lisse (0 à 100), qui: [{ id, kind, num, S: [[x, y, h] tous les 1/16 de mesure, sans lissage] }], places: [mesures où ils la font], tous: jusqu'où les autres couples les copient }.
    Répéter : les mêmes danseurs la refont, à la mesure de la barre du temps, mais jamais avant la fin de leurs mouvements : rien n'est écrasé.
    Tous les couples : chacun fait, en même temps, tout ce que ces danseurs font, depuis sa place. Curseur : refait la séquence partout où elle est posée. */
 const PAS_SEQ = 16;
@@ -1204,10 +1211,17 @@ function suit(ids) {                                       // où sont ces danse
   return S;
 }
 const pareille = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < .06 && Math.abs(a[2] - b[2]) < .6;
-function bornesMvt(S) {
+function bornesEx(S) {                                     // premier et dernier mouvement, en 1/16 de mesure
   let d = Infinity, f = 0;
   for (const L of S) { const n = L.length - 1; for (let k = 0; k <= n; k++) if (!pareille(L[k], L[0])) { d = Math.min(d, k - 1); break; } for (let k = n; k >= 0; k--) if (!pareille(L[k], L[n])) { f = Math.max(f, k + 1); break; } }
-  return [Math.floor(d / PAS_SEQ + .02), Math.min(fig.loop, Math.ceil(f / PAS_SEQ - .02))];
+  return [d, f];
+}
+function bornesMvt(S) { const [d, f] = bornesEx(S); return [Math.floor(d / PAS_SEQ + .02), Math.min(fig.loop, Math.ceil(f / PAS_SEQ - .02))]; }
+const dureeSeq = q => q.D || q.L;
+/* le mouvement seul, sans les attentes d'avant et d'après, sur le nombre de mesures le plus proche : rien n'est étiré s'il est plus court, la fin attend ; à peine resserré s'il est plus long */
+function serre(S, d, f) {
+  const n = f - d, L = Math.max(1, Math.round(n / PAS_SEQ)), N = L * PAS_SEQ, e = Math.max(1, n / N);
+  return { L, S: S.map(T => Array.from({ length: N + 1 }, (_, i) => { const x = Math.min(n, i * e), k = Math.min(n - 1, Math.floor(x)), u = x - k, a = T[d + k], b = T[d + k + 1]; return [0, 1, 2].map(c => Math.round((a[c] + (b[c] - a[c]) * u) * 1000) / 1000); })) };
 }
 function lisse(S, v) {                                     // moyenne douce, de 0 à 0,5 s, en deux passes : le tremblement s'en va, la taille des pas reste ; le premier et le dernier point ne bougent pas
   const g = .5 * (v / 100) ** 1.5 * PAS_SEQ / versSec(1); if (g < .05) return S;
@@ -1226,15 +1240,27 @@ function angleEntre(A, Z) {
   return Math.hypot(c, e) > .5 ? Math.atan2(e, c) : ecart(A[0][2], Z[0][2]) * Math.PI / 180;
 }
 const ici3 = (Q, id) => { const q = Q.get(id); return [q.x, q.y, q.rot]; };
-function poseSeq(q, t0, suite) {                           // les danseurs de la séquence la font à partir de t0 ; suite : garder ce qu'ils font après
+function poseSeq(q, t0, Z) {                               // les danseurs de la séquence la font à partir de t0, depuis leurs places Z
   let M = q.qui.map(o => lisse(o.S, q.lisse));
   if (M.every(L => { const z = L[L.length - 1]; return Math.hypot(z[0] - L[0][0], z[1] - L[0][1]) < 12 && Math.abs(ecart(z[2], L[0][2])) < 60; })) M = M.map(revient);
-  const Q = Modele.placeAll(fig, inst, t0), Z = q.qui.map(o => ici3(Q, o.id)), a = angleEntre(M.map(L => L[0]), Z), C = Math.cos(a), S = Math.sin(a), t1 = t0 + q.L, sil = silence; silence = false;
+  const a = angleEntre(M.map(L => L[0]), Z), C = Math.cos(a), S = Math.sin(a), pas = dureeSeq(q) / q.L / PAS_SEQ, t1 = t0 + dureeSeq(q), sil = silence; silence = false;
   q.qui.forEach((o, j) => {
-    const n = fig.nodes.find(m => m.id === o.id), d = M[j][0]; if (!suite && n.keys) n.keys = n.keys.filter((c, i) => !i || c.t < t1 - 1e-3);
-    ecrisTrajet(n, M[j].map((k, i) => { const x = k[0] - d[0], y = k[1] - d[1]; return { t: t0 + i / PAS_SEQ, x: Z[j][0] + x * C - y * S, y: Z[j][1] + x * S + y * C, h: Z[j][2] + k[2] - d[2] }; }), t0, t1, .08, 2);
+    const n = fig.nodes.find(m => m.id === o.id), d = M[j][0];
+    ecrisTrajet(n, M[j].map((k, i) => { const x = k[0] - d[0], y = k[1] - d[1]; return { t: t0 + i * pas, x: Z[j][0] + x * C - y * S, y: Z[j][1] + x * S + y * C, h: Z[j][2] + k[2] - d[2] }; }), t0, t1, .08, 2);
   });
   silence = sil;
+}
+const places3 = (q, t) => { const Q = Modele.placeAll(fig, inst, t); return q.qui.map(o => ici3(Q, o.id)); };
+/* les séquences collées bout à bout restent collées ; une séquence posée plus loin garde sa mesure ; seulement des séquences complètes */
+function placesPour(q, D) { const V = [], d = dureeSeq(q); q.places.forEach((p, k) => { const fin = k ? V[k - 1] + D : p; V.push(k && Math.abs(p - q.places[k - 1] - d) < .05 ? fin : Math.max(p, fin)); }); return V.filter((p, k) => !k || p + D <= fig.loop + 1e-6); }
+function refait(q, D) {                                    // tout réécrire après un réglage ; les gestes faits après ou entre les séquences restent
+  const avant = q.places, d = dureeSeq(q), Z = avant.map(t => places3(q, t)), V = placesPour(q, D), couverts = avant.filter(p => p + d <= q.tous + .05).length;
+  for (const o of q.qui) { const n = fig.nodes.find(m => m.id === o.id); n.keys = n.keys.filter(c => !avant.some(p => c.t >= p - 2e-3 && c.t < p + d - 2e-3)); }
+  if (!q.serre && Math.abs(D - d) > 1e-6) {                 // séquence gardée avant ce réglage : on enlève d'abord ses attentes du début et de la fin
+    const S = q.qui.map(o => o.S), [i, f] = bornesEx(S); if (f > i) { const m = serre(S, i, f); q.L = m.L; q.qui.forEach((o, j) => { o.S = m.S[j]; }); V.forEach((p, k) => { V[k] = p + i / PAS_SEQ; }); while (V.length > 1 && V[V.length - 1] + D > fig.loop + 1e-6) V.pop(); } q.serre = true;
+  }
+  q.D = D; q.places = V; V.forEach((t, k) => poseSeq(q, t, Z[k]));
+  if (q.tous) copieTous(q, couverts === avant.length && q.tous > avant[couverts - 1] + d + 1.05 ? Math.max(q.tous, V[V.length - 1] + D) : couverts ? V[Math.min(couverts, V.length) - 1] + D : q.tous);
 }
 function copieTous(q, fin) {                               // couple 5 → 6, 7, 8, 1… ; une séquence à deux couples passe de deux en deux
   const D = inst.filter(i => i.kind === 'H' || i.kind === 'D'), N = [...new Set(D.map(i => i.num))].sort((a, b) => a - b), rang = o => N.indexOf(o.num), pris = new Set(q.qui.map(rang)), faits = [];
@@ -1252,7 +1278,7 @@ function copieTous(q, fin) {                               // couple 5 → 6, 7,
   }
   q.tous = fin; return faits;
 }
-function etatSeq() { const q = fig && fig.sequence; $('#repeter').disabled = $('#lisse').disabled = !q; $('#tousCouples').disabled = !q || !q.places.length; if (q) $('#lisse').value = q.lisse; }
+function etatSeq() { const q = fig && fig.sequence; $('#repeter').disabled = $('#lisse').disabled = !q; $('#tousCouples').disabled = !q || !q.places.length; if (q) $('#lisse').value = q.lisse; $('#cercle').disabled = !fig; $('#cercle').value = fig && fig.cercle || 0; montreFrise(); }
 function faitSequence(quoi, garde) {                       // un seul pas dans Annuler ; en cas d'impossibilité, rien ne change
   H.pause(); const avant = JSON.stringify(fig), t = H.t(), a = axe && copie(axe); independants();
   const mot = quoi(); $('#motSeq').textContent = mot.dit; if (!mot.ok) { fig = P.list[P.cur].fig = JSON.parse(avant); inst = Modele.instances(fig); sale = true; return; }
@@ -1263,25 +1289,65 @@ const nomsSeq = q => q.qui.map(o => (inst.find(i => i.id === o.id) || {}).label)
 $('#garder').onclick = () => {
   if (tenu || !choisis.size) return; const ids = inst.filter(i => choisis.has(i.id)).map(i => i.id);
   faitSequence(() => {
-    const S = suit(ids), [a, b] = bornesMvt(S); if (!(b > a)) return { dit: T('sansMvt') };
-    const q = { L: b - a, lisse: +$('#lisse').value, places: [a], tous: 0, qui: ids.map((id, j) => { const i = inst.find(o => o.id === id); return { id, kind: i.kind, num: i.num, S: S[j].slice(a * PAS_SEQ, b * PAS_SEQ + 1).map(p => p.map(v => Math.round(v * 1000) / 1000)) }; }) };
-    fig.sequence = q; poseSeq(q, a); return { ok: true, va: b, dit: T('gardee') + nomsSeq(q) + deA(a, b) };
+    const S = suit(ids), [d, f] = bornesEx(S); if (!(f > d)) return { dit: T('sansMvt') };
+    const m = serre(S, d, f), a = d / PAS_SEQ; if (a + m.L > fig.loop + 1e-6) return { dit: T('tropCourt') };
+    const q = { L: m.L, D: m.L, serre: true, lisse: +$('#lisse').value, places: [a], tous: 0, qui: ids.map((id, j) => { const i = inst.find(o => o.id === id); return { id, kind: i.kind, num: i.num, S: m.S[j] }; }) }, Z = places3(q, a);
+    for (const id of ids) { const n = fig.nodes.find(o => o.id === id); n.keys = n.keys.filter((c, i) => !i || c.t < a); }
+    fig.sequence = q; poseSeq(q, a, Z); return { ok: true, va: a + m.L, dit: T('gardee') + nomsSeq(q) + ` · ${m.L} ${T('mesures')}. ` + T('aideBloc') };
   });
 };
 $('#repeter').onclick = () => {
   if (tenu || !fig || !fig.sequence) return;
   faitSequence(() => {
-    const q = fig.sequence, fin = bornesMvt(suit(q.qui.map(o => o.id)))[1], t0 = Math.max(Math.round(H.t()), fin); if (t0 + q.L > fig.loop + 1e-6) return { dit: T('tropCourt') };
-    poseSeq(q, t0); q.places.push(t0); return { ok: true, va: t0, dit: T('repetee') + nomsSeq(q) + deA(t0, t0 + q.L) };
+    const q = fig.sequence, D = dureeSeq(q), bout = q.places.length ? q.places[q.places.length - 1] + D : 0, mvt = bornesEx(suit(q.qui.map(o => o.id)))[1] / PAS_SEQ;
+    const colle = bout && mvt < bout + .1, fin = colle ? bout : mvt, ph = q.places.length ? q.places[0] % 1 : 0, ici = Math.round(H.t() - ph) + ph;       // plus loin : sur le même temps de la mesure
+    const t0 = ici > fin + .6 ? ici : colle ? bout : Math.max(0, Math.ceil(fin - ph - .02) + ph); if (t0 + D > fig.loop + 1e-6) return { dit: T('tropCourt') };
+    const Z = places3(q, t0); for (const o of q.qui) { const n = fig.nodes.find(m => m.id === o.id); if (n.keys) n.keys = n.keys.filter((c, i) => !i || c.t <= fin + .1); }
+    poseSeq(q, t0, Z); q.places.push(t0); return { ok: true, va: t0, dit: T('repetee') + nomsSeq(q) + deA(Math.floor(t0 + .02), Math.ceil(t0 + D - .02)) };
   });
 };
+/* ---- la frise : un bloc par séquence, au-dessus de la barre du temps ; on tire le bord droit, comme dans un logiciel de son ---- */
+let etire = null;
+const nMes = D => String(Math.round(D * 100) / 100).replace('.', LANG === 'en' ? '.' : ',');
+function montreFrise() {
+  const F = $('#frise'), q = fig && fig.sequence; F.textContent = ''; if (!q) return; const D = etire ? etire.D : dureeSeq(q);
+  placesPour(q, D).forEach((p, k) => { const b = document.createElement('div'); b.style.left = p / fig.loop * 100 + '%'; b.style.width = D / fig.loop * 100 + '%'; const i = document.createElement('i'); i.dataset.k = k; b.appendChild(i); F.appendChild(b); });
+}
+$('#frise').addEventListener('pointerdown', e => {
+  if (tenu || etire || e.target.tagName !== 'I') return; e.preventDefault(); H.pause(); const q = fig.sequence;
+  etire = { pid: e.pointerId, k: +e.target.dataset.k, D: dureeSeq(q), D0: dureeSeq(q), x: e.clientX }; $('#frise').setPointerCapture(e.pointerId);
+});
+$('#frise').addEventListener('pointermove', e => {
+  if (!etire || e.pointerId !== etire.pid) return; const q = fig.sequence, b = temps_(), v = etire.D0 + (e.clientX - etire.x) / $('#frise').clientWidth * fig.loop / (etire.k + 1);   // le bord suit la souris, même sur le 3e bloc
+  const max = Math.min(q.L * 2, fig.loop - q.places[0]); etire.D = Math.max(Math.max(1 / b, q.L / 2), Math.min(max, Math.round(v * b) / b)); montreFrise(); $('#motSeq').textContent = `${T('duree')}${nMes(etire.D)} ${T('mesures')}`;
+});
+for (const ev of ['pointerup', 'pointercancel']) $('#frise').addEventListener(ev, e => {
+  if (!etire || e.pointerId !== etire.pid) return; const { D, D0 } = etire; etire = null; if (ev === 'pointercancel' || Math.abs(D - D0) < 1e-6) { montreFrise(); return; }
+  faitSequence(() => { refait(fig.sequence, D); return { ok: true, dit: `${T('duree')}${nMes(D)} ${T('mesures')}` }; }, true);
+});
+/* ---- le cercle : chaque couple s'éloigne du centre (ou s'en rapproche), d'un bloc ; ses mouvements et la distance entre ses deux danseurs ne changent pas ---- */
+function elargis(d) {
+  const Q = Modele.placeAll(fig, inst, 0), D = inst.filter(i => i.kind === 'H' || i.kind === 'D'), C = new Map(); for (const i of D) { const q = Q.get(i.id), k = i.num || i.id; if (!C.has(k)) C.set(k, []); C.get(k).push([i.id, q.x, q.y]); }
+  const m = L => [1, 2].map(c => L.reduce((a, b) => a + b[c], 0) / L.length), M = [...C.values()].map(L => [L, m(L)]), o = [0, 1].map(c => M.reduce((a, b) => a + b[1][c], 0) / M.length);
+  for (const [L, c] of M) { const x = c[0] - o[0], y = c[1] - o[1], l = Math.hypot(x, y); if (l < 1) continue; const dx = x / l * Math.max(d, 2 - l), dy = y / l * Math.max(d, 2 - l);
+    for (const [id] of L) { const n = fig.nodes.find(m => m.id === id); if (n.keys) for (const k of n.keys) { k.x = r2(k.x + dx); k.y = r2(k.y + dy); if (k.path) k.path = k.path.map(p => [p[0] + dx, p[1] + dy]); } else { n.cx += dx; n.cy += dy; } } }
+  return Math.max(...M.flatMap(([L, c]) => { const l = Math.hypot(c[0] - o[0], c[1] - o[1]) || 1; return L.map(q => Math.max(Math.abs(q[1] + (c[0] - o[0]) / l * d - 50), Math.abs(q[2] + (c[1] - o[1]) / l * d - 50))); }));
+}
+let avantCercle = null;
+$('#cercle').oninput = e => {
+  if (!fig || tenu) return; const v = +e.target.value; H.pause();
+  if (!avantCercle) { avantCercle = { fig: JSON.stringify(fig), t: H.t(), axe: axe && copie(axe) }; independants(); avantCercle.libre = JSON.stringify(fig); if (axe) metAxe(null); }
+  fig = P.list[P.cur].fig = JSON.parse(avantCercle.libre); inst = Modele.instances(fig); const loin = elargis(v - (fig.cercle || 0)) + 7; fig.cercle = v;
+  regle(Math.max(100, 2 * loin)); construit(); montreChoisis(); actifs.clear(); vu.clear(); recale = true; dessine(H.t());
+};
+$('#cercle').onchange = () => { if (!avantCercle) return; const a = avantCercle; avantCercle = null; const h = passe.get(P.cur) || []; h.push({ fig: a.fig, t: a.t, axe: a.axe }); if (h.length > 100) h.shift(); passe.set(P.cur, h); sale = true; change(); $('#motSeq').textContent = T('aideCercle'); };
 $('#tousCouples').onclick = () => {
   if (tenu || !fig || !fig.sequence) return;
   faitSequence(() => { const q = fig.sequence, [a, b] = bornesMvt(suit(q.qui.map(o => o.id))); if (!(b > a)) return { dit: T('sansMvt') }; copieTous(q, b); return { ok: true, va: a, dit: T('tousFait') + nomsSeq(q) + deA(a, b) }; });
 };
 $('#lisse').onchange = e => {
   if (!fig || !fig.sequence) return; const v = +e.target.value; if (tenu) { etatSeq(); return; }
-  faitSequence(() => { const q = fig.sequence; q.lisse = v; for (const t of q.places) poseSeq(q, t, true); if (q.tous) copieTous(q, q.tous); return { ok: true, dit: T('lissage') + ' : ' + v + ' %' }; }, true);
+  faitSequence(() => { const q = fig.sequence; q.lisse = v; refait(q, dureeSeq(q)); return { ok: true, dit: T('lissage') + ' : ' + v + ' %' }; }, true);
 };
 /* chacun à sa place du début, sans aucun mouvement */
 function videDanse(F) { const Q = Modele.placeAll(F, Modele.instances(F), 0); for (const n of F.nodes) if (estPion(n) && (n.keys || []).length) { const q = Q.get(n.id); n.keys = [cle({ t: 0, x: q.x, y: q.y, h: q.rot })]; } if (F.sequence) { F.sequence.places = []; F.sequence.tous = 0; } }
