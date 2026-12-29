@@ -516,13 +516,26 @@ function suivre(id) { moi = id; for (const [k, e] of els) e.g.classList.toggle('
 const SIGNES = {                                           // les mêmes dessins que portee-laban.html
   0: 'M0 0 H28 V24 H40 V78 H0 Z', 1: 'M40 0 L0 24 V78 H40 Z', 2: 'M0 0 L40 39 L0 78 Z', 3: 'M40 0 H0 V54 L40 78 Z',
   4: 'M0 0 H40 V54 H28 V78 H0 Z', 5: 'M0 0 H40 V54 L0 78 Z', 6: 'M40 0 L0 39 L40 78 Z', 7: 'M0 0 L40 24 V78 H0 Z', D: 'M0 24 L40 0 V54 L0 78 Z', G: 'M0 0 L40 24 V78 L0 54 Z' };
+Object.assign(SIGNES, { '0G': 'M40 0 H12 V24 H0 V78 H40 Z', '4G': 'M40 0 H0 V54 H12 V78 H40 Z', P: 'M0 0 H40 V78 H0 Z' });       // avant et arrière du pied gauche (en miroir), et sur place
+/* ---- LES PAS : quel pied, et combien de temps. Ils sont DITS par le chorégraphe, jamais devinés ----
+   fig.pas = { rythme:[durées en mesures], pied:'G'|'D' } : le rythme recommence jusqu'à la fin et les pieds alternent.
+   Pavane, dicté par Charles-Stuart le 29/12/2026 : lent lent court court lent, départ pied gauche ; 5 pas, donc le tour suivant est à l'inverse. */
+const PAVANE = { rythme: [1, 1, .5, .5, 1], pied: 'G' };
+function lesPas() { const p = fig.pas || (/pavane/i.test(cur.nom) ? PAVANE : null); return p && Array.isArray(p.rythme) && p.rythme.length && p.rythme.every(x => +x > 0) ? p : null; }
+function marche(id) {                                      // le pied et la durée viennent du rythme ; la direction, du trajet pendant ce pas
+  const p = lesPas(); if (!p) return null; const seul = inst.length > 40 ? inst.filter(i => i.id === id) : inst, ou = t => Modele.placeAll(fig, seul, t).get(id), R = []; let t = 0, g = p.pied !== 'D';
+  for (let k = 0; t < fig.loop - 1e-6; k++) { const f = Math.min(fig.loop, t + +p.rythme[k % p.rythme.length]), a = ou(t), z = ou(f), m = ou((t + f) / 2), dx = z.x - a.x, dy = z.y - a.y;
+    R.push({ t, f, pied: g ? 'G' : 'D', o: Math.hypot(dx, dy) < 1 ? -1 : ((Math.round((Math.atan2(dx, -dy) * 180 / Math.PI - m.rot) / 45) % 8) + 8) % 8 }); t = f; g = !g; }
+  return R;
+}
 const FRACT = { 1: '⅛', 2: '¼', 3: '⅜', 4: '½', 5: '⅝', 6: '¾', 7: '⅞' };
 let duo = [];                                              // le couple du danseur touché : pilote (H) puis copilote (D)
 function couple(id) { const a = inst.find(i => i.id === id), pion = i => i.kind === 'H' || i.kind === 'D'; if (!a) return []; const z = inst.find(i => pion(i) && i.kind !== a.kind && i.num === a.num); return z ? (a.kind === 'H' ? [a, z] : [z, a]) : [a]; }
 /* même mouvement de t0 à t1 ? mêmes directions et mêmes tours, chacun par rapport à son regard */
 function pareils(t0, t1) {
   if (duo.length < 2) return true; const [A, B] = duo, u = A.pasT, a = Math.round(t0 / u), z = Math.min(A.S.length, Math.round(t1 / u)); let faux = 0, ca = 0, cb = 0, e = 0;
-  for (let k = a; k < z; k++) { const i = A.S[k].o, j = B.S[k].o, d = Math.abs(i - j); if (i !== j) faux += i < 0 || j < 0 || d === 1 || d === 7 ? .5 : 1; ca += A.S[k].dr; cb += B.S[k].dr; e = Math.max(e, Math.abs(ca - cb)); } return faux <= (z - a) * .15 && e < 70;
+  for (let k = a; k < z; k++) { const i = A.S[k].o, j = B.S[k].o, d = Math.abs(i - j); if (i !== j) faux += i < 0 || j < 0 || d === 1 || d === 7 ? .5 : 1; ca += A.S[k].dr; cb += B.S[k].dr; e = Math.max(e, Math.abs(ca - cb)); } if (A.marche) { let n = 0; faux = 0; A.marche.forEach((p, i) => { if (p.f <= t0 || p.t >= t1) return; const j = B.marche[i].o, d = Math.abs(p.o - j); n++; if (p.o !== j) faux += p.o < 0 || j < 0 || d === 1 || d === 7 ? .5 : 1; }); return faux <= n * .15 && e < 70; }
+  return faux <= (z - a) * .15 && e < 70;
 }
 function lis(id) {
   const b = temps_(), pasT = 1 / (2 * b), n = Math.round(fig.loop / pasT), seul = inst.filter(i => i.id === id), Q = [];   // un relevé par demi-temps
@@ -537,7 +550,7 @@ function lis(id) {
   for (let k = 0; k < n; k++) { const z = pas[pas.length - 1], t = k * pasT, f = t + pasT; if (S[k].o < 0) continue; if (z && z.o === S[k].o && Math.abs(z.f - t) < 1e-6 && Math.abs(t - Math.round(t)) > 1e-6) z.f = f; else pas.push({ o: S[k].o, t, f }); }
   let c = null; const fin = () => { if (c) { const h = Math.round(Math.abs(c.a) / 45); if (h) tours.push({ t: c.t, f: c.f, s: c.a > 0 ? 'D' : 'G', h }); } c = null; };
   for (let k = 0; k < n; k++) { const v = S[k].dr, t = k * pasT; if (Math.abs(v) < 5 || (c && Math.sign(v) !== Math.sign(c.a))) fin(); if (Math.abs(v) >= 5) { if (!c) c = { t, f: t, a: 0 }; c.a += v; c.f = t + pasT; } } fin();
-  return { pas, tours, S, pasT };
+  return { pas, tours, S, pasT, marche: marche(id) };
 }
 const fraction = h => (h >= 8 ? Math.floor(h / 8) : '') + (h % 8 ? (h >= 8 ? ' ' : '') + FRACT[h % 8] : '');
 const lab = $('#laban'); let page = -1, geo = null;
@@ -559,7 +572,8 @@ function portees(p) {
       for (const [k, e] of [[-2, 1.3], [0, 2.2], [2, 1.3]]) mk('line', { x1: ax + k * c, x2: ax + k * c, y1: y(m1), y2: bas, stroke: '#002654', 'stroke-width': e }, G);
       if (!q) mk('line', { x1: ax - 2 * c, x2: ax + 2 * c, y1: bas + 4, y2: bas + 4, stroke: '#002654', 'stroke-width': 1.4 }, G);
       const signe = (k, o, xg, larg, sombre) => { const a = Math.max(o.t, q * N), f = Math.min(o.f, m1); if (f - a < 1e-6) return 0; const hh = Math.max(3, (f - a) * mh - 1.5); mk('path', { d: SIGNES[k], transform: `translate(${xg} ${y(f) + .75}) scale(${larg / 40} ${hh / 78})`, fill: sombre ? '#002654' : '#fff', stroke: '#002654', 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke' }, G); return y((a + f) / 2); };
-      for (const o of D.pas) if (o.f > q * N && o.t < m1) signe(o.o, o, ax - c * .8, c * 1.6);
+      if (D.marche) { for (const o of D.marche) if (o.f > q * N && o.t < m1) signe(o.o < 0 ? 'P' : o.pied === 'G' && o.o % 4 === 0 ? o.o + 'G' : o.o, o, o.pied === 'G' ? ax - c * 1.5 - 1.5 : ax + 1.5, c * 1.5); }
+      else for (const o of D.pas) if (o.f > q * N && o.t < m1) signe(o.o, o, ax - c * .8, c * 1.6);
       for (const o of D.tours) if (o.f > q * N && o.t < m1) { const yy = signe(o.s, o, ax + 2 * c + 1, c * .7, true); if (yy) mk('text', { x: ax + 2.7 * c + 3, y: yy + 4, 'font-size': 12, 'font-weight': 600, fill: '#002654' }, G).textContent = fraction(o.h); }
     }
     if (j === 1) geo.tete = mk('line', { x1: x1 + 2, x2: x1 + l - 2, y1: bas, y2: bas, stroke: '#A8262F', 'stroke-width': 2.5 }, lab);
