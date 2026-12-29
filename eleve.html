@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TRIXIE CIRCLE DANSE</title>
+<!--
+  TRIXIE CIRCLE DANSE, essai de l'app « Élève / Professeur » : l'élève met SA musique, le diagramme et le Laban la suivent.
+  La musique reste sur l'appareil (base « cheondanse-eleve ») : rien n'est envoyé.
+  Les danses de diagramme.html (base « cheondanse-diagramme ») sont seulement LUES.
+  Fichier fabriqué à partir du modèle de diagramme.html, copié tel quel.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18233A;--red:#A8262F;--board:#fbfaf6;--grid:#ebe5d8;--line:#D5DCE6;--mist:#EDF1F6;--muted:#5A6880;--text:#22304A;--fi:#0B62D6;--pa:#8A4B08;--sans:"Work Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font:15px/1.3 var(--sans);color:var(--text);background:var(--mist);user-select:none;-webkit-user-select:none;display:flex;flex-direction:column}
+button,select{font:600 15px/1.2 var(--sans);color:var(--text);background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 10px;min-height:44px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+#marque{flex:none;text-align:center;background:var(--ink);color:#fff;font-size:13px;font-weight:600;letter-spacing:.14em;padding:5px 8px}
+#haut,#bas,#son{display:flex;gap:6px;align-items:center;padding:6px 8px;flex:none}
+#danse{flex:1;min-width:0;text-overflow:ellipsis}#langue{flex:none;width:62px;padding:6px 4px}
+#vues{display:flex;flex:none;padding:0 8px;gap:0}#vues button{flex:1 1 auto;padding:6px 4px;white-space:nowrap;border-radius:0;min-height:40px;font-weight:500}#vues button:first-child{border-radius:7px 0 0 7px}#vues button:last-child{border-radius:0 7px 7px 0}#vues button+button{border-left:0}#vues button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+#dit{flex:none;text-align:center;padding:4px 8px 2px;min-height:48px}#chap{font-size:13px;color:var(--muted);min-height:17px}#dit.rien{display:none}#figu{font-size:18px;font-weight:600;color:var(--fi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scene{flex:1;min-height:0;display:flex;gap:8px;padding:2px 8px;flex-direction:column;align-items:center;justify-content:center}
+#plan,#laban{min-height:0;min-width:0;background:var(--board);border:1.5px solid var(--ink);border-radius:10px;display:block;touch-action:manipulation}
+#plan{flex:1.25 1 0;aspect-ratio:1;max-width:100%}#laban{flex:1 1 0;width:100%;background:#FFFDF8}
+.vPlan #laban,.vLaban #plan{display:none}#transp{display:none;flex:none;align-items:center;gap:10px;padding:0 12px;font-size:13px;color:var(--muted)}#transp input{flex:1;height:36px;margin:0;accent-color:var(--ink)}.vVoile+#transp{display:flex}
+@media (min-aspect-ratio:1/1){#scene{flex-direction:row;align-items:stretch}#plan{flex:none;height:100%;width:auto;max-width:55%}#laban{width:auto;max-width:900px}#scene.vPlan #plan{max-width:100%}}
+#scene.vVoile{position:relative}#scene.vVoile #plan{position:absolute;inset:2px 8px;width:calc(100% - 16px);height:calc(100% - 4px);max-width:none;aspect-ratio:auto}#scene.vVoile #laban{position:absolute;inset:2px 8px;width:calc(100% - 16px);height:calc(100% - 4px);max-width:none;opacity:var(--v,.55);pointer-events:none}
+#par{flex:none;text-align:center;color:var(--pa);font-weight:500;font-size:16px;padding:0 8px}#par:empty{display:none}
+#son{flex-wrap:wrap;padding-bottom:0}#mettre{flex:1 1 100px;min-width:0;text-align:left;font-weight:500;overflow:hidden;text-overflow:ellipsis}#mettre.vide{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+#cale{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}#cale button{width:44px;padding:0;font-size:20px}#cale span{min-width:84px;text-align:center;font-variant-numeric:tabular-nums}
+#avis{flex:1 1 100%;margin:0;font-size:13px;line-height:1.35;color:var(--muted)}#avis.fort{color:var(--red);font-weight:600}#avis:empty{display:none}
+#lire{background:var(--ink);border-color:var(--ink);color:#fff;min-width:104px;min-height:48px}#barre{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--red)}#ou{font-variant-numeric:tabular-nums;font-size:13px;min-width:62px;text-align:right}
+#plan text{font-family:var(--sans);pointer-events:none}.quad{stroke:var(--grid);stroke-width:.25}.bord{font-size:2.6px;fill:var(--muted);text-anchor:middle}.num{font-size:2.4px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.pion{cursor:pointer}.anneau{display:none;fill:none;stroke:var(--red);stroke-width:.7}.moi .anneau{display:block}
+#laban text{font-family:var(--sans)}
+body.depose::after{content:"";position:fixed;inset:6px;border:4px dashed var(--red);border-radius:12px;pointer-events:none}
+@media (max-height:560px){#marque{display:none}#dit{min-height:24px;display:flex;gap:10px;justify-content:center;align-items:baseline}#haut,#bas,#son{padding:3px 8px}#vues button,button,select{min-height:36px}#avis{display:none}#avis.fort{display:block}}
+</style>
+</head>
+<body>
+<div id="marque">TRIXIE CIRCLE DANSE</div>
+<div id="haut"><select id="danse"></select><button type="button" id="ouvrir"></button><select id="langue" aria-label="Langue"><option value="fr">FR</option><option value="es">ES</option><option value="en">EN</option></select></div>
+<div id="vues"><button type="button" data-v="vPlan"></button><button type="button" data-v="vDeux"></button><button type="button" data-v="vVoile"></button><button type="button" data-v="vLaban"></button></div>
+<div id="dit"><div id="chap"></div><div id="figu"></div></div>
+<div id="scene" class="vDeux">
+  <svg id="plan" viewBox="0 0 100 100" role="img"><rect width="100" height="100" fill="none" stroke="#5A6880" stroke-width=".25"/><g id="vue" transform="rotate(180 50 50)"><g id="quadrillage"></g><g id="pions"></g></g><text class="bord" x="50" y="3.4" id="tPublic"></text><text class="bord" x="50" y="98.6" id="tFond"></text></svg>
+  <svg id="laban" role="img"></svg>
+</div>
+<label id="transp"><span></span><input type="range" id="voile" min="0" max="100" value="45"></label>
+<div id="par"></div>
+<div id="son"><button type="button" id="mettre" class="vide"></button><div id="cale" hidden><button type="button" id="moins">−</button><span id="decal"></span><button type="button" id="plus">+</button></div><p id="avis" role="status"></p></div>
+<div id="bas"><button type="button" id="lire"></button><input type="range" id="barre" min="0" max="1" step="0.001" value="0"><span id="ou"></span></div>
+<input type="file" id="fSon" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" hidden><input type="file" id="fDanse" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const TXT = {
+  danse: ['Danse', 'Danza', 'Dance'], ouvrir: ['Ouvrir…', 'Abrir…', 'Open…'], ouvrirT: ['Ouvrir une danse (fichier .json)', 'Abrir una danza (archivo .json)', 'Open a dance (.json file)'],
+  vPlan: ['Diagramme', 'Diagrama', 'Diagram'], vDeux: ['Les deux', 'Los dos', 'Both'], vVoile: ['Voile', 'Velo', 'Overlay'], transp: ['Transparence', 'Transparencia', 'Transparency'], pilote: ['pilote', 'piloto', 'leader'], copilote: ['copilote', 'copiloto', 'follower'], ensemble: ['ensemble', 'juntos', 'together'], vLaban: ['Laban', 'Laban', 'Laban'],
+  public: ['PUBLIC', 'PÚBLICO', 'AUDIENCE'], fond: ['FOND', 'FONDO', 'BACK'], lire: ['▶ Lire', '▶ Tocar', '▶ Play'], pause: ['❚❚ Pause', '❚❚ Pausa', '❚❚ Pause'],
+  mettre: ['♪ Mets ta musique ici', '♪ Pon tu música aquí', '♪ Put your music here'], position: ['Position dans la danse', 'Posición en la danza', 'Position in the dance'],
+  avis: ['Il te faut l’enregistrement de cette danse, environ {d}. Il reste sur ton appareil. Utilise une musique que tu as le droit d’utiliser.', 'Necesitas la grabación de esta danza, unos {d}. Queda en tu dispositivo. Usa una música que tengas derecho a usar.', 'You need the recording for this dance, about {d}. It stays on your device. Use music you have the right to use.'],
+  autre: ['Attention : ta musique dure {a}, la danse {d}. Ce n’est sans doute pas la même version.', 'Atención: tu música dura {a}, la danza {d}. Seguramente no es la misma versión.', 'Careful: your music lasts {a}, the dance {d}. It is probably not the same version.'],
+  illisible: ['Ce fichier son ne s’ouvre pas. Essaie un MP3 ou un WAV.', 'Este archivo de sonido no se abre. Prueba un MP3 o un WAV.', 'This sound file does not open. Try an MP3 or a WAV.'], pasDanse: ['Ce fichier n’est pas une danse.', 'Este archivo no es una danza.', 'This file is not a dance.'], pasGarde: ['La musique marche, mais il faudra la remettre la prochaine fois : ton appareil n’a pas pu la garder.', 'La música funciona, pero habrá que ponerla otra vez la próxima vez: tu dispositivo no pudo guardarla.', 'The music works, but you will have to add it again next time: your device could not keep it.'],
+  tot: ['Danseurs plus tôt', 'Bailarines antes', 'Dancers earlier'], tard: ['Danseurs plus tard', 'Bailarines después', 'Dancers later'], cale: ['Caler', 'Ajustar', 'Adjust'],
+  passe: ['passé', 'pasado', 'past'], present: ['présent', 'presente', 'present'], futur: ['futur', 'futuro', 'future'], mes: ['mes.', 'c.', 'bar'], planT: ['Diagramme vu du dessus. Touche un danseur pour suivre son Laban.', 'Diagrama visto desde arriba. Toca un bailarín para seguir su Laban.', 'Diagram seen from above. Touch a dancer to follow their Laban.'], labT: ['Laban du danseur choisi, de bas en haut', 'Laban del bailarín elegido, de abajo hacia arriba', 'Laban of the chosen dancer, bottom to top']
+};
+let LANG = 'fr'; try { const l = localStorage.getItem('choreo.lang'); if (['fr', 'es', 'en'].includes(l)) LANG = l; } catch (_) {}
+const T = (k, o = {}) => TXT[k][{ fr: 0, es: 1, en: 2 }[LANG]].replace(/\{(\w)\}/g, (_, c) => o[c]);
+const mmss = s => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+/* ---- le modèle, copié tel quel de diagramme.html ---- */
+const Modele = (() => {
+  const TAU = Math.PI * 2, D2R = Math.PI / 180;
+  const COUPLE_COLORS = ['#146fc7', '#f6a31a', '#1f8a5f', '#8a3ffc', '#d1495b', '#00838f'];
+  const EXTRA_COLORS = ['#D9B26A', '#18233A', '#9aa0ad'];
+  const DEFAULTS = { label: '', parent: null, cx: 50, cy: 50, radius: 10, speed: 0.25, phase: 0,
+    shape: 'cercle', ratio: 0.6, tilt: 0, facing: 'centre', rot: 0, kind: 'H', num: 1, color: COUPLE_COLORS[0], size: 2.2 };
+
+  const newId = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const frac = x => x - Math.floor(x);
+
+  function normNode(n) {
+    const o = Object.assign({}, DEFAULTS, n);
+    for (const k of ['cx','cy','radius','speed','phase','ratio','tilt','rot','num','size']) { o[k] = +o[k]; if (!Number.isFinite(o[k])) o[k] = DEFAULTS[k]; }
+    // tracé libre : liste de points [x, y] normalisés (rayon = échelle)
+    const okPath = Array.isArray(o.path) && o.path.length >= 2 && o.path.every(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]));
+    if (okPath) { o.path = o.path.map(p => [+p[0], +p[1]]); o.closed = !!o.closed && o.path.length >= 3; } else { delete o.path; delete o.closed; }
+    if (!['cercle','ellipse','huit','ligne','carre','rect','triangle','trace'].includes(o.shape) || (o.shape === 'trace' && !okPath)) o.shape = 'cercle';
+    if (!['H','D','astre','point'].includes(o.kind)) o.kind = 'H';
+    if (!['centre','exterieur','marche','fixe','public','fond','mur','groupe'].includes(o.facing)) o.facing = 'centre';
+    // images-clés : positions mémorisées {t (mesures), x, y, path? = chemin tracé pour arriver ici}
+    if (Array.isArray(o.keys)) {
+      o.keys = o.keys.filter(k => k && Number.isFinite(+k.t) && Number.isFinite(+k.x) && Number.isFinite(+k.y)).map(k => {
+        const r = { t: +k.t, x: +k.x, y: +k.y };
+        if (k.f && typeof k.f === 'object' && typeof k.f.facing === 'string') { r.f = { facing: k.f.facing }; if (Number.isFinite(+k.f.rot)) r.f.rot = +k.f.rot; if (Array.isArray(k.f.vis)) r.f.vis = k.f.vis.map(String); if (k.f.wall) r.f.wall = String(k.f.wall); }
+        if (Array.isArray(k.path) && k.path.length >= 2) r.path = k.path.map(q => [+q[0], +q[1]]);
+        return r; }).sort((a, b) => a.t - b.t);
+      if (!o.keys.length) delete o.keys;
+    } else delete o.keys;
+    if (o.facing === 'mur' && !o.wall) o.facing = 'centre';
+    // répétition / symétrie (groupe) : facultative
+    if (o.repeat && typeof o.repeat === 'object') {
+      const r = o.repeat, num = (v, d) => Number.isFinite(+v) ? +v : d;
+      o.repeat = {
+        sym: ['rotation', 'miroir', 'both', 'parallele'].includes(r.sym) ? r.sym : 'rotation',
+        count: Math.max(2, Math.min(24, Math.round(num(r.count, 4)))),
+        axis: ['vertical', 'horizontal', 'diag1', 'diag2', 'libre'].includes(r.axis) ? r.axis : 'vertical',
+        ang: num(r.ang, 90), sx: num(r.sx, 12), sy: num(r.sy, 0), drawn: !!r.drawn,
+        center: r.center ? String(r.center) : null, cx: num(r.cx, 50), cy: num(r.cy, 50),
+        delay: num(r.delay, 0), recolor: r.recolor !== false, alt: !!r.alt
+      };
+    } else delete o.repeat;
+    o.label = String(o.label ?? '');
+    o.parent = o.parent ? String(o.parent) : null;
+    o.id = String(o.id || newId());
+    return o;
+  }
+  const METER_BEATS = { '2/4': 2, '3/4': 3, '4/4': 4, '6/8': 2, '9/8': 3, '12/8': 4 };
+  function normFigure(f) {
+    const meter = METER_BEATS[f.meter] ? f.meter : '2/4';
+    const fig = { formatVersion: 'orbites-1', name: String(f.name || 'Figure'), bpm: +f.bpm || 120, meter,
+      loop: Math.max(1, Math.round(+f.loop || 8)), nodes: (f.nodes || []).map(normNode) };
+    const seen = new Set();                       // ids uniques
+    fig.nodes.forEach(n => { while (seen.has(n.id)) n.id = newId(); seen.add(n.id); });
+    fig.nodes.forEach(n => { if (n.parent && (!seen.has(n.parent) || n.parent === n.id)) n.parent = null; });
+    fig.marks = (Array.isArray(f.marks) ? f.marks : []).filter(m => m && Number.isFinite(+m.t)).map(m => { const o = { t: Math.max(0, +m.t), name: String(m.name || '') }; if (Number.isFinite(+m.vs)) o.vs = +m.vs; if (Number.isFinite(+m.ve)) o.ve = +m.ve; if (m.vr) o.vr = +m.vr; return o; }).sort((a, b) => a.t - b.t);
+    fig.parts = (Array.isArray(f.parts) ? f.parts : []).filter(p => p && Number.isFinite(+p.t)).map(p => ({ t: Math.max(0, +p.t), k: p.k === 'c' ? 'c' : 'i', n: Math.max(1, +p.n | 0) })).sort((a, b) => a.t - b.t);
+    fig.groups = (Array.isArray(f.groups) ? f.groups : []).filter(g => g && Array.isArray(g.ids)).map(g => ({ name: String(g.name || ''), ids: g.ids.map(String).filter(id => seen.has(id)) }));
+    return fig;
+  }
+
+  /** Angle sur l'orbite au temps t (mesures). -π/2 : phase 0 = vers le fond. */
+  const angleAt = (n, t) => TAU * (n.phase + n.speed * t) - Math.PI / 2;
+
+  /* ---- Tracé libre : courbe de Catmull-Rom (= Bézier cubiques raccordées)
+     passant par les points du tracé, parcourue à vitesse constante grâce à
+     une table de longueurs d'arc calculée une seule fois par tracé. ---- */
+  const lutCache = new WeakMap();
+  function catmull(p0, p1, p2, p3, u) {
+    const u2 = u * u, u3 = u2 * u, f = j => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * u + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * u3);
+    return [f(0), f(1)];
+  }
+  function traceLUT(n) {
+    let lut = lutCache.get(n.path);
+    if (lut) return lut;
+    const P = n.path, m = P.length, closed = !!n.closed;
+    const get = i => closed ? P[((i % m) + m) % m] : P[Math.max(0, Math.min(m - 1, i))];
+    const segs = closed ? m : m - 1, per = Math.max(4, Math.ceil(400 / segs));
+    const pts = [];
+    for (let i = 0; i < segs; i++) for (let k = 0; k < per; k++) pts.push(catmull(get(i - 1), get(i), get(i + 1), get(i + 2), k / per));
+    pts.push(closed ? pts[0].slice() : P[m - 1].slice());
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    lut = { pts, cum, len: cum[cum.length - 1] || 1e-9 };
+    lutCache.set(P, lut);
+    return lut;
+  }
+  /** Fraction de chemin parcourue pour une fraction de tour u :
+      fermé = on tourne ; ouvert = aller-retour avec arrêt doux aux extrémités. */
+  const traceS = (n, u) => n.closed ? frac(u) : (1 - Math.cos(TAU * u)) / 2;
+  function tracePoint(n, s) {
+    const { pts, cum, len } = traceLUT(n), target = s * len;
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= target) lo = mid; else hi = mid; }
+    const seg = cum[hi] - cum[lo] || 1, f = Math.min(1, Math.max(0, (target - cum[lo]) / seg));
+    return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f];
+  }
+  /** Enregistre un tracé (points relatifs au centre, en unités de piste) dans le noeud. */
+  function setPath(n, pts, closed) {
+    const R = Math.max(1e-3, ...pts.map(p => Math.hypot(p[0], p[1])));
+    n.path = pts.map(p => [Math.round(p[0] / R * 1e4) / 1e4, Math.round(p[1] / R * 1e4) / 1e4]);
+    n.closed = !!closed && pts.length >= 3;
+    n.radius = Math.round(R * 100) / 100; n.tilt = 0; n.shape = 'trace';
+  }
+  /** Le centre d'un tracé change (nouveau parent) : on décale le chemin pour qu'il reste en place. */
+  function shiftPath(n, dx, dy) {
+    const a = (n.tilt || 0) * D2R, c = Math.cos(a), s = Math.sin(a), r = n.radius;
+    setPath(n, n.path.map(([x, y]) => [(x * c - y * s) * r + dx, (x * s + y * c) * r + dy]), n.closed);
+  }
+
+  /** Déplacement par rapport au parent pour un angle donné, selon la forme. */
+  /* polygones : départ en haut (0,-1), même sens que le cercle */
+  const SQR = [[0, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]], TRI = [[0, -1], [0.866, 0.5], [-0.866, 0.5]];
+  function polyAt(V, u) {
+    const L = [], m = V.length; let tot = 0;
+    for (let i = 0; i < m; i++) { const a = V[i], b = V[(i + 1) % m], d = Math.hypot(b[0] - a[0], b[1] - a[1]); L.push(d); tot += d; }
+    let s = u * tot;
+    for (let i = 0; i < m; i++) {
+      if (s <= L[i] || i === m - 1) { const a = V[i], b = V[(i + 1) % m], k = L[i] ? Math.min(1, s / L[i]) : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+      s -= L[i];
+    }
+    return V[0];
+  }
+  function shapeOffset(n, th) {
+    const r = n.radius, q = n.ratio;
+    let x, y;
+    switch (n.shape) {
+      case 'trace': {
+        const p = tracePoint(n, traceS(n, (th + Math.PI / 2) / TAU));
+        x = p[0] * r; y = p[1] * r; break;
+      }
+      case 'ellipse': x = r * Math.cos(th); y = r * q * Math.sin(th); break;
+      case 'huit':    x = r * Math.cos(th); y = r * q * Math.sin(2 * th); break;   // lemniscate de Gerono
+      case 'ligne':   x = r * Math.cos(th); y = 0; break;                          // va-et-vient doux
+      case 'carre': case 'rect': case 'triangle': {                              // polygones : vitesse constante sur le contour
+        const p = polyAt(n.shape === 'triangle' ? TRI : n.shape === 'rect' ? SQR.map(v => [v[0], v[1] * q]) : SQR, frac((th + Math.PI / 2) / TAU));
+        x = p[0] * r; y = p[1] * r; break;
+      }
+      default:        x = r * Math.cos(th); y = r * Math.sin(th);
+    }
+    if (!n.tilt) return { x, y };
+    const a = n.tilt * D2R, c = Math.cos(a), s = Math.sin(a);
+    return { x: x * c - y * s, y: x * s + y * c };
+  }
+
+  /** Positions de tous les noeuds au temps t. Chaque entrée garde aussi le centre (bx, by). */
+  /* ---- IMAGES-CLÉS ----------------------------------------------------
+     Un noeud qui a « keys » suit ses positions mémorisées (coordonnées de la piste) :
+     entre deux images-clés, courbe douce (Catmull-Rom) ou chemin tracé à la main.
+     DRAFT = positions déplacées mais pas encore mémorisées (seulement à l'instant DRAFT.t). */
+  const DRAFT = { t: 0, map: new Map() };
+  const pathLUT = new WeakMap();
+  function pathAt(pts, u) {
+    let L = pathLUT.get(pts);
+    if (!L) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); L = { cum, len: cum[cum.length - 1] }; pathLUT.set(pts, L); }
+    const s = Math.max(0, Math.min(1, u)) * L.len;
+    let i = 1; while (i < pts.length - 1 && L.cum[i] < s) i++;
+    const d = (L.cum[i] - L.cum[i - 1]) || 1, f = (s - L.cum[i - 1]) / d;
+    return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
+  }
+  /** Coupe un chemin à la fraction u de sa longueur → [avant, après]. */
+  function splitPath(pts, u) {
+    const m = pathAt(pts, u), L = pathLUT.get(pts), s = u * L.len, a = [], b = [m];
+    pts.forEach((q, i) => { (L.cum[i] < s ? a : b).push(q); });
+    a.push(m); if (b.length < 2) b.push(m.slice());
+    return [a, b];
+  }
+  function keyPos(n, t) {
+    const K = n.keys, last = K[K.length - 1];
+    if (t <= K[0].t) return K[0];
+    if (t >= last.t) return last;
+    let i = 0; while (i < K.length - 2 && t >= K[i + 1].t) i++;
+    const a = K[i], b = K[i + 1], u = (t - a.t) / ((b.t - a.t) || 1);
+    if (b.path) { const q = pathAt(b.path, u); return { x: q[0], y: q[1] }; }
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) return a;
+    const p0 = K[i - 1] || a, p3 = K[i + 2] || b, u2 = u * u, u3 = u2 * u;
+    const cr = (P0, P1, P2, P3) => 0.5 * (2 * P1 + (P2 - P0) * u + (2 * P0 - 5 * P1 + 4 * P2 - P3) * u2 + (3 * P1 - P0 - 3 * P2 + P3) * u3);
+    return { x: cr(p0.x, a.x, b.x, p3.x), y: cr(p0.y, a.y, b.y, p3.y) };
+  }
+
+  function computeAll(fig, t) {
+    const idx = new Map(fig.nodes.map(n => [n.id, n]));
+    const out = new Map();
+    const useDraft = DRAFT.map.size && Math.abs(t - DRAFT.t) < 1e-6;
+    const visit = (n, depth) => {
+      let p = out.get(n.id);
+      if (p) return p;
+      const par = n.parent ? idx.get(n.parent) : null;
+      const dr = useDraft ? DRAFT.map.get(n.id) : null;
+      if (dr || n.keys) {
+        const q = dr || keyPos(n, t), b = (par && depth < 40) ? visit(par, depth + 1) : q;
+        p = { x: q.x, y: q.y, bx: b.x, by: b.y }; out.set(n.id, p); return p;
+      }
+      const base = (par && depth < 40) ? visit(par, depth + 1) : { x: n.cx, y: n.cy };
+      const o = shapeOffset(n, angleAt(n, t));
+      p = { x: base.x + o.x, y: base.y + o.y, bx: base.x, by: base.y };
+      out.set(n.id, p);
+      return p;
+    };
+    fig.nodes.forEach(n => visit(n, 0));
+    return out;
+  }
+
+  /** Cap en degrés (0 = fond, 90 = droite), comme la « rayita » du site. */
+  function bearing(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if (dx * dx + dy * dy < 1e-9) return null;
+    return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+  }
+  function facingOf(n, p, pNext) {
+    let r = null;
+    if (n.facing === 'centre') r = bearing(p, { x: p.bx, y: p.by });
+    else if (n.facing === 'exterieur') r = bearing({ x: p.bx, y: p.by }, p);
+    else if (n.facing === 'marche' && pNext) r = bearing(p, pNext);
+    else if (n.facing === 'fixe') r = n.rot;
+    else if (n.facing === 'fond') r = 0;
+    else if (n.facing === 'public') r = 180;
+    return r == null ? n.rot : r;
+  }
+
+  /** Un noeud boucle proprement si speed × longueur de boucle est entier. */
+  const loopsClean = (n, L) => Math.abs(n.speed * L - Math.round(n.speed * L)) < 1e-6;
+
+  function descendants(fig, id) {
+    const set = new Set(), stack = [id];
+    while (stack.length) { const cur = stack.pop(); for (const n of fig.nodes) if (n.parent === cur && !set.has(n.id)) { set.add(n.id); stack.push(n.id); } }
+    return set;
+  }
+
+  /** Règle rayon + phase pour que le noeud passe par le point p au temps t (sans saut). */
+  function keepPlace(n, p, base, t) {
+    const dx = p.x - base.x, dy = p.y - base.y, a = -(n.tilt || 0) * D2R;
+    const ux = dx * Math.cos(a) - dy * Math.sin(a), uy = dx * Math.sin(a) + dy * Math.cos(a);
+    let th, r;
+    if (n.shape === 'trace') {
+      // tracé : le danseur glisse le long de son chemin jusqu'au point le plus proche
+      const { pts, cum, len } = traceLUT(n), lx = ux / (n.radius || 1), ly = uy / (n.radius || 1);
+      let best = 0, bd = Infinity;
+      pts.forEach((q, i) => { const d = (q[0] - lx) ** 2 + (q[1] - ly) ** 2; if (d < bd) { bd = d; best = i; } });
+      const s = cum[best] / len, u = n.closed ? s : Math.acos(Math.max(-1, Math.min(1, 1 - 2 * s))) / TAU;
+      n.phase = Math.round(frac(u - n.speed * t) * 3600) / 3600;
+      return;
+    }
+    if (n.shape === 'cercle') { th = Math.atan2(uy, ux); r = Math.hypot(ux, uy); }
+    else if (n.shape === 'ellipse') { const q = n.ratio || 1; th = Math.atan2(uy / q, ux); r = Math.hypot(ux, uy / q); }
+    else { n.radius = Math.round(Math.max(0.5, Math.hypot(ux, uy)) * 2) / 2; return; }
+    n.radius = Math.round(r * 10) / 10;
+    if (r > 0.05) n.phase = Math.round(frac((th + Math.PI / 2) / TAU - n.speed * t) * 3600) / 3600;
+  }
+
+  /** Change le centre d'un noeud (nouveau parent ou point fixe) sans le faire sauter.
+      p = position actuelle, oldBase/newBase = ancien et nouveau centre au même instant t. */
+  function moveBase(n, p, oldBase, newBase, t) {
+    if (n.shape === 'trace') shiftPath(n, oldBase.x - newBase.x, oldBase.y - newBase.y);
+    else keepPlace(n, p, newBase, t);
+  }
+
+  /* ---- GROUPES / SYMETRIES ----------------------------------------------
+     Un noeud qui a « repeat » est la source d'un groupe : lui et tout ce qui
+     tourne autour de lui (son « motif ») est recopié par rotation et/ou miroir
+     autour d'un centre. Les copies ne sont pas stockées : elles sont
+     recalculées à chaque image à partir de l'original (fonction pure du temps).
+     Les groupes peuvent s'emboîter (ex. H → D par rotation autour du couple,
+     puis le couple × 4 autour du centre). Matrices 2×2 = [a, b, c, d]. */
+  const AXES = { vertical: 90, horizontal: 0, diag1: 45, diag2: 135 };
+  const matRot = a => [Math.cos(a), -Math.sin(a), Math.sin(a), Math.cos(a)];      // sens horaire à l'écran
+  const matMul = (A, B) => [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3]];
+  const matMirror = axisDeg => { const a = 2 * axisDeg * D2R; return [Math.cos(a), Math.sin(a), Math.sin(a), -Math.cos(a)]; };
+
+  /** Les copies d'un groupe : j = numéro de copie (0 = l'original, non listé). */
+  const axisDeg = rep => rep.axis === 'libre' ? rep.ang : AXES[rep.axis];
+  function groupOps(rep) {
+    // copies parallèles : même mouvement, même direction, décalées de (sx, sy) à chaque copie
+    if (rep.sym === 'parallele') { const ops = []; for (let r = 1; r < rep.count; r++) ops.push({ M: [1, 0, 0, 1], j: r, mir: false, tx: r * rep.sx, ty: r * rep.sy }); return ops; }
+    const N = rep.sym === 'miroir' ? 1 : rep.count, ops = [];
+    if (rep.sym !== 'miroir') for (let r = 1; r < N; r++) ops.push({ M: matRot(TAU * r / N), j: r, mir: false });
+    if (rep.sym !== 'rotation') { const Mm = matMirror(axisDeg(rep)); for (let r = 0; r < N; r++) ops.push({ M: matMul(matRot(TAU * r / N), Mm), j: r + N, mir: true }); }
+    return ops;
+  }
+
+  /** Liste de tout ce qu'on dessine : les noeuds réels + leurs copies. */
+  function instances(fig) {
+    const idx = new Map(fig.nodes.map(n => [n.id, n]));
+    const depth = n => { let d = 0, p = n; while (p.parent && idx.has(p.parent) && d < 40) { p = idx.get(p.parent); d++; } return d; };
+    const isPion = k => k === 'H' || k === 'D';
+    const inst = fig.nodes.map(n => ({ id: n.id, src: n, ops: [], kind: n.kind, num: n.num, color: n.color, label: n.label, copy: false }));
+    // les groupes les plus profonds d'abord, pour que les groupes englobants recopient aussi leurs copies
+    const sources = fig.nodes.filter(n => n.repeat).sort((a, b) => depth(b) - depth(a));
+    for (const g of sources) {
+      const rep = g.repeat, sub = descendants(fig, g.id); sub.add(g.id);
+      const center = rep.center && idx.has(rep.center) && !sub.has(rep.center) ? rep.center : null;
+      const members = inst.filter(i => sub.has(i.src.id));
+      const nums = members.filter(i => isPion(i.kind)).map(i => i.num);
+      const span = nums.length ? Math.max(...nums) - Math.min(...nums) + 1 : 1;
+      for (const op of groupOps(rep)) {
+        const step = rep.alt ? Math.floor(op.j / 2) : op.j, flip = rep.alt && op.j % 2 === 1;
+        for (const m of members) {
+          let kind = m.kind;
+          if (flip && isPion(kind)) kind = kind === 'H' ? 'D' : 'H';
+          const num = m.num + (rep.recolor ? step * span : 0);
+          const color = rep.recolor && isPion(kind) ? COUPLE_COLORS[((num - 1) % 6 + 6) % 6] : m.color;
+          let label = m.label;
+          const hd = /^([HD])(\d+)$/.exec(label);
+          if (hd) label = (isPion(kind) ? kind : hd[1]) + num;
+          else if (rep.recolor && /\d+$/.test(label)) label = label.replace(/\d+$/, String(num));
+          inst.push({ id: m.id + '~' + g.id + '.' + op.j, src: m.src, kind, num, color, label, copy: true,
+            ops: [...m.ops, { g: g.id, center, cx: rep.cx, cy: rep.cy, M: op.M, tx: op.tx || 0, ty: op.ty || 0, delay: rep.delay * step }] });
+        }
+      }
+    }
+    return inst;
+  }
+
+  /** Positions (et regard) de toutes les instances au temps t. */
+  /** Regard au temps t : la dernière image-clé qui porte un regard (f) l'emporte sur le réglage du danseur. */
+  function facingAt(n, t) {
+    if (!n.keys) return n;
+    let f = null, ta = 0, g = null, tb = 0;
+    for (const k of n.keys) { if (k.f) { if (k.t <= t + 1e-6) { f = k.f; ta = k.t; } else { g = k.f; tb = k.t; break; } } }
+    if (!f) return n;
+    const o = Object.create(n); o.facing = f.facing; if (f.rot != null) o.rot = f.rot; o.vis = f.vis; o.wall = f.wall;
+    // regard fixe suivi d'un autre regard fixe : on tourne progressivement de l'un à l'autre (par le plus court)
+    if (f.facing === 'fixe' && g && g.facing === 'fixe' && f.rot != null && g.rot != null && tb > ta) {
+      const d = ((g.rot - f.rot) % 360 + 540) % 360 - 180;
+      o.rot = (f.rot + d * Math.min(1, Math.max(0, (t - ta) / (tb - ta))) + 360) % 360;
+    }
+    return o;
+  }
+  function placeAll(fig, inst, t) {
+    const cache = new Map();
+    const at = tt => { const k = tt.toFixed(6); let v = cache.get(k); if (!v) { v = computeAll(fig, tt); cache.set(k, v); } return v; };
+    const res = new Map();
+    for (const i of inst) {
+      const tt = t - i.ops.reduce((s, o) => s + o.delay, 0), PA = at(tt), p0 = PA.get(i.src.id);
+      let x = p0.x, y = p0.y, bx = p0.bx, by = p0.by;
+      const S = facingAt(i.src, tt);
+      let pn = S.facing === 'marche' ? at(tt + 0.02).get(i.src.id) : null;
+      if (pn && Math.hypot(pn.x - p0.x, pn.y - p0.y) < 1e-4) {
+        pn = null;
+        for (const dt of [0.125, 0.25, 0.5, 1, 2, 4, 8]) { const f = at(tt + dt).get(i.src.id); if (Math.hypot(f.x - p0.x, f.y - p0.y) > 1e-3) { pn = f; break; } }
+        if (!pn) for (const dt of [0.125, 0.25, 0.5, 1, 2, 4, 8]) { const b = at(tt - dt).get(i.src.id); if (Math.hypot(b.x - p0.x, b.y - p0.y) > 1e-3) { pn = { x: 2 * p0.x - b.x, y: 2 * p0.y - b.y }; break; } }
+      }
+      const r0 = facingOf(S, p0, pn) * D2R;
+      let dx = Math.sin(r0), dy = -Math.cos(r0);
+      for (const o of i.ops) {                       // du groupe le plus intérieur au plus extérieur
+        const c = o.center ? PA.get(o.center) : { x: o.cx, y: o.cy }, M = o.M;
+        let ux = x - c.x, uy = y - c.y; x = c.x + M[0] * ux + M[1] * uy; y = c.y + M[2] * ux + M[3] * uy;
+        ux = bx - c.x; uy = by - c.y; bx = c.x + M[0] * ux + M[1] * uy; by = c.y + M[2] * ux + M[3] * uy;
+        if (o.tx || o.ty) { x += o.tx || 0; y += o.ty || 0; bx += o.tx || 0; by += o.ty || 0; }
+        const ndx = M[0] * dx + M[1] * dy, ndy = M[2] * dx + M[3] * dy; dx = ndx; dy = ndy;
+      }
+      let rot = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+      // regard absolu (public, fond, mur) : il ne tourne pas avec les copies du groupe
+      const fc = S.facing;
+      if (fc === 'fond') rot = 0;
+      else if (fc === 'public') rot = 180;
+      else if (fc === 'mur') {
+        const w = fig.nodes.find(m => m.id === S.wall && m.wall);
+        if (w) { const a = w.wall.ang * D2R, nx = -Math.sin(a), ny = Math.cos(a), d = (w.cx - x) * nx + (w.cy - y) * ny, sg = d < 0 ? -1 : 1;
+          rot = (Math.atan2(sg * nx, -sg * ny) * 180 / Math.PI + 360) % 360; }
+      }
+      res.set(i.id, { x, y, bx, by, rot, tt, S });
+    }
+    for (const i of inst) {
+      const S = res.get(i.id).S, v = S.facing === 'groupe' && Array.isArray(S.vis) ? S.vis.filter(id => id !== i.src.id && res.has(id)) : null;
+      if (!v || !v.length) continue;
+      const r = res.get(i.id); let cx = 0, cy = 0;
+      v.forEach(id => { const q = res.get(id); cx += q.x; cy += q.y; });
+      const b = bearing(r, { x: cx / v.length, y: cy / v.length }); if (b != null) r.rot = b;
+    }
+    return res;
+  }
+
+  /** Inverse : un point posé sur une copie → le point correspondant pour l'original. */
+  function unplace(fig, inst, p, t) {
+    const tt = t - inst.ops.reduce((s, o) => s + o.delay, 0), PA = computeAll(fig, tt);
+    let x = p.x, y = p.y;
+    for (const o of [...inst.ops].reverse()) {
+      x -= o.tx || 0; y -= o.ty || 0;
+      const c = o.center ? PA.get(o.center) : { x: o.cx, y: o.cy }, M = o.M, ux = x - c.x, uy = y - c.y;
+      x = c.x + M[0] * ux + M[2] * uy; y = c.y + M[1] * ux + M[3] * uy;          // transposée = inverse
+    }
+    return { x, y, tt, P: PA };
+  }
+
+  return { COUPLE_COLORS, EXTRA_COLORS, METER_BEATS, DEFAULTS, AXES, axisDeg, DRAFT, keyPos, pathAt, splitPath, newId, frac, normNode, normFigure,
+           angleAt, shapeOffset, computeAll, bearing, facingOf, facingAt, loopsClean, descendants, keepPlace,
+           catmull, setPath, moveBase, traceLUT, groupOps, instances, placeAll, unplace };
+})();
+
+let L = [], cur = null, fig = null, inst = [], moi = null, sale = true;      // L : les danses ; cur : { cle, nom, fig }
+const temps_ = () => Modele.METER_BEATS[fig.meter] || 2;
+const versMes = s => s * fig.bpm / 60 / temps_(), versSec = m => m * temps_() * 60 / fig.bpm;
+
+/* ================= LA MUSIQUE DONNE L'HEURE =================
+   L'horloge de l'écran avance toute seule entre deux nouvelles du lecteur, et se rapproche doucement de lui :
+   pas de saccade, et jamais de retard qui s'accumule. cale : secondes de musique avant le début de la danse. */
+const audio = new Audio(); audio.preload = 'auto'; let url = '', aMusique = false, cale = 0, dureeSon = 0;
+const H = {
+  joue: false, s: 0, r: 0,                                 // s : secondes de danse à l'instant r
+  sec() { return this.s + (this.joue ? (performance.now() - this.r) / 1000 : 0); },
+  t() { return Math.max(0, Math.min(fig.loop, versMes(this.sec()))); },
+  va(m) { this.s = versSec(Math.max(0, Math.min(fig.loop, m))); this.r = performance.now(); if (aMusique) try { audio.currentTime = Math.max(0, this.s + cale); } catch (_) {} sale = true; },
+  lire() { if (this.joue) return; this.r = performance.now(); this.joue = true; if (aMusique && this.s + cale < dureeSon) { audio.currentTime = Math.max(0, this.s + cale); audio.play().catch(() => {}); } bouton(); },
+  pause() { if (this.joue) { this.s = this.sec(); this.r = performance.now(); this.joue = false; } audio.pause(); bouton(); sale = true; },
+  suit() {
+    if (!this.joue || !aMusique || audio.paused || audio.seeking || audio.readyState < 3) return;
+    const vrai = audio.currentTime - cale, moi_ = this.sec(), e = vrai - moi_; if (vrai < 0 && this.s < .05) return;
+    this.s = moi_ + (Math.abs(e) > .12 ? e : e * .06); this.r = performance.now();
+  }
+};
+function bouton() { $('#lire').textContent = T(H.joue ? 'pause' : 'lire'); }
+
+/* ================= DIAGRAMME ================= */
+const plan = $('#plan'), els = new Map(), NS = 'http://www.w3.org/2000/svg';
+function mk(tag, a, parent) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; }
+for (let i = 10; i < 100; i += 10) { mk('line', { x1: i, y1: 0, x2: i, y2: 100, class: 'quad' }, $('#quadrillage')); mk('line', { x1: 0, y1: i, x2: 100, y2: i, class: 'quad' }, $('#quadrillage')); }
+function construit() {
+  const G = $('#pions'); G.textContent = ''; els.clear(); inst = Modele.instances(fig);
+  for (const i of inst) {
+    if (i.kind === 'point') continue;
+    const pion = i.kind === 'H' || i.kind === 'D', g = mk('g', { class: pion ? 'pion' : '' }, G), tourne = mk('g', {}, g);
+    if (pion) {
+      mk('line', { x1: 0, y1: -2, x2: 0, y2: -5.5, stroke: '#18233A', 'stroke-width': .8, 'stroke-linecap': 'round' }, tourne);
+      mk('circle', { r: 2.4, fill: i.kind === 'H' ? i.color : '#fff', stroke: i.color, 'stroke-width': i.kind === 'H' ? .3 : .6 }, g);
+      mk('circle', { cy: -5.6, r: 1.15, fill: '#A8262F' }, tourne); mk('circle', { cy: 3.1, r: .95, fill: '#D9B26A' }, tourne);
+      mk('text', { class: 'num', y: .1, transform: 'rotate(180)', fill: i.kind === 'H' ? '#fff' : i.color }, g).textContent = i.num || '';
+      mk('circle', { r: 3.6, class: 'anneau' }, g); mk('circle', { r: 5, fill: 'transparent' }, g);
+      g.addEventListener('click', () => suivre(i.id));
+    } else mk('circle', { r: i.src.size, fill: i.color }, g);
+    els.set(i.id, { g, tourne, pion });
+  }
+}
+function suivre(id) { moi = id; for (const [k, e] of els) e.g.classList.toggle('moi', k === id); duo = couple(id).map(i => Object.assign(lis(i.id), { kind: i.kind })); page = -1; sale = true; }
+
+/* ================= LABAN =================
+   Tiré du trajet du danseur choisi : la direction du corps par rapport à son regard, et ses tours.
+   Le diagramme ne dit pas quel pied porte le poids : on ne l'invente pas, le signe est posé sur l'axe. */
+const SIGNES = {                                           // les mêmes dessins que portee-laban.html
+  0: 'M0 0 H28 V24 H40 V78 H0 Z', 1: 'M40 0 L0 24 V78 H40 Z', 2: 'M0 0 L40 39 L0 78 Z', 3: 'M40 0 H0 V54 L40 78 Z',
+  4: 'M0 0 H40 V54 H28 V78 H0 Z', 5: 'M0 0 H40 V54 L0 78 Z', 6: 'M40 0 L0 39 L40 78 Z', 7: 'M0 0 L40 24 V78 H0 Z', D: 'M0 24 L40 0 V54 L0 78 Z', G: 'M0 0 L40 24 V78 L0 54 Z' };
+const FRACT = { 1: '⅛', 2: '¼', 3: '⅜', 4: '½', 5: '⅝', 6: '¾', 7: '⅞' };
+let duo = [];                                              // le couple du danseur touché : pilote (H) puis copilote (D)
+function couple(id) { const a = inst.find(i => i.id === id), pion = i => i.kind === 'H' || i.kind === 'D'; if (!a) return []; const z = inst.find(i => pion(i) && i.kind !== a.kind && i.num === a.num); return z ? (a.kind === 'H' ? [a, z] : [z, a]) : [a]; }
+/* même mouvement de t0 à t1 ? mêmes directions et mêmes tours, chacun par rapport à son regard */
+function pareils(t0, t1) {
+  if (duo.length < 2) return true; const [A, B] = duo, u = A.pasT, a = Math.round(t0 / u), z = Math.min(A.S.length, Math.round(t1 / u)); let faux = 0, ca = 0, cb = 0, e = 0;
+  for (let k = a; k < z; k++) { const i = A.S[k].o, j = B.S[k].o, d = Math.abs(i - j); if (i !== j) faux += i < 0 || j < 0 || d === 1 || d === 7 ? .5 : 1; ca += A.S[k].dr; cb += B.S[k].dr; e = Math.max(e, Math.abs(ca - cb)); } return faux <= (z - a) * .15 && e < 70;
+}
+function lis(id) {
+  const b = temps_(), pasT = 1 / (2 * b), n = Math.round(fig.loop / pasT), seul = inst.filter(i => i.id === id), Q = [];   // un relevé par demi-temps
+  for (let k = 0; k <= n; k++) Q.push(Modele.placeAll(fig, inst.length > 40 ? seul : inst, Math.min(fig.loop, k * pasT)).get(id));
+  const ec = (a, z) => ((z - a) % 360 + 540) % 360 - 180, S = [];
+  for (let k = 0; k < n; k++) {
+    const p = Q[k], q = Q[k + 1], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), dr = ec(p.rot, q.rot);
+    S.push({ o: d < .45 ? -1 : ((Math.round((Math.atan2(dx, -dy) * 180 / Math.PI - (p.rot + dr / 2)) / 45) % 8) + 8) % 8, dr });
+  }
+  for (let k = 1; k < n - 1; k++) if (S[k].o !== S[k - 1].o && S[k - 1].o === S[k + 1].o) S[k].o = S[k - 1].o;              // un demi-temps isolé n'est pas un pas
+  const pas = [], tours = [];
+  for (let k = 0; k < n; k++) { const z = pas[pas.length - 1], t = k * pasT, f = t + pasT; if (S[k].o < 0) continue; if (z && z.o === S[k].o && Math.abs(z.f - t) < 1e-6 && Math.abs(t - Math.round(t)) > 1e-6) z.f = f; else pas.push({ o: S[k].o, t, f }); }
+  let c = null; const fin = () => { if (c) { const h = Math.round(Math.abs(c.a) / 45); if (h) tours.push({ t: c.t, f: c.f, s: c.a > 0 ? 'D' : 'G', h }); } c = null; };
+  for (let k = 0; k < n; k++) { const v = S[k].dr, t = k * pasT; if (Math.abs(v) < 5 || (c && Math.sign(v) !== Math.sign(c.a))) fin(); if (Math.abs(v) >= 5) { if (!c) c = { t, f: t, a: 0 }; c.a += v; c.f = t + pasT; } } fin();
+  return { pas, tours, S, pasT };
+}
+const fraction = h => (h >= 8 ? Math.floor(h / 8) : '') + (h % 8 ? (h >= 8 ? ' ' : '') + FRACT[h % 8] : '');
+const lab = $('#laban'); let page = -1, geo = null;
+const parPage = () => { const s = versSec(1); return s > 1.6 ? 4 : s > .55 ? 8 : 16; };                                    // une portée dure à peu près 5 à 13 secondes
+function portees(p) {
+  const w = lab.clientWidth, h = lab.clientHeight; if (!w || !h) return; page = p; lab.setAttribute('viewBox', `0 0 ${w} ${h}`); lab.textContent = '';
+  const N = parPage(), haut = 38, bas = h - 8, mh = (bas - haut) / N, W = Math.min(w, 1000), x0 = (w - W) / 2; geo = { bas, mh, N };
+  const V = [p - 1, p, p + 1].map(q => q < 0 || q * N >= fig.loop ? 0 : pareils(q * N, Math.min(fig.loop, (q + 1) * N)) ? 1 : 2), P = V.map((n, j) => (j === 1 ? 1.5 : 1) * (n === 2 ? 1.55 : 1)), som = P[0] + P[1] + P[2]; let x = x0;
+  [p - 1, p, p + 1].forEach((q, j) => {                    // passé, présent, futur : 3 lignes si le couple fait pareil, 6 lignes sinon
+    const l = W * P[j] / som, G = mk('g', { opacity: j === 1 ? 1 : .6 }, lab), y = t => bas - (t - q * N) * mh, x1 = x; x += l;
+    mk('text', { x: x1 + l / 2, y: 15, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': j === 1 ? 600 : 400, fill: '#5A6880' }, G).textContent = T(['passe', 'present', 'futur'][j]);
+    if (!V[j]) return;
+    if (j === 1) mk('rect', { x: x1 + 2, y: haut, width: l - 4, height: bas - haut, fill: '#EDF1F6', opacity: .6 }, G);
+    const m1 = Math.min(fig.loop, (q + 1) * N), ln = (l - 20) / V[j], c = Math.min(ln / 6.4, 26);
+    for (let n = 0; n < V[j]; n++) {
+      const D = V[j] === 2 ? duo[n] : (duo.find(d => d.kind === (inst.find(i => i.id === moi) || {}).kind) || duo[0]), ax = x1 + 20 + ln * n + 2 * c + (ln - 5.6 * c) / 2;
+      if (duo.length === 2) mk('text', { x: ax, y: 32, 'text-anchor': 'middle', 'font-size': 11, fill: '#5A6880' }, G).textContent = V[j] === 1 ? T('ensemble') : ln > 58 ? T(duo[n].kind === 'H' ? 'pilote' : 'copilote') : duo[n].kind + (inst.find(i => i.id === moi) || {}).num;
+      for (let m = q * N; m <= m1; m++) { mk('line', { x1: ax - 2 * c, x2: ax + 2 * c, y1: y(m), y2: y(m), stroke: '#9AA3B2', 'stroke-width': 1 }, G); if (m < m1 && !n) mk('text', { x: ax - 2 * c - 3, y: y(m) - 3, 'text-anchor': 'end', 'font-size': 11, fill: '#5A6880' }, G).textContent = m + 1; }
+      for (const [k, e] of [[-2, 1.3], [0, 2.2], [2, 1.3]]) mk('line', { x1: ax + k * c, x2: ax + k * c, y1: y(m1), y2: bas, stroke: '#002654', 'stroke-width': e }, G);
+      if (!q) mk('line', { x1: ax - 2 * c, x2: ax + 2 * c, y1: bas + 4, y2: bas + 4, stroke: '#002654', 'stroke-width': 1.4 }, G);
+      const signe = (k, o, xg, larg, sombre) => { const a = Math.max(o.t, q * N), f = Math.min(o.f, m1); if (f - a < 1e-6) return 0; const hh = Math.max(3, (f - a) * mh - 1.5); mk('path', { d: SIGNES[k], transform: `translate(${xg} ${y(f) + .75}) scale(${larg / 40} ${hh / 78})`, fill: sombre ? '#002654' : '#fff', stroke: '#002654', 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke' }, G); return y((a + f) / 2); };
+      for (const o of D.pas) if (o.f > q * N && o.t < m1) signe(o.o, o, ax - c * .8, c * 1.6);
+      for (const o of D.tours) if (o.f > q * N && o.t < m1) { const yy = signe(o.s, o, ax + 2 * c + 1, c * .7, true); if (yy) mk('text', { x: ax + 2.7 * c + 3, y: yy + 4, 'font-size': 12, 'font-weight': 600, fill: '#002654' }, G).textContent = fraction(o.h); }
+    }
+    if (j === 1) geo.tete = mk('line', { x1: x1 + 2, x2: x1 + l - 2, y1: bas, y2: bas, stroke: '#A8262F', 'stroke-width': 2.5 }, lab);
+  });
+}
+
+/* ================= À CHAQUE IMAGE ================= */
+const dernier = (A, t) => { let r = null; for (const o of A || []) if (+o.t <= t + 1e-6 && (!r || +o.t >= +r.t)) r = o; return r; };
+const ecris = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+function montre(t) {
+  const Q = Modele.placeAll(fig, inst, t);
+  for (const [id, e] of els) { const q = Q.get(id); e.g.setAttribute('transform', `translate(${q.x.toFixed(3)} ${q.y.toFixed(3)})`); if (e.pion) e.tourne.setAttribute('transform', `rotate(${q.rot.toFixed(1)})`); }
+  if (!$('#scene').classList.contains('vPlan')) { const p = Math.floor(Math.min(t, fig.loop - 1e-4) / parPage() + 1e-6); if (p !== page) portees(p); if (geo && geo.tete) { const y = geo.bas - (t - page * geo.N) * geo.mh; geo.tete.setAttribute('y1', y); geo.tete.setAttribute('y2', y); } }
+  $('#barre').value = t; const c = dernier(fig.chapitres, t), f = dernier(fig.marks, t), p = dernier(fig.paroles, t);
+  ecris($('#chap'), c ? c.name : ''); ecris($('#figu'), f ? f.name : ''); ecris($('#par'), p ? p.texte : ''); ecris($('#ou'), `${T('mes')} ${Math.min(fig.loop, Math.floor(t + 1e-6) + 1)}`);
+}
+(function boucle() { requestAnimationFrame(boucle); if (!fig || (!H.joue && !sale)) return; H.suit(); const t = H.t(); montre(t); sale = false; if (H.joue && t >= fig.loop - 1e-6) H.pause(); })();
+new ResizeObserver(() => { page = -1; sale = true; }).observe($('#scene'));
+
+/* ================= CE QUI RESTE SUR L'APPAREIL ================= */
+const ouvre = (nom) => new Promise((ok, non) => { const r = indexedDB.open(nom, 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
+const chezMoi = ouvre('cheondanse-eleve'); chezMoi.catch(() => {});
+const lit = async (b, k) => { const s = (await b).transaction('p').objectStore('p'); return new Promise((ok, non) => { const r = s.get(k); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); }); };
+const range = async (k, v) => { const x = (await chezMoi).transaction('p', 'readwrite'); x.objectStore('p').put(v, k); return new Promise((ok, non) => { x.oncomplete = ok; x.onerror = x.onabort = () => non(x.error); }); };
+
+/* ================= SA MUSIQUE ================= */
+const avis = (s, fort) => { $('#avis').textContent = s; $('#avis').classList.toggle('fort', !!fort); page = -1; sale = true; };
+const attendue = () => versSec(fig.loop), sigCale = () => { $('#decal').textContent = `${T('cale')} ${cale > 0 ? '+' : ''}${cale.toFixed(2).replace('.', LANG === 'en' ? '.' : ',')} s`; };
+function etatSon(nom) {
+  $('#mettre').textContent = nom ? '♪ ' + nom : T('mettre'); $('#mettre').classList.toggle('vide', !nom); $('#cale').hidden = !nom; sigCale();
+  if (!nom) avis(T('avis', { d: mmss(attendue()) })); else if (Math.abs(dureeSon - attendue()) > Math.max(3, versSec(1) + 1)) avis(T('autre', { a: mmss(dureeSon), d: mmss(attendue()) }), true); else avis('');
+}
+let nomSon = '', demande = 0;
+function sansSon() { audio.pause(); audio.removeAttribute('src'); audio.load(); if (url) URL.revokeObjectURL(url); url = ''; aMusique = false; cale = 0; dureeSon = 0; nomSon = ''; }
+function branche(blob, nom, c) {
+  const n = ++demande; H.pause(); sansSon(); url = URL.createObjectURL(blob);
+  return new Promise(ok => {
+    const fini = bon => { audio.onloadedmetadata = audio.onerror = null; if (n !== demande) return ok(false); if (bon) { aMusique = true; cale = c || 0; dureeSon = audio.duration; nomSon = nom; H.va(H.t()); etatSon(nom); } else { sansSon(); etatSon(''); avis(T('illisible'), true); } ok(bon); };
+    audio.onloadedmetadata = () => fini(true); audio.onerror = () => fini(false); audio.src = url;
+  });
+}
+async function prendSon(f) { if (!fig || !f) return; const k = cur.cle; H.va(0); if (await branche(f, f.name, 0) && cur.cle === k) try { await range('son:' + k, { blob: f, nom: f.name, cale: 0 }); } catch (_) { avis(T('pasGarde')); } }
+let attendCale = 0;
+function decale(d) { const j = H.joue, t = H.t(); cale = Math.round(Math.max(-20, Math.min(20, cale + d)) * 100) / 100; sigCale(); if (!j) H.va(t); const k = cur.cle, c = cale; clearTimeout(attendCale); attendCale = setTimeout(async () => { try { const o = await lit(chezMoi, 'son:' + k); if (o) await range('son:' + k, Object.assign(o, { cale: c })); } catch (_) {} }, 400); }
+$('#moins').onclick = () => decale(.05); $('#plus').onclick = () => decale(-.05);            // − : la danse part plus tard dans la musique ; + : plus tôt
+$('#mettre').onclick = () => $('#fSon').click(); $('#fSon').onchange = e => { prendSon(e.target.files[0]); e.target.value = ''; };
+
+/* ================= LES DANSES ================= */
+const normale = f => { const F = Modele.normFigure(f); F.chapitres = Array.isArray(f.chapitres) ? f.chapitres : []; F.paroles = Array.isArray(f.paroles) ? f.paroles : []; return F; };
+function avecMots(d) {                                     // les mots posés dans mots.html voyagent à côté de la danse
+  const f = Object.assign({}, d.fig), W = d.mots, n = o => o.nom + (o.trad ? ' · ' + o.trad : '');
+  if (W) { if ((W.figures || []).length) f.marks = W.figures.filter(o => o.t !== null).map(o => ({ t: o.t, name: n(o) })); f.chapitres = (W.chapitres || []).map(o => ({ t: o.t, name: n(o) })); f.paroles = (W.paroles || []).filter(o => o.t !== null).map(o => ({ t: o.t, texte: o.nom })); }
+  return f;
+}
+function ajoute(cle, nom, f, son) { const o = { cle, nom, fig: normale(f), son }, i = L.findIndex(d => d.cle === cle); if (i >= 0) L[i] = o; else L.push(o); return o; }
+function liste() { const S = $('#danse'); S.textContent = ''; for (const d of L) { const o = document.createElement('option'); o.value = d.cle; o.textContent = d.nom; S.append(o); } if (cur) S.value = cur.cle; }
+async function choisit(d) {
+  H.pause(); demande++; sansSon(); cur = d; fig = d.fig; H.s = 0; $('#danse').value = d.cle; $('#barre').max = fig.loop; construit(); $('#dit').classList.toggle('rien', !fig.marks.length && !fig.chapitres.length);
+  let m = 0; for (const n of fig.nodes) for (const k of n.keys || []) m = Math.max(m, Math.abs(k.x - 50), Math.abs(k.y - 50)); const v = Math.max(100, 2 * (Math.min(m, 100) + 5)); plan.setAttribute('viewBox', `${50 - v / 2} ${50 - v / 2} ${v} ${v}`);
+  const un = inst.find(i => i.kind === 'H' || i.kind === 'D'); if (un) suivre(un.id); etatSon(''); try { localStorage.setItem('eleve.danse', d.cle); } catch (_) {}
+  let s = null; try { s = await lit(chezMoi, 'son:' + d.cle); } catch (_) {}
+  if (cur !== d || aMusique) return;
+  if (s && s.blob) return branche(s.blob, s.nom, s.cale);
+  if (d.son && d.son.data) try { const b = await (await fetch(d.son.data)).blob(); if (cur === d && !aMusique) await branche(b, d.son.name || d.nom, 0); } catch (_) {}
+}
+async function ouvreFichier(f) {
+  let R; try { R = JSON.parse(await f.text()); } catch (_) { return avis(T('pasDanse'), true); }
+  const A = (R && Array.isArray(R.list) ? R.list : [R]).filter(d => d && d.fig && Array.isArray(d.fig.nodes) && d.fig.nodes.length); if (!A.length) return avis(T('pasDanse'), true);
+  let un = null; const garde = [];
+  for (const d of A) { const nom = String(d.name || d.fig.name || 'Danse'), cle = 'f:' + (d.id || nom), F = avecMots(d); if (d.audio && /^data:audio\//.test(d.audio.data || '')) try { await range('son:' + cle, { blob: await (await fetch(d.audio.data)).blob(), nom: d.audio.name || nom, cale: 0 }); } catch (_) {} const o = ajoute(cle, nom, F, /^data:audio\//.test((d.audio || {}).data || '') ? d.audio : null); un = un || o; garde.push({ cle, nom, fig: F }); }
+  try { const avant = (await lit(chezMoi, 'ouvertes')) || []; await range('ouvertes', [...avant.filter(a => !garde.some(g => g.cle === a.cle)), ...garde]); } catch (_) {}
+  liste(); choisit(un);
+}
+$('#ouvrir').onclick = () => $('#fDanse').click(); $('#fDanse').onchange = e => { if (e.target.files[0]) ouvreFichier(e.target.files[0]); e.target.value = ''; };
+$('#danse').onchange = e => choisit(L.find(d => d.cle === e.target.value));
+/* glisser un fichier n'importe où : une musique, ou une danse */
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('depose'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('depose'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('depose'); const f = e.dataTransfer.files[0]; if (!f) return; if (/\.json$/i.test(f.name)) ouvreFichier(f); else prendSon(f); });
+
+/* ================= BOUTONS ================= */
+$('#lire').onclick = () => { if (!fig) return; if (H.joue) H.pause(); else { if (H.t() >= fig.loop - 1e-6) H.va(0); H.lire(); } };
+let reprise = false; $('#barre').oninput = e => { if (H.joue) reprise = true; H.pause(); H.va(+e.target.value); }; $('#barre').onchange = () => { if (reprise) { reprise = false; H.lire(); } };
+addEventListener('keydown', e => { if (e.code === 'Space' && !/^(BUTTON|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); $('#lire').click(); } });
+function vue(v) { $('#scene').className = v; for (const b of document.querySelectorAll('#vues button')) b.setAttribute('aria-pressed', String(b.dataset.v === v)); try { localStorage.setItem('eleve.vue', v); } catch (_) {} page = -1; sale = true; }
+for (const b of document.querySelectorAll('#vues button')) b.onclick = () => vue(b.dataset.v);
+function voile(v) { $('#voile').value = v; $('#scene').style.setProperty('--v', 1 - v / 100); try { localStorage.setItem('eleve.voile', v); } catch (_) {} } $('#voile').oninput = e => voile(+e.target.value);
+function textes() {
+  document.documentElement.lang = LANG; $('#langue').value = LANG; for (const b of document.querySelectorAll('#vues button')) b.textContent = T(b.dataset.v);
+  $('#transp span').textContent = T('transp'); $('#danse').setAttribute('aria-label', T('danse')); $('#ouvrir').textContent = T('ouvrir'); $('#ouvrir').title = T('ouvrirT'); $('#tPublic').textContent = T('public'); $('#tFond').textContent = T('fond'); $('#moins').title = T('tard'); $('#plus').title = T('tot'); $('#moins').setAttribute('aria-label', T('tard')); $('#plus').setAttribute('aria-label', T('tot')); $('#barre').setAttribute('aria-label', T('position')); plan.setAttribute('aria-label', T('planT')); lab.setAttribute('aria-label', T('labT')); bouton(); page = -1; sale = true;
+}
+$('#langue').onchange = e => { LANG = e.target.value; try { localStorage.setItem('choreo.lang', LANG); } catch (_) {} textes(); if (fig) etatSon(nomSon); };
+
+(async () => {
+  let tr = 45; try { const x = localStorage.getItem('eleve.voile'); if (x !== null && x !== '') tr = Math.max(0, Math.min(100, +x || 0)); } catch (_) {} voile(tr); textes(); let v = 'vDeux', der = ''; try { v = localStorage.getItem('eleve.vue') || v; der = localStorage.getItem('eleve.danse') || ''; } catch (_) {} vue(['vPlan', 'vDeux', 'vVoile', 'vLaban'].includes(v) ? v : 'vDeux');
+  await Promise.all(['bourree-du-berry', 'contredanse-les-sauvages'].map(async m => { try { const d = (await (await fetch(`modeles/${m}.json`)).json()).list[0]; ajoute('m:' + m, d.name, d.fig, null); } catch (_) {} }));
+  L.sort((a, b) => a.cle < b.cle ? -1 : 1);
+  try { for (const d of (await lit(chezMoi, 'ouvertes')) || []) ajoute(d.cle, d.nom, d.fig, null); } catch (_) {}
+  try { const b = ouvre('cheondanse-diagramme'), [D, S, W] = await Promise.all([lit(b, 'danses'), lit(b, 'sons'), lit(b, 'mots')]); ((D || {}).list || []).forEach((d, i) => { if (d && d.fig && (d.fig.nodes || []).length) ajoute('d:' + (d.id || i), d.name || 'Danse', avecMots(Object.assign({}, d, W && W[d.id] ? { mots: W[d.id] } : {})), S && S[i] && S[i].audio); }); } catch (_) {}
+  if (!L.length) return; liste(); choisit(L.find(d => d.cle === der) || L[0]);
+})();
+</script>
+</body>
+</html>
