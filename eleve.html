@@ -520,10 +520,10 @@ Object.assign(SIGNES, { '0G': 'M40 0 H12 V24 H0 V78 H40 Z', '4G': 'M40 0 H0 V54 
 /* ---- LES PAS : quel pied, et combien de temps. Ils sont DITS par le chorégraphe, jamais devinés ----
    fig.pas = { rythme:[durées en mesures], pied:'G'|'D' } : le rythme recommence jusqu'à la fin et les pieds alternent.
    Pavane, dicté par Charles-Stuart le 29/12/2026 : lent lent court court lent, départ pied gauche ; 5 pas, donc le tour suivant est à l'inverse. */
-const PAVANE = { rythme: [1, 1, .5, .5, 1], pied: 'G' };
+const PAVANE = { rythme: [1, 1, .5, .5, 1], pied: 'G', debut: 8 };      // debut : mesures sans pas avant de commencer (la révérence)
 function lesPas() { const p = fig.pas || (/pavane/i.test(cur.nom) ? PAVANE : null); return p && Array.isArray(p.rythme) && p.rythme.length && p.rythme.every(x => +x > 0) ? p : null; }
 function marche(id) {                                      // le pied et la durée viennent du rythme ; la direction, du trajet pendant ce pas
-  const p = lesPas(); if (!p) return null; const seul = inst.length > 40 ? inst.filter(i => i.id === id) : inst, ou = t => Modele.placeAll(fig, seul, t).get(id), R = []; let t = 0, g = p.pied !== 'D';
+  const p = lesPas(); if (!p) return null; const seul = inst.length > 40 ? inst.filter(i => i.id === id) : inst, ou = t => Modele.placeAll(fig, seul, t).get(id), R = []; let t = Math.max(0, +p.debut || 0), g = p.pied !== 'D';
   for (let k = 0; t < fig.loop - 1e-6; k++) { const f = Math.min(fig.loop, t + +p.rythme[k % p.rythme.length]), a = ou(t), z = ou(f), m = ou((t + f) / 2), dx = z.x - a.x, dy = z.y - a.y;
     R.push({ t, f, pied: g ? 'G' : 'D', o: Math.hypot(dx, dy) < 1 ? -1 : ((Math.round((Math.atan2(dx, -dy) * 180 / Math.PI - m.rot) / 45) % 8) + 8) % 8 }); t = f; g = !g; }
   return R;
