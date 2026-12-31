@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TRIXIE CIRCLE DANSE — Dessine ta danse</title>
+<!-- Démo tactile du produit Chorégraphe (QR code « Dessine ta danse ») : un danseur glissé du doigt, les 8 couples font pareil. Rien n'est gardé ni envoyé. -->
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
+body{position:fixed;inset:0;display:flex;flex-direction:column;font:600 16px/1.3 "Work Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#18233A;background:#EDF1F6;user-select:none;-webkit-user-select:none;padding-bottom:env(safe-area-inset-bottom)}
+#m{background:#18233A;color:#fff;text-align:center;font-size:13px;letter-spacing:.14em;padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
+h1{margin:0;padding:12px 12px 2px;text-align:center;font-size:clamp(24px,6.6vmin,40px);line-height:1.1}#d{text-align:center;padding:0 12px 8px;font-size:17px;color:#A8262F;min-height:32px}
+svg{flex:1;min-height:0;width:calc(100% - 16px);margin:0 8px;background:#fbfaf6;border:1.5px solid #18233A;border-radius:10px;touch-action:none;display:block}
+.b{display:flex;gap:8px;padding:8px}button,a{flex:1;font:inherit;text-align:center;border:1px solid #18233A;border-radius:8px;min-height:48px;padding:12px 8px;background:#fff;color:#18233A;text-decoration:none;cursor:pointer}a{background:#18233A;color:#fff}button:focus-visible,a:focus-visible{outline:2px solid #A8262F;outline-offset:2px}
+.p{cursor:grab}text{font-size:2.6px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+@media (max-height:480px){h1{font-size:20px;padding-top:4px}#d{font-size:14px;min-height:20px;padding-bottom:3px}.b{padding:4px 8px}button,a{min-height:38px;padding:7px}}
+</style>
+</head>
+<body>
+<div id="m">TRIXIE CIRCLE DANSE</div>
+<h1>Dessine ta danse</h1><div id="d" role="status">Fais glisser un danseur : tout le cercle suit.</div>
+<svg id="s" viewBox="0 0 100 100" role="img" aria-label="Huit couples en cercle. Fais glisser un danseur, les autres font pareil."></svg>
+<div class="b"><button id="r" type="button">Recommencer</button><a href="eleve.html?demo">Voir une danse finie</a></div>
+<script>
+'use strict';
+const N = 8, NS = 'http://www.w3.org/2000/svg', S = document.getElementById('s'), D = document.getElementById('d'), C = ['#1971C2', '#F59F0A', '#1F8A5B', '#7C3AED', '#C2255C', '#0B7F86', '#8A5A2B', '#495057'];
+const depart = { H: { x: 44, y: 14, rot: 180 }, F: { x: 56, y: 14, rot: 180 } }, piste = { H: [], F: [] }, E = [];
+const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
+const tourne = (x, y, d) => { const a = d * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); x -= 50; y -= 50; return [50 + x * c - y * s, 50 + x * s + y * c]; };
+for (let k = 0; k < N; k++) for (const q of ['H', 'F']) {
+  const g = mk('g', { class: 'p' }, S), t = mk('g', {}, g), h = q === 'H';
+  mk('line', { x1: 0, y1: -2, x2: 0, y2: -5, stroke: '#18233A', 'stroke-width': .8 }, t); mk('circle', { cy: -5.2, r: 1.1, fill: '#A8262F' }, t);
+  mk('circle', { r: 2.6, fill: h ? C[k] : '#fff', stroke: C[k], 'stroke-width': .7 }, g); mk('text', { fill: h ? '#fff' : C[k] }, g).textContent = k + 1; mk('circle', { r: 5, fill: 'transparent' }, g);
+  E.push({ g, t, q, k }); g.addEventListener('pointerdown', e => prend(e, q, k));
+}
+let t0 = performance.now(), tient = null; const temps = () => (performance.now() - t0) / 1000, ec = (a, b) => ((b - a) % 360 + 540) % 360 - 180;
+const fin = q => piste[q].length ? piste[q][piste[q].length - 1].t : 0, boucle = () => Math.max(fin('H'), fin('F')) + .5, RET = 1.4;
+function ou(q, t) {
+  const P = piste[q], d = depart[q]; if (!P.length) return d; const z = P[P.length - 1];
+  if (t >= z.t) { const b = boucle(); if (tient || t <= b) return z; let u = Math.min(1, (t - b) / RET); u = u * u * (3 - 2 * u); return { x: z.x + (d.x - z.x) * u, y: z.y + (d.y - z.y) * u, rot: z.rot + ec(z.rot, d.rot) * u }; }
+  let i = 1; while (P[i].t < t) i++; const a = P[i - 1], c = P[i], u = (t - a.t) / (c.t - a.t || 1); return { x: a.x + (c.x - a.x) * u, y: a.y + (c.y - a.y) * u, rot: a.rot + ec(a.rot, c.rot) * u };
+}
+const point = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(S.getScreenCTM().inverse()); return [p.x, p.y]; };
+function prend(e, q, k) {
+  if (tient) return; e.preventDefault(); try { S.setPointerCapture(e.pointerId); } catch (_) {} const p = ou(q, temps()), [x, y] = tourne(...point(e), -k * 360 / N);
+  tient = { q, k, id: e.pointerId, dx: p.x - x, dy: p.y - y }; t0 = performance.now(); piste[q] = [{ t: 0, x: p.x, y: p.y, rot: p.rot }]; D.textContent = 'Continue… tout le cercle te suit !';
+}
+S.addEventListener('pointermove', e => {
+  if (!tient || e.pointerId !== tient.id) return; const P = piste[tient.q], z = P[P.length - 1]; let [x, y] = tourne(...point(e), -tient.k * 360 / N); x += tient.dx; y += tient.dy;
+  const r = Math.hypot(x - 50, y - 50); if (r > 46) { x = 50 + (x - 50) * 46 / r; y = 50 + (y - 50) * 46 / r; }
+  const dx = x - z.x, dy = y - z.y, n = Math.hypot(dx, dy), v = Math.atan2(dx, -dy) * 180 / Math.PI, t = temps(); if (n < .3 || t <= z.t) return;
+  P.push({ t, x, y, rot: z.rot + ec(z.rot, v) * Math.min(1, n * .18) });                 // le nez se tourne doucement vers où il va
+});
+const lache = e => { if (!tient || e.pointerId !== tient.id) return; const q = tient.q; if (piste[q].length < 3) piste[q] = []; tient = null; t0 = performance.now(); D.textContent = piste[q].length ? `Bravo ! Maintenant, fais glisser ${q === 'H' ? 'sa partenaire' : 'son partenaire'}.` : 'Fais glisser un danseur : tout le cercle suit.'; };
+S.addEventListener('pointerup', lache); S.addEventListener('pointercancel', lache);
+document.getElementById('r').onclick = () => { piste.H = []; piste.F = []; tient = null; D.textContent = 'Fais glisser un danseur : tout le cercle suit.'; };
+(function image() {
+  requestAnimationFrame(image); if (!tient && temps() > boucle() + RET) t0 = performance.now(); const t = temps(), A = { H: ou('H', t), F: ou('F', t) };
+  for (const e of E) { const p = A[e.q], a = e.k * 360 / N, [x, y] = tourne(p.x, p.y, a); e.g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`); e.t.setAttribute('transform', `rotate(${(p.rot + a).toFixed(1)})`); }
+})();
+</script>
+</body>
+</html>
