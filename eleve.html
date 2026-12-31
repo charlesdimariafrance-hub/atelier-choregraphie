@@ -465,6 +465,7 @@ const Modele = (() => {
            catmull, setPath, moveBase, traceLUT, groupOps, instances, placeAll, unplace };
 })();
 
+const DEMO = /[?&]demo\b/.test(location.search);           // eleve.html?demo (QR code du bal) : la bourrée part toute seule, sans musique, et recommence
 let L = [], cur = null, fig = null, inst = [], moi = null, sale = true;      // L : les danses ; cur : { cle, nom, fig }
 const temps_ = () => Modele.METER_BEATS[fig.meter] || 2;
 const versMes = s => s * fig.bpm / 60 / temps_(), versSec = m => m * temps_() * 60 / fig.bpm;
@@ -590,7 +591,7 @@ function montre(t) {
   $('#barre').value = t; const c = dernier(fig.chapitres, t), f = dernier(fig.marks, t), p = dernier(fig.paroles, t);
   ecris($('#chap'), c ? c.name : ''); ecris($('#figu'), f ? f.name : ''); ecris($('#par'), p ? p.texte : ''); ecris($('#ou'), `${T('mes')} ${Math.min(fig.loop, Math.floor(t + 1e-6) + 1)}`);
 }
-(function boucle() { requestAnimationFrame(boucle); if (!fig || (!H.joue && !sale)) return; H.suit(); const t = H.t(); montre(t); sale = false; if (H.joue && t >= fig.loop - 1e-6) H.pause(); })();
+(function boucle() { requestAnimationFrame(boucle); if (!fig || (!H.joue && !sale)) return; H.suit(); const t = H.t(); montre(t); sale = false; if (H.joue && t >= fig.loop - 1e-6) { H.pause(); if (DEMO && !aMusique) { H.va(2); H.lire(); } } })();
 new ResizeObserver(() => { page = -1; sale = true; }).observe($('#scene'));
 
 /* ================= CE QUI RESTE SUR L'APPAREIL ================= */
@@ -672,7 +673,9 @@ $('#langue').onchange = e => { LANG = e.target.value; try { localStorage.setItem
   L.sort((a, b) => a.cle < b.cle ? -1 : 1);
   try { for (const d of (await lit(chezMoi, 'ouvertes')) || []) ajoute(d.cle, d.nom, d.fig, null); } catch (_) {}
   try { const b = ouvre('cheondanse-diagramme'), [D, S, W] = await Promise.all([lit(b, 'danses'), lit(b, 'sons'), lit(b, 'mots')]); ((D || {}).list || []).forEach((d, i) => { if (d && d.fig && (d.fig.nodes || []).length) ajoute('d:' + (d.id || i), d.name || 'Danse', avecMots(Object.assign({}, d, W && W[d.id] ? { mots: W[d.id] } : {})), S && S[i] && S[i].audio); }); } catch (_) {}
-  if (!L.length) return; liste(); choisit(L.find(d => d.cle === der) || L[0]);
+  if (!L.length) return; liste();
+  const dm = DEMO && L.find(d => d.cle === 'm:bourree-du-berry'); if (dm) { vue('vDeux'); await choisit(dm); if (cur === dm && !aMusique) { H.va(2); H.lire(); } return; }
+  choisit(L.find(d => d.cle === der) || L[0]);
 })();
 </script>
 </body>
