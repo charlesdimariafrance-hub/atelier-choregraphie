@@ -236,6 +236,7 @@ body.pilote #stepSndBtn{display:none!important}body.pilote .scoreWrap{scrollbar-
     <button id="newBtn" title="Nouvelle partition — Español: nueva partitura">Nouveau</button>
     <button id="loadBtn" title="Ouvrir un JSON — Español: abrir">Ouvrir</button>
     <button class="good" id="saveBtn" title="Sauver en JSON — Español: guardar">Sauver</button>
+    <button id="dicteBtn" aria-pressed="false" title="Écrire les pas à la voix — Español: dictar los pasos con la voz">🎤 Dicter</button>
     <button class="primary" id="signsBtn" title="Signes — Español: símbolos">Signes</button>
     <button id="toolsBtn" title="Outils — Español: herramientas">Outils ▾</button>
     <button id="undoBtn" title="Annuler (Ctrl+Z) — Español: deshacer">↶</button>
@@ -332,6 +333,17 @@ body.pilote #stepSndBtn{display:none!important}body.pilote .scoreWrap{scrollbar-
     <div id="legendBody"></div>
   </div>
 </main>
+<section id="dictee" hidden aria-label="Dictée des pas">
+  <div class="dcL"><button id="dcMic" aria-pressed="false">🎤 Parler</button><input id="dcTxt" type="text" autocomplete="off" spellcheck="false" aria-label="Ta dictée" placeholder="sur 4 temps, long, long, court, court, rien"><button id="dcOk">Écrire</button><button id="dcX" aria-label="Fermer">×</button></div>
+  <div id="dcDit" role="status"></div>
+</section>
+<style>
+#dictee{position:fixed;left:50%;transform:translateX(-50%);top:calc(52px + env(safe-area-inset-top));width:min(620px,calc(100vw - 12px));z-index:70;background:#fff;border:2px solid #18233A;border-radius:6px;padding:8px;box-shadow:0 8px 24px rgba(24,35,58,.18)}#dictee[hidden]{display:none}
+.dcL{display:flex;gap:6px}.dcL button{min-height:44px;flex:none}#dcTxt{flex:1;min-width:0;min-height:44px;font:500 16px/1.2 "Work Sans",system-ui,sans-serif;padding:4px 10px;border:1px solid #9AA3B2;border-radius:3px;color:#18233A}#dcMic.on{background:#A8262F;border-color:#A8262F;color:#fff}#dcX{width:44px}
+#dcDit{font:500 15px/1.35 "Work Sans",system-ui,sans-serif;color:#22304A;padding:7px 2px 1px;min-height:28px}#dcDit.non{color:#A8262F}
+@media (max-width:520px){.dcL{flex-wrap:wrap}#dcTxt{flex:1 1 100%;order:-1}#dcMic,#dcOk{flex:1}}
+@media print{#dictee{display:none}}body.lecteur #dicteBtn,body.lecteur #dictee{display:none}
+</style>
 <footer class="transport">
   <button class="playBtn" id="playBtn" title="Lire de bas en haut (Espace) — Español: reproducir">▶</button>
   <button id="pauseBtn" title="Pause — Español: pausar">❚❚</button>
@@ -2476,6 +2488,91 @@ if(LECTEUR)setTimeout(lecteurStart,0);
     else if(k==='delete'||k==='backspace'){e.preventDefault();e.stopImmediatePropagation();delGroup()}
     else if(k==='arrowup'||k==='arrowdown'){e.preventDefault();e.stopImmediatePropagation();snapshot();moveGroup((k==='arrowup'?-1:1)*(e.shiftKey?layout.measureH:Q));drawAll()}
     else if(k==='escape'){e.preventDefault();e.stopImmediatePropagation();setOn(false)}},true);
+})();
+
+// ── Dictée : écrire les pas à la voix (ou au clavier) ──
+// « sur 4 temps, long, long, court, court, rien » puis « gauche, droite, gauche, droite, saut ».
+// horaire / anti-horaire = un pas qui tourne, 1 temps (demi-… = ½) : le signe de tour dans la colonne d’appui du pied dit.
+// long = 1, court = ½, rien / saut = 1 temps sans appui (en l’air), demi-rien = ½. « sur N temps » donne la durée du tout.
+(function(){
+  const box=$id('dictee'),btn=$id('dicteBtn'),mic=$id('dcMic'),txt=$id('dcTxt'),dit=$id('dcDit');
+  const NB={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,seize:16};
+  const neuf=()=>({total:0,durs:[],pieds:[],axe:0});let M=neuf(),ecrit=false;const fin={};
+  const dire=(t,non)=>{dit.textContent=t;dit.classList.toggle('non',!!non)};
+  const DEBUT='Dis la durée et le rythme : « sur 4 temps, long, long, court, court, rien ». Puis les pieds : « gauche, droite, gauche, droite, saut ».';
+  function mots(t){return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean)}
+  function lis(t){
+    const W=mots(t);let dernier='',lus=0,plein=M.total&&M.durs.reduce((a,x)=>a+x.d,0)===M.total;
+    const rythme=()=>{if(ecrit||plein){const a=M.axe;M=neuf();M.axe=a;ecrit=false;plein=false}};
+    for(let i=0;i<W.length;i++){const w=W[i],n=W[i+1]||'';const nb=NB[w]||(/^\d+$/.test(w)?+w:0);
+      if(nb&&/^(temps|tems|tant|tan|t)$/.test(n)){rythme();M.total=nb;i++;lus++;continue}
+      if(/^(longs?|longues?|lents?|lentes?)$/.test(w)){rythme();M.durs.push({d:1});dernier='d';lus++;continue}
+      if(/^(courts?|courtes?|cours|cour)$/.test(w)){rythme();M.durs.push({d:.5});dernier='d';lus++;continue}
+      let j=i,dm=1,ah=0;if(W[j]==='demi'){dm=.5;j++}if(W[j]==='anti'){ah=1;j++}                 // horaire / anti-horaire : un pas qui tourne
+      if(/^(anti)?(horaires?|oraires?)$/.test(W[j]||'')){const tour=ah||/^anti/.test(W[j])?'G':'D',p=M.pieds[M.pieds.length-1];i=j;lus++;
+        if(dernier==='p'&&p&&!p.vide)p.tour=tour;else{rythme();M.durs.push({d:dm,tour});dernier='d'}continue}
+      const demi=w==='demi'&&/^(riens?|sauts?|silences?)$/.test(n);
+      if(demi||/^(riens?|sauts?|saute|sot|seau|sceau|silences?)$/.test(w)){const o={d:demi?.5:1,vide:1};if(demi)i++;lus++;
+        if(dernier==='p'||(!dernier&&M.pieds.length))M.pieds.push(o);else if(dernier==='d'||(M.durs.length&&!ecrit)||!M.durs.length){if(!ecrit)M.durs.push(o)}continue}
+      if(/^(gauches?|droites?|droits?|doit)$/.test(w)){M.pieds.push({g:/^g/.test(w),dir:'P'});dernier='p';lus++;continue}
+      if(/^(hommes?|pilote)$/.test(w)){M.axe=0;lus++;continue}if(/^(femmes?|copilote)$/.test(w)){M.axe=1;lus++;continue}
+      const p=M.pieds[M.pieds.length-1];if(!p||p.vide)continue;
+      if(/^(devant|avant)$/.test(w)){if(p.croise)p.cross='front';else p.dir=p.diag?'DF':'F';lus++}
+      else if(/^(derriere|arriere)$/.test(w)){if(p.croise)p.cross='back';else p.dir=p.diag?'DB':'B';lus++}
+      else if(/^(cotes?)$/.test(w)){p.dir='S';lus++}
+      else if(/^diagonales?$/.test(w)){p.diag=1;if(p.dir==='F')p.dir='DF';else if(p.dir==='B')p.dir='DB';lus++}
+      else if(/^croisee?s?$/.test(w)){p.croise=1;lus++}
+    }
+    return lus;
+  }
+  const nom=d=>d===.5?'½':String(d).replace('.',',');
+  const CLE={P:['place','place'],F:['lgForward','rdForward'],B:['lgBack','rdBack'],S:['lgSide','rdSide'],DF:['rdDiagF','lgDiagF'],DB:['rdDiagB','lgDiagB']};   // [pied gauche, pied droit]
+  function plan(){                                          // rythme + pieds → suite de pas ; ou un message
+    const pas=M.durs.filter(x=>!x.vide).length,pi=M.pieds.filter(x=>!x.vide).length;
+    if(!M.durs.length)return{msg:M.pieds.length?'Il me manque le rythme : « long, long, court, court, rien ».':M.total?`Sur ${M.total} temps. Maintenant, le rythme : long, court, rien…`:DEBUT};
+    const D=M.durs.map(x=>({...x}));let somme=D.reduce((a,x)=>a+x.d,0);
+    const videFin=M.pieds.length&&M.pieds[M.pieds.length-1].vide;
+    if(videFin&&!D.some(x=>x.vide)&&pi===pas){const d=M.total>somme?M.total-somme:M.pieds[M.pieds.length-1].d;D.push({d,vide:1});somme+=d}
+    let k=1;if(M.total&&Math.abs(somme-M.total)>1e-6){k=M.total/somme;if(D.some(x=>Math.abs(x.d*k*4-Math.round(x.d*k*4))>1e-6)||pi<pas){if(pi>=pas)return{non:1,msg:`Ça fait ${nom(somme)} temps, et tu as dit ${M.total}. Redis le rythme.`,refaire:1}}}
+    const suite=D.map(x=>x.vide?(x.d===.5?'demi-rien':'rien'):x.tour?(x.d===.5?'demi-':'')+(x.tour==='D'?'horaire':'anti-horaire'):x.d===.5?'court':'long').join(', ');
+    if(pi<pas&&M.total&&D.some(x=>x.vide)&&D.some(x=>Math.abs(x.d*M.total/somme*4-Math.round(x.d*M.total/somme*4))>1e-6))return{non:1,msg:`Ça fait ${nom(somme)} temps sur ${M.total}. Dis la suite, ou redis « sur ${M.total} temps » et le rythme.`};
+    if(pi<pas)return{msg:`${M.total?'Sur '+M.total+' temps : ':''}${suite}. Maintenant, les pieds (${pi} sur ${pas}).`};
+    if(pi>pas)return{non:1,msg:`J’ai entendu ${pi} pieds pour ${pas} pas. Redis les pieds.`,pieds:1};
+    const P=M.pieds.filter(x=>!x.vide);let j=0;return{suite:D.map(x=>{if(x.vide)return{d:x.d*k};const p=P[j++];return{d:x.d*k,p:{...p,tour:x.tour||p.tour}}})};
+  }
+  function depart(a){                                       // à la suite : après le dernier appui, ou après le dernier saut dicté
+    const E=events.filter(e=>e.axis===a&&!(e.col||0));if(!E.length)return layout.bottom;const h=Math.min(...E.map(e=>e.bottom-e.h));return fin[a]&&Math.abs(fin[a].haut-h)<1?fin[a].y:h;
+  }
+  function dessine(S){
+    const a=M.axe;let y=depart(a);const L=S.reduce((t,x)=>t+x.d,0)*layout.measureH;if(y-L<layout.top-1){dire('Il n’y a plus de place sur la portée. Garde cette page et ouvre une nouvelle partition.',true);return false}
+    snapshot();for(const x of S){const h=x.d*layout.measureH;if(x.p)events.push({id:'e'+(idSeq++),key:x.p.tour?(x.p.tour==='D'?'turnR':'turnL'):CLE[x.p.dir][x.p.g?0:1],axis:a,side:x.p.g?'L':'R',col:0,level:'mid',flex:0,hook:'',hold:0,floor:0,pin:'',cross:x.p.cross||(x.p.croise?'front':''),bottom:y,h,w:layout.signW});y-=h}
+    const E=events.filter(e=>e.axis===a&&!(e.col||0));fin[a]={y,haut:Math.min(...E.map(e=>e.bottom-e.h))};selectedId=null;drawAll();
+    const c=score.getScreenCTM(),q=scoreWrap.getBoundingClientRect();if(c){const yy=(y+L/2)*c.d+c.f;if(yy<q.top+230||yy>q.bottom-60)scoreWrap.scrollTop+=yy-(q.top+q.height*.66)}
+    return true;
+  }
+  function prends(t){
+    if(!t.trim())return;if(!lis(t)){dire('J’ai entendu « '+t.trim()+' ». Je connais : long, court, rien, saut, horaire, anti-horaire, gauche, droite, devant, derrière, côté.',true);return}
+    const r=plan();
+    if(r.suite){if(dessine(r.suite)){dire('Écrit : '+r.suite.map(x=>x.p?(x.p.g?'gauche':'droite')+(x.p.tour?(x.p.tour==='D'?' horaire':' anti-horaire'):'')+' '+nom(x.d):'saut '+nom(x.d)).join(', ')+'. Dis d’autres pieds pour continuer avec le même rythme, ou un nouveau rythme.');ecrit=true}M.pieds=[]}
+    else{dire(r.msg,r.non);if(r.refaire){const a=M.axe,t0=M.total;M=neuf();M.axe=a;M.total=t0}if(r.pieds)M.pieds=[]}
+  }
+  /* la voix : reconnaissance du navigateur (Chrome, Edge, Safari) ; sinon la même phrase au clavier ou avec le micro du clavier */
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,veut=false;
+  const SANS='Le micro ne marche pas dans cette fenêtre. Ouvre la page dans Chrome ou Edge, ou dicte dans la case (Windows + H sur ordinateur, micro du clavier sur téléphone), puis « Écrire ».';
+  const etat=()=>{mic.classList.toggle('on',veut);mic.setAttribute('aria-pressed',veut);mic.textContent=veut?'■ J’écoute':'🎤 Parler'};
+  function arrete(){veut=false;if(rec)try{rec.stop()}catch(e){}etat()}
+  function ecoute(){if(!SR){dire(SANS,true);txt.focus();return}
+    rec=new SR();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=true;let fait=0;
+    rec.onresult=e=>{let vu='';for(let i=e.resultIndex;i<e.results.length;i++){const R=e.results[i];if(R.isFinal){if(i>=fait){fait=i+1;txt.value=R[0].transcript.trim();prends(R[0].transcript)}}else vu+=R[0].transcript}if(vu)txt.value=vu.trim()};
+    rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;arrete();dire(e.error==='not-allowed'?'Le micro est bloqué. Autorise-le pour cette page, puis touche « Parler ». '+SANS:SANS,true)};
+    rec.onend=()=>{if(veut)setTimeout(()=>{if(veut)ecoute()},250)};
+    try{rec.start();veut=true}catch(e){veut=false;dire(SANS,true)}etat()}
+  mic.onclick=()=>{if(veut)arrete();else{if(document.activeElement===txt)txt.blur();ecoute()}};
+  const ecris=()=>{prends(txt.value);txt.value='';txt.focus()};$id('dcOk').onclick=ecris;
+  function ouvre(v){box.hidden=!v;btn.classList.toggle('on',v);btn.setAttribute('aria-pressed',v);if(v){M=neuf();ecrit=false;txt.value='';dire(DEBUT)}else arrete()}
+  btn.onclick=()=>ouvre(box.hidden);$id('dcX').onclick=()=>ouvre(false);
+  for(const t of['keydown','keypress','keyup'])window.addEventListener(t,e=>{if(e.target!==txt)return;e.stopImmediatePropagation();if(t==='keydown'){if(e.key==='Enter'){e.preventDefault();ecris()}if(e.key==='Escape')ouvre(false)}},true);
+  window.Dictee={prends};
 })();
 
 </script>
