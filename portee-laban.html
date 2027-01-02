@@ -2491,71 +2491,108 @@ if(LECTEUR)setTimeout(lecteurStart,0);
 })();
 
 // ── Dictée : écrire les pas à la voix (ou au clavier) ──
-// « sur 4 temps, long, long, court, court, rien » puis « gauche, droite, gauche, droite, saut ».
-// horaire / anti-horaire = un pas qui tourne, 1 temps (demi-… = ½) : le signe de tour dans la colonne d’appui du pied dit.
-// long = 1, court = ½, rien / saut = 1 temps sans appui (en l’air), demi-rien = ½. « sur N temps » donne la durée du tout.
+// Six informations, dans l’ordre dicté par Charles-Stuart le 2/01/2027 :
+// 1 temps total « sur 4 temps »  2 durée de chaque appui « long, long, court, court, rien » (long 1, court ½, rien = saut 1, demi-rien ½)
+// 3 pied « gauche, droite… »     → la portée s’écrit ; puis, si on veut, pas par pas (« rien » = celui-là ne change pas) :
+// 4 tour « rien, quart horaire, demi anti-horaire »  5 direction « devant, côté gauche, derrière »  6 « croisé devant, croisé derrière ».
+// 4, 5 et 6 peuvent aussi se dire tout de suite après le pied : « gauche devant, droite quart horaire ».
 (function(){
   const box=$id('dictee'),btn=$id('dicteBtn'),mic=$id('dcMic'),txt=$id('dcTxt'),dit=$id('dcDit');
   const NB={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,seize:16};
-  const neuf=()=>({total:0,durs:[],pieds:[],axe:0});let M=neuf(),ecrit=false;const fin={};
+  const neuf=()=>({total:0,durs:[],pieds:[],axe:0}),zero=()=>({tour:0,dir:0,croix:0});
+  let M=neuf(),ecrit=false,S=[],rang=zero(),couche='';const fin={};      // S : les pas de la dernière séquence écrite ; rang : où on en est dans 4, 5, 6
   const dire=(t,non)=>{dit.textContent=t;dit.classList.toggle('non',!!non)};
-  const DEBUT='Dis la durée et le rythme : « sur 4 temps, long, long, court, court, rien ». Puis les pieds : « gauche, droite, gauche, droite, saut ».';
-  function mots(t){return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean)}
-  function lis(t){
-    const W=mots(t);let dernier='',lus=0,plein=M.total&&M.durs.reduce((a,x)=>a+x.d,0)===M.total;
-    const rythme=()=>{if(ecrit||plein){const a=M.axe;M=neuf();M.axe=a;ecrit=false;plein=false}};
-    for(let i=0;i<W.length;i++){const w=W[i],n=W[i+1]||'';const nb=NB[w]||(/^\d+$/.test(w)?+w:0);
-      if(nb&&/^(temps|tems|tant|tan|t)$/.test(n)){rythme();M.total=nb;i++;lus++;continue}
-      if(/^(longs?|longues?|lents?|lentes?)$/.test(w)){rythme();M.durs.push({d:1});dernier='d';lus++;continue}
-      if(/^(courts?|courtes?|cours|cour)$/.test(w)){rythme();M.durs.push({d:.5});dernier='d';lus++;continue}
-      let j=i,dm=1,ah=0;if(W[j]==='demi'){dm=.5;j++}if(W[j]==='anti'){ah=1;j++}                 // horaire / anti-horaire : un pas qui tourne
-      if(/^(anti)?(horaires?|oraires?)$/.test(W[j]||'')){const tour=ah||/^anti/.test(W[j])?'G':'D',p=M.pieds[M.pieds.length-1];i=j;lus++;
-        if(dernier==='p'&&p&&!p.vide)p.tour=tour;else{rythme();M.durs.push({d:dm,tour});dernier='d'}continue}
-      const demi=w==='demi'&&/^(riens?|sauts?|silences?)$/.test(n);
-      if(demi||/^(riens?|sauts?|saute|sot|seau|sceau|silences?)$/.test(w)){const o={d:demi?.5:1,vide:1};if(demi)i++;lus++;
-        if(dernier==='p'||(!dernier&&M.pieds.length))M.pieds.push(o);else if(dernier==='d'||(M.durs.length&&!ecrit)||!M.durs.length){if(!ecrit)M.durs.push(o)}continue}
-      if(/^(gauches?|droites?|droits?|doit)$/.test(w)){M.pieds.push({g:/^g/.test(w),dir:'P'});dernier='p';lus++;continue}
-      if(/^(hommes?|pilote)$/.test(w)){M.axe=0;lus++;continue}if(/^(femmes?|copilote)$/.test(w)){M.axe=1;lus++;continue}
-      const p=M.pieds[M.pieds.length-1];if(!p||p.vide)continue;
-      if(/^(devant|avant)$/.test(w)){if(p.croise)p.cross='front';else p.dir=p.diag?'DF':'F';lus++}
-      else if(/^(derriere|arriere)$/.test(w)){if(p.croise)p.cross='back';else p.dir=p.diag?'DB':'B';lus++}
-      else if(/^(cotes?)$/.test(w)){p.dir='S';lus++}
-      else if(/^diagonales?$/.test(w)){p.diag=1;if(p.dir==='F')p.dir='DF';else if(p.dir==='B')p.dir='DB';lus++}
-      else if(/^croisee?s?$/.test(w)){p.croise=1;lus++}
+  const DEBUT='1. Le temps total et 2. les durées : « sur 4 temps, long, long, court, court, rien ». 3. Les pieds : « gauche, droite, gauche, droite, saut ». Puis, si tu veux, 4. les tours, 5. la direction, 6. croisé.';
+  function mots(t){return t.toLowerCase().replace(/3\s*\/\s*4|¾/g,' trois quarts ').replace(/1\s*\/\s*4|¼/g,' quart ').replace(/1\s*\/\s*2|½/g,' demi ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean)}
+  const num=w=>NB[w]||(/^\d+$/.test(w||'')?+w:0);
+  /* la phrase → une suite de [genre, valeur] */
+  function jetons(t){
+    const W=mots(t),J=[];
+    for(let i=0;i<W.length;i++){const w=W[i],n=W[i+1]||'',nb=num(w);
+      if(nb&&/^(temps|tems|tant|tan|t)$/.test(n)){J.push(['total',nb]);i++;continue}
+      let j=i,q=0;if(num(W[j])===3&&/^(quarts?|cars?)$/.test(W[j+1]||'')){q=.75;j+=2}else if(/^(quarts?|cars?)$/.test(W[j])){q=.25;j++}else if(/^demie?s?$/.test(W[j])){q=.5;j++}
+      while(/^(de|un|une|tours?|complete?|entier)$/.test(W[j]||'')){if(/^(complet|complete|entier)$/.test(W[j])||(/^tours?$/.test(W[j])&&!q&&/^une?$/.test(W[j-1]||'')))q=1;j++}
+      let anti=0;if(/^(anti|contre)$/.test(W[j]||'')){anti=1;j++}
+      if(/^(anti|contre)?(horaires?|oraires?)$/.test(W[j]||'')){if(/^(complete?|entier)$/.test(W[j+1]||'')){q=1;j++}J.push(['tour',{s:anti||/^(anti|contre)/.test(W[j])?'L':'R',q}]);i=j;continue}
+      if(/^(longs?|longues?|lents?|lentes?)$/.test(w)){J.push(['dur',1]);continue}
+      if(/^(courts?|courtes?|cours|cour)$/.test(w)){J.push(['dur',.5]);continue}
+      if(w==='demi'&&/^(riens?|sauts?|silences?)$/.test(n)){J.push(['rien',.5]);i++;continue}
+      if(/^(riens?|sauts?|saute|sot|seau|sceau|silences?)$/.test(w)){J.push(['rien',1]);continue}
+      if(/^cotes?$/.test(w)){if(/^gauches?$/.test(n)){J.push(['dir','SG']);i++}else if(/^droite?s?$/.test(n)){J.push(['dir','SD']);i++}else J.push(['dir','S']);continue}
+      if(/^croisee?s?$/.test(w)){const d=/^(derriere|arriere)$/.test(n)?'back':'front';if(/^(devant|avant|derriere|arriere)$/.test(n))i++;J.push(['croix',d]);continue}
+      if(/^diagonales?$/.test(w)){const d=/^(derriere|arriere)$/.test(n)?'DB':'DF';if(/^(devant|avant|derriere|arriere)$/.test(n))i++;J.push(['dir',d]);continue}
+      if(/^(devant|avant)$/.test(w)){J.push(['dir','F']);continue}if(/^(derriere|arriere)$/.test(w)){J.push(['dir','B']);continue}
+      if(w==='place'){J.push(['dir','P']);continue}
+      if(/^(gauches?|droites?|droits?|doit)$/.test(w)){J.push(['pied',/^g/.test(w)]);continue}
+      if(/^(hommes?|pilote)$/.test(w))J.push(['axe',0]);else if(/^(femmes?|copilote)$/.test(w))J.push(['axe',1]);
     }
-    return lus;
+    return J;
   }
-  const nom=d=>d===.5?'½':String(d).replace('.',',');
-  const CLE={P:['place','place'],F:['lgForward','rdForward'],B:['lgBack','rdBack'],S:['lgSide','rdSide'],DF:['rdDiagF','lgDiagF'],DB:['rdDiagB','lgDiagB']};   // [pied gauche, pied droit]
-  function plan(){                                          // rythme + pieds → suite de pas ; ou un message
+  const nom=d=>d===.5?'½':String(d).replace('.',','),TQ={0.25:'¼ de tour ',0.5:'½ tour ',0.75:'¾ de tour ',1:'1 tour '};
+  const DIR={P:'',F:' devant',B:' derrière',S:' côté',SG:' côté gauche',SD:' côté droit',DF:' diagonale devant',DB:' diagonale derrière'};
+  const CLE={P:['place','place'],F:['lgForward','rdForward'],B:['lgBack','rdBack'],S:['lgSide','rdSide'],SG:['lgSide','lgSide'],SD:['rdSide','rdSide'],DF:['rdDiagF','lgDiagF'],DB:['rdDiagB','lgDiagB']};   // [pied gauche, pied droit]
+  const val=d=>d===1?'long':d===.5?'court':nom(d)+' temps';
+  const conte=x=>x.vide?'saut '+val(x.d):(x.g?'gauche ':'droite ')+val(x.d)+DIR[x.dir]+(x.croix?' croisé '+(x.croix==='front'?'devant':'derrière'):'')+(x.tour?' '+TQ[x.tour.q]+(x.tour.s==='R'?'horaire':'anti-horaire'):'');
+  function plan(){                                          // 1, 2, 3 → les pas ; ou un message
     const pas=M.durs.filter(x=>!x.vide).length,pi=M.pieds.filter(x=>!x.vide).length;
-    if(!M.durs.length)return{msg:M.pieds.length?'Il me manque le rythme : « long, long, court, court, rien ».':M.total?`Sur ${M.total} temps. Maintenant, le rythme : long, court, rien…`:DEBUT};
-    const D=M.durs.map(x=>({...x}));let somme=D.reduce((a,x)=>a+x.d,0);
-    const videFin=M.pieds.length&&M.pieds[M.pieds.length-1].vide;
-    if(videFin&&!D.some(x=>x.vide)&&pi===pas){const d=M.total>somme?M.total-somme:M.pieds[M.pieds.length-1].d;D.push({d,vide:1});somme+=d}
-    let k=1;if(M.total&&Math.abs(somme-M.total)>1e-6){k=M.total/somme;if(D.some(x=>Math.abs(x.d*k*4-Math.round(x.d*k*4))>1e-6)||pi<pas){if(pi>=pas)return{non:1,msg:`Ça fait ${nom(somme)} temps, et tu as dit ${M.total}. Redis le rythme.`,refaire:1}}}
-    const suite=D.map(x=>x.vide?(x.d===.5?'demi-rien':'rien'):x.tour?(x.d===.5?'demi-':'')+(x.tour==='D'?'horaire':'anti-horaire'):x.d===.5?'court':'long').join(', ');
-    if(pi<pas&&M.total&&D.some(x=>x.vide)&&D.some(x=>Math.abs(x.d*M.total/somme*4-Math.round(x.d*M.total/somme*4))>1e-6))return{non:1,msg:`Ça fait ${nom(somme)} temps sur ${M.total}. Dis la suite, ou redis « sur ${M.total} temps » et le rythme.`};
-    if(pi<pas)return{msg:`${M.total?'Sur '+M.total+' temps : ':''}${suite}. Maintenant, les pieds (${pi} sur ${pas}).`};
-    if(pi>pas)return{non:1,msg:`J’ai entendu ${pi} pieds pour ${pas} pas. Redis les pieds.`,pieds:1};
-    const P=M.pieds.filter(x=>!x.vide);let j=0;return{suite:D.map(x=>{if(x.vide)return{d:x.d*k};const p=P[j++];return{d:x.d*k,p:{...p,tour:x.tour||p.tour}}})};
+    if(!M.durs.length)return{msg:M.pieds.length?'Il me manque les durées : « long, long, court, court, rien ».':M.total?`Sur ${M.total} temps. Maintenant, la durée de chaque appui : long, court, rien…`:DEBUT};
+    const D=M.durs.map(x=>({...x}));let somme=D.reduce((t,x)=>t+x.d,0);
+    if(pi===pas&&M.pieds[M.pieds.length-1].vide&&!D.some(x=>x.vide)){const d=M.total>somme?M.total-somme:M.pieds[M.pieds.length-1].d;D.push({d,vide:1});somme+=d}
+    const k=M.total?M.total/somme:1,juste=!D.some(x=>Math.abs(x.d*k*4-Math.round(x.d*k*4))>1e-6);
+    if(!juste&&(pi>=pas||D.some(x=>x.vide)))return{non:1,msg:`Ça fait ${nom(somme)} temps sur ${M.total}. Dis la suite, ou redis « sur ${M.total} temps » et les durées.`,pieds:1};
+    if(pi<pas)return{msg:`${M.total?'Sur '+M.total+' temps : ':''}${D.map(x=>x.vide?(x.d===.5?'demi-rien':'rien'):x.d===.5?'court':'long').join(', ')}. Maintenant, les pieds (${pi} sur ${pas}).`};
+    if(pi>pas)return{non:1,msg:`J’ai entendu ${pi} pieds pour ${pas} appuis. Redis les pieds.`,pieds:1};
+    const P=M.pieds.filter(x=>!x.vide);let j=0;return{suite:D.map(x=>x.vide?{d:x.d*k,vide:1}:{...P[j++],d:x.d*k})};
   }
   function depart(a){                                       // à la suite : après le dernier appui, ou après le dernier saut dicté
     const E=events.filter(e=>e.axis===a&&!(e.col||0));if(!E.length)return layout.bottom;const h=Math.min(...E.map(e=>e.bottom-e.h));return fin[a]&&Math.abs(fin[a].haut-h)<1?fin[a].y:h;
   }
-  function dessine(S){
-    const a=M.axe;let y=depart(a);const L=S.reduce((t,x)=>t+x.d,0)*layout.measureH;if(y-L<layout.top-1){dire('Il n’y a plus de place sur la portée. Garde cette page et ouvre une nouvelle partition.',true);return false}
-    snapshot();for(const x of S){const h=x.d*layout.measureH;if(x.p)events.push({id:'e'+(idSeq++),key:x.p.tour?(x.p.tour==='D'?'turnR':'turnL'):CLE[x.p.dir][x.p.g?0:1],axis:a,side:x.p.g?'L':'R',col:0,level:'mid',flex:0,hook:'',hold:0,floor:0,pin:'',cross:x.p.cross||(x.p.croise?'front':''),bottom:y,h,w:layout.signW});y-=h}
-    const E=events.filter(e=>e.axis===a&&!(e.col||0));fin[a]={y,haut:Math.min(...E.map(e=>e.bottom-e.h))};selectedId=null;drawAll();
+  /* un pas → son ou ses signes. Un tour seul : le signe de tour sur ce pied. Un tour avec une direction : le pas, puis le tour sur le même pied, dans la même durée. */
+  function pose(x){
+    const mk=(key,bottom,h,plus)=>{const e={id:'e'+(idSeq++),key,axis:x.axe,side:x.g?'L':'R',col:0,level:'mid',flex:0,hook:'',hold:0,floor:0,pin:'',cross:'',bottom,h,w:layout.signW,...plus};events.push(e);return e.id};
+    const H=x.d*layout.measureH,T=x.tour&&{turn:x.tour.q},kt=x.tour&&(x.tour.s==='R'?'turnR':'turnL'),seul=x.tour&&x.dir==='P'&&!x.croix;
+    x.ids=seul?[mk(kt,x.y,H,T)]:x.tour?[mk(CLE[x.dir][x.g?0:1],x.y,H/2,{cross:x.croix||''}),mk(kt,x.y-H/2,H/2,T)]:[mk(CLE[x.dir][x.g?0:1],x.y,H,{cross:x.croix||''})];
+  }
+  const noteFin=(a,y)=>{const E=events.filter(e=>e.axis===a&&!(e.col||0));fin[a]={y,haut:E.length?Math.min(...E.map(e=>e.bottom-e.h)):y}};
+  function dessine(L0){
+    const a=M.axe;let y=depart(a);const L=L0.reduce((t,x)=>t+x.d,0)*layout.measureH;if(y-L<layout.top-1){dire('Il n’y a plus de place sur la portée. Garde cette page et ouvre une nouvelle partition.',true);return false}
+    snapshot();S=[];rang=zero();couche='';for(const x of L0){x.y=y;x.axe=a;if(!x.vide){pose(x);S.push(x)}y-=x.d*layout.measureH}
+    noteFin(a,y);selectedId=null;drawAll();
     const c=score.getScreenCTM(),q=scoreWrap.getBoundingClientRect();if(c){const yy=(y+L/2)*c.d+c.f;if(yy<q.top+230||yy>q.bottom-60)scoreWrap.scrollTop+=yy-(q.top+q.height*.66)}
     return true;
   }
+  const GUIDE={tour:'4. Tours',dir:'5. Direction',croix:'6. Croisé'};
   function prends(t){
-    if(!t.trim())return;if(!lis(t)){dire('J’ai entendu « '+t.trim()+' ». Je connais : long, court, rien, saut, horaire, anti-horaire, gauche, droite, devant, derrière, côté.',true);return}
+    if(!t.trim())return;const J=jetons(t);if(!J.length){dire('J’ai entendu « '+t.trim()+' ». Je connais : long, court, rien, saut, gauche, droite, quart ou demi, horaire ou anti-horaire, devant, derrière, côté gauche, côté droit, croisé.',true);return}
+    if(J.some(j=>j[0]==='tour'&&!j[1].q)){dire('Un tour de combien ? Dis « quart horaire », « demi horaire », « trois quarts horaire » ou « un tour complet horaire ».',true);return}
+    const premier=(J.find(j=>j[0]!=='rien')||['rien'])[0];
+    if(ecrit&&(GUIDE[premier]||(premier==='rien'&&couche)))return ajoute(J,premier);
+    let dernier='',plein=M.total&&M.durs.reduce((n,x)=>n+x.d,0)===M.total;
+    const rythme=()=>{if(ecrit||plein){const a=M.axe;M=neuf();M.axe=a;ecrit=false;plein=false}};
+    for(const[g,v]of J){const p=M.pieds[M.pieds.length-1];
+      if(g==='total'){const a=M.axe;M=neuf();M.axe=a;ecrit=false;plein=false;M.total=v}
+      else if(g==='axe')M.axe=v;
+      else if(g==='dur'){rythme();M.durs.push({d:v});dernier='d'}
+      else if(g==='pied'){M.pieds.push({g:v,dir:'P'});dernier='p'}
+      else if(g==='rien'){if(dernier==='p'||(!dernier&&M.pieds.length))M.pieds.push({d:v,vide:1});else if(!ecrit)M.durs.push({d:v,vide:1})}
+      else if(p&&!p.vide)p[g]=v;
+    }
     const r=plan();
-    if(r.suite){if(dessine(r.suite)){dire('Écrit : '+r.suite.map(x=>x.p?(x.p.g?'gauche':'droite')+(x.p.tour?(x.p.tour==='D'?' horaire':' anti-horaire'):'')+' '+nom(x.d):'saut '+nom(x.d)).join(', ')+'. Dis d’autres pieds pour continuer avec le même rythme, ou un nouveau rythme.');ecrit=true}M.pieds=[]}
-    else{dire(r.msg,r.non);if(r.refaire){const a=M.axe,t0=M.total;M=neuf();M.axe=a;M.total=t0}if(r.pieds)M.pieds=[]}
+    if(r.suite){if(dessine(r.suite)){dire('Écrit : '+r.suite.map(conte).join(', ')+'. Tu peux dire 4. les tours, 5. la direction, 6. croisé, ou d’autres pieds pour continuer.');ecrit=true}M.pieds=[]}
+    else{dire(r.msg,r.non);if(r.pieds)M.pieds=[]}
   }
+  /* 4, 5, 6 : pas par pas, sur la séquence qu’on vient d’écrire */
+  function ajoute(J,premier){
+    S=S.filter(x=>x.ids.every(id=>events.some(e=>e.id===id)));if(!S.length){dire('Je ne retrouve plus la séquence. Redis les pieds.',true);return}
+    if(GUIDE[premier])couche=premier;const avant=JSON.stringify([rang,S]);snapshot();let trop=0;
+    for(const[g,v]of J){if(g==='rien'){if(rang[couche]>=S.length)rang[couche]=0;rang[couche]++;continue}if(!GUIDE[g])continue;
+      couche=g;if(rang[g]>=S.length){if(trop){trop=2;break}rang[g]=0}
+      const x=S[rang[g]++];x[g]=v;if(rang[g]>=S.length)trop=1;events=events.filter(e=>!x.ids.includes(e.id));pose(x)}
+    if(trop===2){events=JSON.parse(undoStack.pop());[rang,S]=JSON.parse(avant);drawAll();dire(`Il y a ${S.length} appuis, et tu en as dit plus. Redis-les.`,true);return}
+    selectedId=null;const z=S[S.length-1];if(fin[z.axe])noteFin(z.axe,fin[z.axe].y);drawAll();const r=rang[couche];
+    dire(`${GUIDE[couche]}, ${r} sur ${S.length} : ${S.map(conte).join(', ')}.${r<S.length?' Continue, « rien » pour passer un pas.':''}`);
+  }
+  $id('undoBtn').addEventListener('click',()=>{S=[];rang=zero();couche=''});
   /* la voix : reconnaissance du navigateur (Chrome, Edge, Safari) ; sinon la même phrase au clavier ou avec le micro du clavier */
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,veut=false;
   const SANS='Le micro ne marche pas dans cette fenêtre. Ouvre la page dans Chrome ou Edge, ou dicte dans la case (Windows + H sur ordinateur, micro du clavier sur téléphone), puis « Écrire ».';
@@ -2569,7 +2606,7 @@ if(LECTEUR)setTimeout(lecteurStart,0);
     try{rec.start();veut=true}catch(e){veut=false;dire(SANS,true)}etat()}
   mic.onclick=()=>{if(veut)arrete();else{if(document.activeElement===txt)txt.blur();ecoute()}};
   const ecris=()=>{prends(txt.value);txt.value='';txt.focus()};$id('dcOk').onclick=ecris;
-  function ouvre(v){box.hidden=!v;btn.classList.toggle('on',v);btn.setAttribute('aria-pressed',v);if(v){M=neuf();ecrit=false;txt.value='';dire(DEBUT)}else arrete()}
+  function ouvre(v){box.hidden=!v;btn.classList.toggle('on',v);btn.setAttribute('aria-pressed',v);if(v){M=neuf();ecrit=false;S=[];rang=zero();couche='';txt.value='';dire(DEBUT)}else arrete()}
   btn.onclick=()=>ouvre(box.hidden);$id('dcX').onclick=()=>ouvre(false);
   for(const t of['keydown','keypress','keyup'])window.addEventListener(t,e=>{if(e.target!==txt)return;e.stopImmediatePropagation();if(t==='keydown'){if(e.key==='Enter'){e.preventDefault();ecris()}if(e.key==='Escape')ouvre(false)}},true);
   window.Dictee={prends};
